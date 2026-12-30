@@ -1,0 +1,1385 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/frontend/state/registries/">
+<link rel="prev" href="../transaction-draft/charge-actions/">
+<link rel="next" href="../core-infrastructure/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/frontend/state/registries/" hreflang="en">
+<link rel="icon" href="../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Registries & Caches - LibreFolio</title>
+<link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../javascripts/search-language.js"></script>
+<script src="../../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../../stylesheets/diagram-zoom.css">
+<script src="../../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "🎨 Frontend Development",
+      "item": "https://librefolio.github.io/LibreFolio/developer/frontend/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "🗃️ Store Client System",
+      "item": "https://librefolio.github.io/LibreFolio/developer/frontend/state/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 5,
+      "name": "Registries & Caches",
+      "item": "https://librefolio.github.io/LibreFolio/developer/frontend/state/registries/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#registries-caches" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Registries & Caches
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../it/developer/frontend/state/registries/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../fr/developer/frontend/state/registries/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../es/developer/frontend/state/registries/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_4">
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" checked>
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_2" checked>
+<label class="md-nav__link" for="__nav_5_7_2" id="__nav_5_7_2_label" tabindex="0">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_7_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_7_2">
+<span class="md-nav__icon md-icon"></span>
+🧠 Core Architecture &amp; State
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_2_1" checked>
+<label class="md-nav__link" for="__nav_5_7_2_1" id="__nav_5_7_2_1_label" tabindex="0">
+<span class="md-ellipsis">
+🗃️ Store Client System
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_7_2_1_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_7_2_1">
+<span class="md-nav__icon md-icon"></span>
+🗃️ Store Client System
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../app-state/" class="md-nav__link">
+<span class="md-ellipsis">
+App &amp; UI State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../reference-state/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference State
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../domain-state/" class="md-nav__link">
+<span class="md-ellipsis">
+Domain State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../transaction-draft/" class="md-nav__link">
+<span class="md-ellipsis">
+Transaction Staging
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Registries &amp; Caches
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Registries &amp; Caches
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#stores" class="md-nav__link">
+<span class="md-ellipsis">
+🗂️ Stores
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#architecture-flow-the-registry-pattern" class="md-nav__link">
+<span class="md-ellipsis">
+📐 Architecture &amp; Flow (The Registry Pattern)
+</span>
+</a>
+<nav class="md-nav" aria-label="📐 Architecture &amp; Flow (The Registry Pattern)">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#how-it-works" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 How it Works
+</span>
+</a>
+<nav class="md-nav" aria-label="🧠 How it Works">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#load-helpers" class="md-nav__link">
+<span class="md-ellipsis">
+🧰 Load helpers
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#stale-reload" class="md-nav__link">
+<span class="md-ellipsis">
+🔔 Going stale, then reloading
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#signal-result-cache" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Signal result cache
+</span>
+</a>
+<nav class="md-nav" aria-label="🧮 Signal result cache">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#signal-result-cache-invalidation" class="md-nav__link">
+<span class="md-ellipsis">
+🔒 Invalidation, by construction
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#signal-result-cache-busy" class="md-nav__link">
+<span class="md-ellipsis">
+⏳ Cache hits and the busy token
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#bulk-requests-in-batches" class="md-nav__link">
+<span class="md-ellipsis">
+📦 Bulk requests in batches
+</span>
+</a>
+<nav class="md-nav" aria-label="📦 Bulk requests in batches">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#callers" class="md-nav__link">
+<span class="md-ellipsis">
+📞 Callers
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#size-refusals" class="md-nav__link">
+<span class="md-ellipsis">
+🚫 Size refusals
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../core-infrastructure/" class="md-nav__link">
+<span class="md-ellipsis">
+Core Infrastructure
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../../fx-chain-algorithm/" class="md-nav__link">
+<span class="md-ellipsis">
+FX Chain Algorithm
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#stores" class="md-nav__link">
+<span class="md-ellipsis">
+🗂️ Stores
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#architecture-flow-the-registry-pattern" class="md-nav__link">
+<span class="md-ellipsis">
+📐 Architecture &amp; Flow (The Registry Pattern)
+</span>
+</a>
+<nav class="md-nav" aria-label="📐 Architecture &amp; Flow (The Registry Pattern)">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#how-it-works" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 How it Works
+</span>
+</a>
+<nav class="md-nav" aria-label="🧠 How it Works">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#load-helpers" class="md-nav__link">
+<span class="md-ellipsis">
+🧰 Load helpers
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#stale-reload" class="md-nav__link">
+<span class="md-ellipsis">
+🔔 Going stale, then reloading
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#signal-result-cache" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Signal result cache
+</span>
+</a>
+<nav class="md-nav" aria-label="🧮 Signal result cache">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#signal-result-cache-invalidation" class="md-nav__link">
+<span class="md-ellipsis">
+🔒 Invalidation, by construction
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#signal-result-cache-busy" class="md-nav__link">
+<span class="md-ellipsis">
+⏳ Cache hits and the busy token
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#bulk-requests-in-batches" class="md-nav__link">
+<span class="md-ellipsis">
+📦 Bulk requests in batches
+</span>
+</a>
+<nav class="md-nav" aria-label="📦 Bulk requests in batches">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#callers" class="md-nav__link">
+<span class="md-ellipsis">
+📞 Callers
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#size-refusals" class="md-nav__link">
+<span class="md-ellipsis">
+🚫 Size refusals
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="registries-caches">🏭 Registries &amp; Caches</h1>
+<p>The client-side caches for data the frontend loads in pieces and reuses across pages: the daily prices of each asset,
+the daily rates of each FX pair, the backend signal results the detail pages already received, and the object URLs of
+image previews.</p>
+<p>A <strong>registry</strong> is a module-level <code>Map</code> of many independent stores, one per key. It creates a key's store on the first
+request and returns that same instance on every later one.</p>
+<h2 id="stores">🗂️ Stores</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Store</th>
+<th style="text-align: left;">Location</th>
+<th style="text-align: left;">Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong><code>assetPriceStoreRegistry</code></strong></td>
+<td style="text-align: left;"><code>assetPriceStoreRegistry.ts</code></td>
+<td style="text-align: left;">One <code>TimeSeriesStore&lt;AssetPricePoint&gt;</code> per asset <strong>and currency</strong>, keyed <code>"{assetId}:{CURRENCY}"</code> (e.g. <code>"42:EUR"</code>). Prices converted to another currency (<code>target_currency</code>) are cached apart from the native ones.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>fxStoreRegistry</code></strong></td>
+<td style="text-align: left;"><code>features/fx/fxStoreRegistry.ts</code> (<code>getFxStore()</code>, <code>getFxStoreByPair()</code>)</td>
+<td style="text-align: left;">One <code>TimeSeriesStore&lt;FxDataPoint&gt;</code> per pair, keyed by the pair slug in alphabetical order (<code>"EUR-USD"</code>, see <code>createPairSlug</code>). The FX list and the FX detail page share these stores.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>reducedPrices</code></strong> (class <code>ReducedPriceCache</code>)</td>
+<td style="text-align: left;"><code>features/assets/reducedPriceCache.ts</code></td>
+<td style="text-align: left;">The series each card of the Assets grid draws, sampled by the backend: one entry per asset and range, with its step (<code>resolution</code>), the point on the fill's first day (<code>derived.base</code>) and the fill's day and week counts. The comparison targets read for a card (<code>sample_like</code>) are kept apart, by card.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>signalResultCache</code></strong></td>
+<td style="text-align: left;"><code>signalResultCache.ts</code></td>
+<td style="text-align: left;">The backend signal results of the asset and FX detail pages, under the exact request they answered: <a href="#signal-result-cache">Signal result cache</a>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>imagePreviewCache</code></strong></td>
+<td style="text-align: left;"><code>stores/files/imagePreviewCache.ts</code></td>
+<td style="text-align: left;">A plain <code>Map</code> from file ID to the object URL of the largest preview fetched. <code>LazyImage</code> reuses it for the same or a smaller size; a larger size replaces the entry and revokes the old URL. Emptied, every URL revoked, when the signed-in account changes.</td>
+</tr>
+</tbody>
+</table>
+<p><code>reducedPrices</code> answers a width only if the step that width asks is the entry's own, so a resize that changes the
+step reads again from the backend. It marks everything stale on <code>{kind: 'prices'}</code>, and <code>invalidateAsset()</code> drops what
+an asset's sync touched. It never touches <code>assetPriceStoreRegistry</code>, which holds every day.</p>
+<h2 id="architecture-flow-the-registry-pattern">📐 Architecture &amp; Flow (The Registry Pattern)</h2>
+<p>The stores outlive the page components and remember both their points and the ranges already fetched: a range already
+loaded, on any page that shows the series, is answered from memory; only a range with gaps costs a request.</p>
+<pre class="mermaid"><code>---
+config:
+  layout: elk
+---
+graph TD
+    Page["📄 Page: assets list, asset detail, FX list, FX detail"]
+    Bus["📣 portfolioMutation.ts: end of a price catch-up (notifyPricesCaughtUp)"]
+
+    subgraph Registries ["🏭 Registries: module-level Maps"]
+        AP["assetPriceStoreRegistry: 42:EUR, 42:USD, …"]
+        FX["fxStoreRegistry: EUR-USD, CHF-EUR, …"]
+    end
+
+    Store["📈 TimeSeriesStore of the key: points by date, ranges fetched"]
+    Gaps{"getMissingIntervals(start, end)"}
+    Read["getRange(start, end).data"]
+    API["🐍 POST /api/v1/assets/prices/query or POST /api/v1/fx/currencies/convert"]
+    State["Page $state: chart, cards, table"]
+
+    Page --&gt;|"getAssetPriceStore(assetId, currency)"| AP
+    Page --&gt;|"getFxStore(slug)"| FX
+    AP --&gt;|"created on the first request, same instance afterwards"| Store
+    FX --&gt;|"created on the first request, same instance afterwards"| Store
+    Bus --&gt;|"kind: prices only, markStale() on every store"| Store
+    Store --&gt; Gaps
+    Gaps --&gt;|"no gap: read from memory"| Read
+    Read --&gt; State
+    Gaps --&gt;|"gaps"| API
+    API --&gt;|"answer"| State
+    API --&gt;|"merge(points), markFetched(start, end)"| Store</code></pre>
+<p>The portfolio figures do not come from these stores: the backend computes the portfolio report, and <code>portfolioStore</code>
+keeps it as a session cache — see <a href="../domain-state/">Domain &amp; Feature State</a>.</p>
+<h3 id="how-it-works">🧠 How it Works</h3>
+<ol>
+<li><strong>Getting a store</strong>: <code>getAssetPriceStore(assetId, currency)</code> upper-cases the currency into the key; <code>getFxStore(slug)</code>
+takes a slug, which <code>getFxStoreByPair(base, quote)</code> builds first. The first request creates an empty
+<code>TimeSeriesStore</code> (<code>stores/core/TimeSeriesStore.ts</code>); every later one returns the same instance.</li>
+<li><strong>Finding the gaps</strong>: <code>store.getMissingIntervals(start, end)</code> lists the intervals of the range that hold no point
+and were never marked fetched. With no gap the page reads <code>store.getRange(start, end).data</code> and asks for no prices
+or rates (events and backend signals are still requested).</li>
+<li><strong>Fetching and merging</strong>: otherwise the page asks; <code>store.merge(points)</code> upserts the answer by date and
+<code>store.markFetched(start, end)</code> records the range (the asset pages only when the answer holds points). Asset prices
+are asked for the whole range: one <code>date_range</code> per item of <code>POST /api/v1/assets/prices/query</code>. FX rates come from
+<code>POST /api/v1/fx/currencies/convert</code>, one item per gap, or one for the whole range when signals are asked too.</li>
+<li><strong>Invalidating</strong> (explicit): after a sync or a refresh, <code>invalidateAssetPriceStore(assetId)</code> empties every currency
+store of the asset. The FX pages empty every FX store with <code>invalidateAllFxStores()</code> or one range of a pair with
+<code>store.invalidateRange(start, end)</code>; <code>removeFxStore(slug)</code> drops the store of a deleted pair.</li>
+<li><strong>Going stale after a price catch-up</strong>: <code>notifyPricesCaughtUp()</code> sends <code>{kind: 'prices'}</code> on the portfolio bus
+(<code>stores/portfolio/portfolioMutation.ts</code>, see <a href="../../components/features/live-ticker/price-refresh/#price-refresh">Updating prices…</a>).
+Each registry registers a listener when imported, under its own name
+(<code>registerPortfolioMutationListener('assetPriceStoreRegistry', …)</code>, <code>'fxStoreRegistry'</code>), and on that kind alone
+calls <code>markStale()</code> on every store it holds: the points stay readable, the next read of a range asks the server
+again, once (<a href="#stale-reload">Going stale, then reloading</a>).<ul>
+<li>Other kinds leave the stores alone: <code>kind: 'mutation'</code> (among others the live-price poll writing today's candle,
+every 30 s on an asset's page) and <code>kind: 'refresh'</code> (the portfolio's <strong>Refresh</strong>).</li>
+</ul>
+</li>
+<li><strong>Lifetime</strong>: nothing is evicted. <code>TimeSeriesStore</code> is a plain class, not a Svelte store: each page copies what it
+reads into its own <code>$state</code>. A page reload clears the stores, a logout does not.
+<code>removeAssetPriceStore(assetId)</code> exists for asset deletion, but nothing calls it.</li>
+</ol>
+<h4 id="load-helpers">🧰 Load helpers</h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Helper</th>
+<th style="text-align: left;">What it does</th>
+<th style="text-align: left;">Called by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>ensureAssetPriceRangeLoaded(assetId, currency, start, end, {targetCurrency})</code></td>
+<td style="text-align: left;">Finding the gaps and fetching, in one call; returns the cached points of the range</td>
+<td style="text-align: left;">Its unit tests only</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ensureFxRangeLoaded(slug, start, end)</code></td>
+<td style="text-align: left;">The same for one pair</td>
+<td style="text-align: left;">The FX overlays of the FX detail page, the FX data of the asset pages</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ensureFxRangeLoadedBulk</code></td>
+<td style="text-align: left;">The same for several pairs, in one request</td>
+<td style="text-align: left;">Its unit tests only</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>loadFxRatesAndSignalsBulk</code></td>
+<td style="text-align: left;">Rates and signals of the FX list cards, in one request or in batches</td>
+<td style="text-align: left;">FX list</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>lookupFxRate(base, quote, date)</code></td>
+<td style="text-align: left;">One day's rate, reading the cache first (<code>lookupFxRateSync</code>)</td>
+<td style="text-align: left;">Transaction modals</td>
+</tr>
+</tbody>
+</table>
+<p>The three <code>ensure…</code> helpers mark a range fetched even on an empty answer or a 404; any other error (network, 5xx)
+leaves it unmarked for the next call. Of the three, the pages call only <code>ensureFxRangeLoaded</code>.</p>
+<p>The asset pages run steps 2 and 3 inline: the assets list asks prices for every asset that misses them or needs backend
+signals (<a href="#bulk-requests-in-batches">Bulk requests in batches</a>); the asset detail page asks events and signals in the
+same request.</p>
+<h3 id="stale-reload">🔔 Going stale, then reloading</h3>
+<p>A stale store keeps its points and drops its fetched marks.</p>
+<ul>
+<li><strong>Reads</strong>: <code>get</code>, <code>has</code>, <code>size</code>, <code>getRange</code> and <code>getAllSorted</code> answer unchanged. <code>getMissingIntervals(start, end)</code>
+returns the parts of the range no <code>markFetched</code> after the mark covers, points or not; those fetches add up.</li>
+<li><strong>Why a mark, not <code>invalidateAll()</code></strong>: the price and rate answers fill the days without a value backward
+(<code>backward_fill_info</code>), so a loaded store holds a point for every day and the days a catch-up filled are not gaps.
+And many reads are synchronous (<code>getRange</code>, <code>getAllSorted</code>, <code>lookupFxRateSync</code>): an emptied store would leave them
+blank, with nobody to reload them.</li>
+<li><strong>The flag</strong>: the read-only getter <code>store.isStale</code> stays set until <code>invalidateAll()</code>, which ends the stale state;
+<code>invalidateRange()</code> does not, and a fetch clears the gaps, not the flag.</li>
+<li><strong>Generation</strong>: <code>markStale()</code> renews <code>generation</code>, so what was computed from the data misses too
+(<a href="#signal-result-cache">Signal result cache</a>).</li>
+<li><strong>One day's rate</strong>: <code>lookupFxRate</code> takes a stale cached day for a miss, asks the server for that day and marks it
+fetched; <code>lookupFxRateSync</code> stays a pure cache read.</li>
+</ul>
+<p>A page on screen during the catch-up reloads by itself, in silence: it calls <code>onPricesCaughtUp()</code>
+(<a href="../../components/features/live-ticker/price-refresh-reload/#price-refresh-reload">Updating prices…</a>), which runs its loader without <code>force</code>
+after the dispatch, once every store has been marked. A later visit, or a change of range, takes the same path:</p>
+<pre class="mermaid"><code>flowchart TD
+    Bus["portfolio bus: kind prices"] --&gt;|"markStale() on every store"| Store["TimeSeriesStore: points kept, fetched marks dropped, isStale true"]
+    Bus --&gt;|"after the dispatch (onPricesCaughtUp)"| Page["page on screen: assets list, asset page, FX list, FX pair page"]
+    Page --&gt; Gaps{"getMissingIntervals(start, end)"}
+    Gaps --&gt;|"no gap"| Memory["read from memory"]
+    Gaps --&gt;|"gaps, store isStale, points held"| Shown["points on screen at once, no loading state"]
+    Gaps --&gt;|"gaps, no points"| Load["loading state, as on a first visit"]
+    Shown --&gt; Ask["ask the server in background"]
+    Load --&gt; Ask
+    Ask --&gt;|"merge(points), markFetched(start, end)"| Store</code></pre>
+<p>A store that still holds points for the range (<code>isStale</code> and a non-empty <code>getRange</code>) shows them at once while the page
+asks in background, with no loading state. The reduced cache of the Assets grid
+(<code>reducedPriceCache</code>) is marked stale by the same signal and read through the same reload.</p>
+<h2 id="signal-result-cache">🧮 Signal result cache</h2>
+<p><code>lib/stores/signalResultCache.ts</code> keeps each answer of the detail pages' <strong>backend signals</strong> (SMA, RSI…, the calendar
+rolling returns) under the exact request that produced it, and gives it back while the data it was computed from is
+unchanged: a mode, window, period or currency already seen asks nothing.</p>
+<ul>
+<li><strong>Key</strong>: <code>canonicalCacheKey(value)</code> is the JSON text of a request body with the keys of every object sorted at every
+depth; arrays keep their order. Only the exact request matches, with no merge by intervals: a signal on
+[start, end] depends on its warm-up before <code>start</code>.</li>
+<li><strong>Generations</strong>: when the request starts, the caller reads <code>TimeSeriesStore.generation</code>
+(<a href="../core-infrastructure/">Core Infrastructure</a>) of the stores the answer comes from and passes them to
+<code>get(key, generations)</code> and <code>set(key, generations, value)</code>. Other generations, or another store order, miss and drop
+the entry.</li>
+<li><strong>Bounded and isolated</strong>: <code>SignalResultCache&lt;T&gt;</code> is an LRU of 32 entries (a hit becomes the most recent, a <code>set</code> past
+32 drops the oldest), with <code>clear()</code> and <code>size</code>. Values are deep copies (<code>structuredClone</code>) both ways, so no caller
+changes what another reads.</li>
+<li><strong>Account change</strong>: the three singletons are emptied (<code>registerClientSessionReset('signalResultCache', …)</code>,
+<code>stores/app/clientSession.ts</code>).</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Singleton</th>
+<th style="text-align: left;">Page</th>
+<th style="text-align: left;">What it keeps</th>
+<th style="text-align: left;">Generations checked</th>
+<th style="text-align: left;">Key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong><code>assetChartAnswers</code></strong></td>
+<td style="text-align: left;">Asset detail</td>
+<td style="text-align: left;">The answer of <code>POST /api/v1/assets/prices/query</code> <strong>without the prices</strong>, which the price store holds: events, backend signals and calendar returns, the comparison peers' included (<code>assetChartAnswerForCache(answer)</code> drops each item's <code>prices</code>).</td>
+<td style="text-align: left;">The price store of the asset and of each comparison peer, in the displayed currency.</td>
+<td style="text-align: left;"><code>assetChartAnswerKey(body)</code>: the canonical body without each item's <code>include_price</code>, since the answer is the same either way.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>fxSignalAnswers</code></strong></td>
+<td style="text-align: left;">FX detail</td>
+<td style="text-align: left;">The validated backend signal results (<code>BackendSignalResult[]</code>) of the pair's convert request.</td>
+<td style="text-align: left;">The pair's store.</td>
+<td style="text-align: left;"><code>canonicalCacheKey(requestBody)</code> of that request.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>comparisonSeriesAnswers</code></strong></td>
+<td style="text-align: left;">Asset detail and FX detail</td>
+<td style="text-align: left;">The series the price-view comparisons draw, as <code>loadComparisonAssetsData</code> answered them (<code>ComparisonAssetsLoadResult</code>: prices in the displayed currency, and events, per peer).</td>
+<td style="text-align: left;">Each peer's price store in the displayed currency (the peer's own on the FX page): <code>comparisonAnswerGenerations(ids, allAssets, targetCurrency)</code>, <code>null</code> (nothing kept) when a peer is unknown to the page.</td>
+<td style="text-align: left;"><code>comparisonAnswerKey(ids, range, targetCurrency)</code>: the distinct peer ids ascending, the range and the target currency.</td>
+</tr>
+</tbody>
+</table>
+<p>A hit also needs the range's prices or rates in cache: the asset page checks <code>pricesFromCache</code> and skips the cache on
+a forced load; the FX page checks that <code>getMissingIntervals</code> has no gap. On a miss the page asks, applies, then writes.</p>
+<p>Only answers the page could apply are written: signal results that parse, a calendar return that is not an error (the
+peers' too), never a failed request or an invalid answer.</p>
+<h3 id="signal-result-cache-invalidation">🔒 Invalidation, by construction</h3>
+<p>No call invalidates an entry: it goes stale on its own. <code>TimeSeriesStore.generation</code> is renewed by <code>invalidateAll()</code>,
+<code>invalidateRange()</code> and <code>markStale()</code>, never by <code>merge()</code>, <code>markFetched()</code> or a read. So:</p>
+<ul>
+<li><strong>Refresh, a sync, an editor save, a currency change, a price catch-up</strong> renew the generations of the stores they
+touch: the next load with the same request misses and stores the new answer.</li>
+<li><strong>Loading more points</strong> (a wider range, a gap filled) renews nothing: a signal answer on a range does not depend on
+days outside it.</li>
+<li>A generation is never given twice in the app (a module-level counter), not even to a store made anew after
+<code>removeAssetPriceStore()</code>.</li>
+</ul>
+<p>Where a kept answer may rest on data the stores do not all show, the asset page calls <code>clearAssetPageAnswers()</code>
+(empties <code>assetChartAnswers</code> and <code>comparisonSeriesAnswers</code>): in <code>handleRefresh()</code> (everything is asked again, the
+peers' calendar returns included), <code>runSyncAsset()</code> (a sync may change this asset, a peer or a pair the converted prices
+use) and <code>handleSyncPair()</code> (the rates may have changed under a converted answer). The two syncs clear even when their
+response finds the page moved on.</p>
+<p>The FX page relies on the generation for its signals, and empties <code>comparisonSeriesAnswers</code> in <code>handleRefresh()</code> and
+<code>runSyncAsset()</code>.</p>
+<p>The comparison series come from the backend already converted, not from a store, so a peer's generation shows only the
+invalidations that go through the store (an editor save of the peer, a price catch-up, a currency change); a sync of
+the peer or of a pair is the explicit clear above.</p>
+<p><code>maybeLoadComparison()</code> of both pages keeps its fingerprint memo (<code>comparisonAppliedFingerprint</code>: the same request twice
+in a row); past it, a load not forced by a refresh or a sync asks <code>comparisonSeriesAnswers.get(key, generations)</code>, and
+a period seen before comes back in the same tick. A miss loads, and <code>comparisonAnswerIsCacheable(loaded)</code> refuses to keep an answer with a price
+the backend could not convert (<code>_conversionFailed</code>).</p>
+<h3 id="signal-result-cache-busy">⏳ Cache hits and the busy token</h3>
+<p>A load the cache answers shows no spinner and leaves the Refresh button still (<a href="../app-state/page-busy/#page-busy">Page busy</a>): on
+both detail pages the <code>pageBusy</code> token is taken <strong>only when a load asks the server</strong>.</p>
+<ul>
+<li><code>loadChartData()</code> and <code>maybeLoadComparison()</code> set <code>lastChartLoadAskedServer</code> and <code>lastComparisonLoadAskedServer</code> as
+soon as they know: <code>true</code> when a request goes out or joins one in flight, <code>false</code> when the cache, the memo or a
+store answers.</li>
+<li><code>trackChartLoad()</code>, <code>trackComparisonLoad()</code> and <code>trackChartAndComparison()</code> start the load, read the flag right
+after the call, and wrap the promise in <code>pageBusy.track()</code> only if it is <code>true</code>. <code>trackChartAndComparison()</code> holds one
+token for both if either asks.</li>
+<li>So the load decides before its first <code>await</code>: on the asset page <code>const response = cachedAnswer ?? (await …)</code> skips
+the <code>await</code> on a hit, the load completes synchronously, and the flag is final when the caller reads it.</li>
+</ul>
+<h2 id="bulk-requests-in-batches">📦 Bulk requests in batches</h2>
+<p><code>POST /api/v1/assets/prices/query</code> and <code>POST /api/v1/fx/currencies/convert</code> refuse more than 1,000 items or more than
+1,000,000 item-days (422 <code>bulk_too_many_items</code>, <code>bulk_too_many_days</code>: see
+<a href="../../../backend/assets/architecture/price-query/#bulk-request-limits">Bulk request limits</a>), and the assets list and the FX list
+send one item per asset or pair. <code>frontend/src/lib/api/bulkBatches.ts</code> keeps their requests under both caps:</p>
+<ul>
+<li><strong>Caps</strong>: <code>BULK_MAX_ITEMS</code> (1,000) mirrors the backend's <code>MAX_BULK_ITEMS</code>. <code>BULK_ITEM_DAYS_BUDGET</code> (800,000) is 80 %
+of its <code>MAX_BULK_ITEM_DAYS</code>, a margin because the web app only estimates the days: it sees neither an asset's first
+stored price nor a signal's real warm-up.</li>
+<li><strong>Estimate</strong>: <code>bulkRangeDays(start, end, today)</code> counts the days of a range cut as the backend cuts it, at tomorrow
+and 100 years back from its end (<code>BULK_RANGE_SPAN_DAYS</code>, 36,525); 0 when empty. Each caller adds what its items build
+beyond the range.</li>
+<li><strong>Plan</strong>: <code>planBulkBatches()</code> cuts the items, in order, into consecutive batches: an item joins the current batch
+unless either cap would pass; one whose estimate alone passes the budget gets a batch of its own. When everything
+fits there is one batch, one request.</li>
+<li><strong>Groups</strong>: <code>groupOf(item)</code> names an item's group, whose consecutive members are never separated, by the plan or by
+a split. A group's estimate is the sum of its items', and a batch of one group fails like a batch of one item. The Assets list groups a card's item with its
+comparison targets' items, which name its <code>key</code> in <code>sample_like</code>.</li>
+<li><strong>Send</strong>: <code>sendBulkBatches()</code> sends the batches one after the other (production runs one backend process). A batch
+refused with <code>bulk_too_many_days</code> is split by the refusal's own numbers into <code>max(2, ceil(item_days / max_item_days) + 1)</code>
+consecutive parts (never more than its items), sent next, at most <code>BULK_SPLIT_MAX_DEPTH</code> (4) levels deep.</li>
+<li><strong>Stop</strong>: any other error, or a refused batch of one item or at the last level, stops the sending. The outcome keeps
+the answers already received, each with its batch, plus the error and the batch that failed.</li>
+</ul>
+<p>Batching bounds each request, not the total.</p>
+<h3 id="callers">📞 Callers</h3>
+<p>The prices and rates callers apply nothing until every batch has settled; then they apply what the batches before a
+failure answered (the prices and signals of those assets, the rates of those pairs).</p>
+<ul>
+<li><strong>Assets list</strong>: <code>fetchPriceSeries()</code> (<code>routes/(app)/assets/+page.svelte</code>) estimates an item (<code>estimateEntryDays()</code>,
+<code>utils/reducedPriceQuery.ts</code>) as its range's days, plus <code>BULK_SIGNAL_MARGIN_DAYS</code> (400) when it asks for backend
+signals. A card's item that only gives its step to its targets (<code>include_price: false</code>, no signals) counts nothing.<ul>
+<li>Each batch's answer goes through the worker pool (<code>processPriceItemsInParallel()</code>) before the next is sent.</li>
+<li>Assets left without an answer keep their cached prices and signals, reported as not updated, the error in the
+console. «All» resolves its start date only from a complete load.</li>
+<li>The cards ask for the points their plot takes, not a full daily history
+(<a href="../../../backend/assets/architecture/sampling/#price-query-sampling">Sampled Price Series</a>).</li>
+</ul>
+</li>
+<li><strong>FX list</strong>: <code>loadFxRatesAndSignalsBulk()</code> estimates an entry as its range's days, or twice that plus the same margin
+when it carries signals (its daily items, then its signal items with their warm-up).<ul>
+<li>A <code>signal_results[].request_index</code> points into its own batch (<code>batch.items[request_index]</code>).</li>
+<li>The rates of the answered batches are merged and marked fetched. After a failure, a 404 also marks the failed
+batch's entries fetched, and the error is re-thrown to the FX page.</li>
+<li>The cards load their daily rates for the whole range, from the first day on «All».</li>
+</ul>
+</li>
+</ul>
+<p>The other two callers hit endpoints with only the item cap, so they call <code>sendBulkBatches(items, () =&gt; 0, send)</code>: only
+<code>BULK_MAX_ITEMS</code> cuts the batches, none is split again, and the answers merge as if one request had answered. They are
+all or nothing: a failed batch rejects the call with its own error, and nothing after it is sent.</p>
+<ul>
+<li><strong>Δ columns of both lists</strong>: <code>fetchAssetPeriodChanges()</code> and <code>fetchFxPeriodChanges()</code> (<code>lib/utils/periodChanges.ts</code>)
+send one item per asset or pair, all up to the same <code>as_of</code>, through <code>inBatches()</code> to
+<code>POST /api/v1/assets/prices/period-changes</code> and <code>POST /api/v1/fx/currencies/period-changes</code>.<ul>
+<li>The periods are taken from the first item that has any.</li>
+<li>On a failure the answers of the batches before it are dropped; what stays on screen follows the list's
+<code>PeriodChangesLedger</code> (<a href="../../../backend/assets/architecture/period-changes/#fixed-period-changes">Assets</a>,
+<a href="../../../backend/fx/architecture/period-changes/#fixed-period-changes">FX</a>).</li>
+</ul>
+</li>
+<li><strong>Live poll of the Assets list</strong>: <code>fetchCurrentPrices()</code> (<code>lib/services/livePriceService.ts</code>) sends the poll's ids to
+<code>POST /api/v1/assets/prices/current</code>, which refuses more than 1,000, through <code>sendBulkBatches(ids, () =&gt; 0, send)</code>.<ul>
+<li>The results of every batch are mapped in order.</li>
+<li>On a failure the error is the one axios raised, so <code>livePollFailure()</code> still reads its <code>Retry-After</code>; the list
+keeps its previous poll's prices.</li>
+<li>The batches answered before have still written: each persists today's candles and counts as a portfolio mutation
+(<a href="../../components/features/live-ticker/polling/#still-a-write">Still a write</a>).</li>
+</ul>
+</li>
+</ul>
+<h3 id="size-refusals">🚫 Size refusals</h3>
+<p>A size refusal that still comes back (<code>bulk_too_many_items</code>, or a <code>bulk_too_many_days</code> on a batch of one item or at the
+last level) is shown to the user. <code>bulkRefusalMessage(error, t)</code> (<code>frontend/src/lib/api/bulkRefusal.ts</code>) turns it into
+one sentence in the interface language; any other error gives <code>null</code> and is handled as usual.</p>
+<ul>
+<li><code>common.bulkRefusal.tooManyItems</code> carries the cap and the count.</li>
+<li><code>common.bulkRefusal.tooManyDays</code> carries the cap only (for the FX conversions <code>item_days</code> is a lower bound) and a
+hint to choose a shorter period.</li>
+</ul>
+<p>The Assets list (<code>fetchPriceSeries()</code>, when <code>outcome.failed</code>) and the FX list (the catches of <code>fetchAllPairSeries()</code> and
+<code>fetchPairSeries()</code>) show it as an error toast and log it in the console.</p>
+<p><code>loadFxRatesAndSignalsBulk()</code> re-throws on a failure, by choice: a size refusal can only come from a mismatch between
+the web app's caps and the backend's. The rates of the batches answered before it stay merged and marked fetched; their
+signals are lost.</p>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../javascripts/mathjax.js"></script>
+<script src="../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../javascripts/app-sync.js"></script>
+<script src="../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

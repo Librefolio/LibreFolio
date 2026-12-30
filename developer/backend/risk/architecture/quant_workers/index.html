@@ -1,0 +1,1193 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/backend/risk/architecture/quant_workers/">
+<link rel="prev" href="../data_quality/">
+<link rel="next" href="../api/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/backend/risk/architecture/quant_workers/" hreflang="en">
+<link rel="icon" href="../../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Simulation and Optimization - LibreFolio</title>
+<link rel="stylesheet" href="../../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../../javascripts/search-language.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "📉 Risk Engine",
+      "item": "https://librefolio.github.io/LibreFolio/developer/backend/risk/architecture/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Simulation and Optimization",
+      "item": "https://librefolio.github.io/LibreFolio/developer/backend/risk/architecture/quant_workers/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#quant" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Simulation and Optimization
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../it/developer/backend/risk/architecture/quant_workers/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../fr/developer/backend/risk/architecture/quant_workers/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../es/developer/backend/risk/architecture/quant_workers/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_4">
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" checked>
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6_7" checked>
+<label class="md-nav__link" for="__nav_5_6_7" id="__nav_5_6_7_label" tabindex="0">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_6_7_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_6_7">
+<span class="md-nav__icon md-icon"></span>
+📉 Risk Engine
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../source_map/" class="md-nav__link">
+<span class="md-ellipsis">
+Source Map
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../request_flow/" class="md-nav__link">
+<span class="md-ellipsis">
+Request Flow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../plugin_contract/" class="md-nav__link">
+<span class="md-ellipsis">
+Plugin Contract
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../data_quality/" class="md-nav__link">
+<span class="md-ellipsis">
+Data Quality
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Simulation and Optimization
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Simulation and Optimization
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#simulation-parameters" class="md-nav__link">
+<span class="md-ellipsis">
+🎛️ Simulation Parameters
+</span>
+</a>
+<nav class="md-nav" aria-label="🎛️ Simulation Parameters">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#simulation-window" class="md-nav__link">
+<span class="md-ellipsis">
+🪟 The Simulation Window
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#budgets" class="md-nav__link">
+<span class="md-ellipsis">
+📏 Budgets
+</span>
+</a>
+<nav class="md-nav" aria-label="📏 Budgets">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#remedies" class="md-nav__link">
+<span class="md-ellipsis">
+🩹 Remedies
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#the-optimization-budget" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 The Optimization Budget
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#pools" class="md-nav__link">
+<span class="md-ellipsis">
+🧵 Pools and Caches
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../api/" class="md-nav__link">
+<span class="md-ellipsis">
+API and Localization
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Frontend Contract
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../adding_an_analytic/" class="md-nav__link">
+<span class="md-ellipsis">
+Adding an Analytic
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#simulation-parameters" class="md-nav__link">
+<span class="md-ellipsis">
+🎛️ Simulation Parameters
+</span>
+</a>
+<nav class="md-nav" aria-label="🎛️ Simulation Parameters">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#simulation-window" class="md-nav__link">
+<span class="md-ellipsis">
+🪟 The Simulation Window
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#budgets" class="md-nav__link">
+<span class="md-ellipsis">
+📏 Budgets
+</span>
+</a>
+<nav class="md-nav" aria-label="📏 Budgets">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#remedies" class="md-nav__link">
+<span class="md-ellipsis">
+🩹 Remedies
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#the-optimization-budget" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 The Optimization Budget
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#pools" class="md-nav__link">
+<span class="md-ellipsis">
+🧵 Pools and Caches
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="quant">🎲 Simulation and Optimization Workers</h1>
+<p>The two heavy analytics, <code>simulation</code> and <code>portfolio_optimization</code>, never compute in the web
+process. QuantLib and Riskfolio-Lib are imported only inside spawned workers, whose handlers are
+named by string in <code>quant/workers.py</code>. On this page, <code>quant/</code> paths are under
+<code>backend/app/services/risk/</code> and <code>risk_plugins/</code> paths under <code>backend/app/services/</code>.</p>
+<h2 id="simulation-parameters">🎛️ Simulation Parameters</h2>
+<p><code>SimulationParams</code> (<code>risk_plugins/simulation/plugin.py</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Default</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>process</code></td>
+<td><code>block_bootstrap</code></td>
+<td>Or <code>gbm</code>.</td>
+</tr>
+<tr>
+<td><code>regime</code></td>
+<td><code>none</code></td>
+<td><code>calm</code>, <code>prolonged_crisis</code>, <code>shock_recovery</code>: block bootstrap only.</td>
+</tr>
+<tr>
+<td><code>sampling_method</code></td>
+<td><code>mc</code></td>
+<td><code>qmc</code> is GBM only, with a power-of-two <code>path_count</code>.</td>
+</tr>
+<tr>
+<td><code>horizon_days</code></td>
+<td>365</td>
+<td>1 to 3 650 calendar days.</td>
+</tr>
+<tr>
+<td><code>path_count</code></td>
+<td>8 192</td>
+<td>256 to 100 000.</td>
+</tr>
+<tr>
+<td><code>bootstrap_seed</code>, <code>random_seed</code>, <code>sobol_start_index</code></td>
+<td>123456 on the one the engine needs</td>
+<td>Mutually exclusive by process and sampling.</td>
+</tr>
+<tr>
+<td><code>block_length_days</code></td>
+<td>Automatic</td>
+<td>1 to 5 000 calendar days; block bootstrap only.</td>
+</tr>
+<tr>
+<td><code>history_start</code>, <code>history_end</code></td>
+<td>None (all the common history)</td>
+<td>The period the days are drawn from (<a href="#simulation-window">below</a>).</td>
+</tr>
+</tbody>
+</table>
+<p>The five modes of the UI are pairs of <code>process</code> and <code>regime</code> (the block bootstrap with each regime,
+then GBM), listed in <code>frontend/src/lib/features/risk/levels/l4/simulationModes.ts</code> so that an
+invalid pair cannot be built. A payload that names no <code>process</code> is read as <code>gbm</code> when it uses the
+legacy names <code>sampling</code>, <code>paths</code> or <code>seed</code>, asks for <code>qmc</code> or carries a parametric seed, and as the
+block bootstrap otherwise.</p>
+<ul>
+<li>The <strong>block bootstrap</strong> resamples whole rows of the aligned historical return matrix with NumPy
+(<code>quant/resampling.py</code>), so the dependence between assets travels by construction and no
+covariance is estimated.</li>
+<li><strong>GBM</strong> evolves a correlated geometric Brownian motion with QuantLib from the drift and
+covariance estimated on the same window (<code>quant/estimation.py</code>, <code>quant/quantlib_worker.py</code>).</li>
+<li>Both run in the <code>risk-simulation</code> pool.</li>
+</ul>
+<p>The mathematics (calendar days, block length, regimes, drift uncertainty) is in <a href="../../../../../financial-theory/technical-analysis/risk-metrics/simulation-modes/">Simulation Modes</a>,
+and the refusals users meet are listed in its
+<a href="../../../../../financial-theory/technical-analysis/risk-metrics/simulation-modes/limits/#limits">Limits</a>.</p>
+<h3 id="simulation-window">🪟 The Simulation Window</h3>
+<p>The simulation reads its own window, never the page's period: all the common history up to today
+(<code>simulation_window()</code> in <code>risk/simulation_window.py</code>).</p>
+<ul>
+<li><strong>Who takes part</strong> is decided in one place, <code>simulation_participants()</code>. A holding whose
+history — from the later of its first price and its first rate, <code>first_useful_day()</code> — is shorter
+than the horizon stays out, its weight counted as cash, unless none reaches the horizon.</li>
+<li><strong>A holding left out</strong> gets a <code>simulation_asset_shorter_than_horizon</code> warning naming it, and an
+entry in <code>excluded_assets</code> with reason <code>shorter_than_horizon</code> and <code>horizon_days</code> and
+<code>first_useful_day</code> in its <code>details</code>.</li>
+<li><strong>A chosen period</strong> (<code>history_start</code>/<code>history_end</code>) narrows the days drawn from. A start before
+the common history moves to it with the warning <code>simulation_history_start_moved</code>; a period with
+no common day is refused. Who takes part is still decided on all the history (<code>_chosen_window()</code>).</li>
+<li><strong>The context</strong> is rebuilt whole from its series (<code>prepare_simulation_context()</code>), which leaves
+the available window in <code>RiskExecutionContext.simulation_history</code>. The output reports it as
+<code>history_available_start</code>/<code>_end</code> and <code>history_chosen</code>.</li>
+</ul>
+<h2 id="budgets">📏 Budgets</h2>
+<p>The <code>simulation</code> rows follow the order of its checks, and the first limit exceeded refuses the
+request: every check raises, so the ones after it never run. A scope over two limits is told only
+the first: at the defaults, 101 holdings with a usable return series get the remedy <code>positions</code>,
+not <code>horizon</code>.</p>
+<p><strong>Two budgets adapt instead of refusing.</strong></p>
+<ul>
+<li>Above the path budgets the plugin lowers the path count (<code>fit_path_count</code>, <code>quant/engine.py</code>) to
+the largest power of two that fits, never below <code>MIN_SIMULATION_PATHS = 1024</code>, and declares
+<code>path_count</code> against <code>requested_path_count</code>.</li>
+<li>A bootstrap history longer than its two ceilings keeps its most recent observations
+(<code>history_observation_cap</code>) and declares <code>history_truncated</code>.</li>
+</ul>
+<p>The builder of the chosen process checks before a request exists; <code>run_simulation()</code> then starts
+with <code>validate_resource_budget()</code>, before its cache lookup. All run after the service's parameter
+validation and observation gate (<a href="../request_flow/#request-flow">Request Flow</a>), which are not size limits.</p>
+<table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Value</th>
+<th>Where</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Assets with a usable return series, both processes (excluded holdings do not count)</td>
+<td><code>MAX_SIMULATION_ASSETS = 100</code></td>
+<td><code>quant/models.py</code>, checked by the plugin before the request is built</td>
+<td><code>unavailable</code> · <code>resource_limit</code></td>
+</tr>
+<tr>
+<td>Bootstrap window: aligned observations</td>
+<td><code>MAX_HISTORY_OBSERVATIONS = 5_000</code></td>
+<td><code>quant/models.py</code>; <code>execute()</code> truncates first</td>
+<td><code>ok</code>, <code>history_truncated</code> (the builder's defence: <code>resource_limit</code>, no remedy)</td>
+</tr>
+<tr>
+<td>Bootstrap block longer than the window</td>
+<td>Block, converted to observations, above the history's count</td>
+<td><code>risk_plugins/simulation/plugin.py</code></td>
+<td><code>unavailable</code> · <code>invalid_parameters</code></td>
+</tr>
+<tr>
+<td>Sobol dimension, QMC only: assets × horizon days</td>
+<td><code>MAX_SOBOL_DIMENSION = 21_201</code></td>
+<td><code>quant/models.py</code>, checked by the GBM builder <code>_build_parametric_request()</code></td>
+<td><code>unavailable</code> · <code>resource_limit</code></td>
+</tr>
+<tr>
+<td>Percentile matrix: paths × (horizon + 1)</td>
+<td>20 000 000</td>
+<td><code>quant/engine.py</code></td>
+<td><code>ok</code> with fewer paths; never reached at 1 024 paths</td>
+</tr>
+<tr>
+<td>Stochastic workload: paths × horizon × assets</td>
+<td>200 000 000</td>
+<td><code>quant/engine.py</code></td>
+<td><code>ok</code> with fewer paths; <code>unavailable</code> · <code>resource_limit</code> (<code>horizon</code>) when 1 024 do not fit</td>
+</tr>
+<tr>
+<td>Bootstrap history: observations × assets</td>
+<td>250 000</td>
+<td><code>quant/engine.py</code>; <code>execute()</code> truncates first</td>
+<td><code>ok</code>, <code>history_truncated</code> (the engine's defence: <code>resource_limit</code>, no remedy)</td>
+</tr>
+<tr>
+<td>Optimization selection: assets</td>
+<td><code>MAX_OPTIMIZATION_ASSETS = 100</code></td>
+<td><code>quant/optimization_models.py</code>, checked by the <code>portfolio_optimization</code> plugin before the request is built</td>
+<td><code>unavailable</code> · <code>resource_limit</code>, metric <code>assets</code>, remedy <code>positions</code></td>
+</tr>
+<tr>
+<td>Optimization returns: observations × assets</td>
+<td>2 000 000</td>
+<td><code>quant/optimization_engine.py</code></td>
+<td><code>unavailable</code> · <code>resource_limit</code></td>
+</tr>
+<tr>
+<td>Prices of the scope, every analytic: assets × days of the period (or of a replay window)</td>
+<td><code>MAX_BULK_ITEM_DAYS = 1_000_000</code></td>
+<td>Defined in <code>utils/date_range_limits.py</code>; <code>risk/scope.py::prepare_asset_series</code> counts the per-day points of the readings (from each asset's first point)</td>
+<td><code>unavailable</code> · <code>resource_limit</code>, remedy <code>period_or_assets</code>, for every analytic of the request (a replay window: that analytic only)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="remedies">🩹 Remedies</h3>
+<p>Every <code>resource_limit</code> with a remedy is built by <code>resource_limit_error()</code> (<code>risk/base.py</code>):
+<code>simulation</code>'s builders call it directly, and the plugin re-raises through it the
+<code>SimulationResourceLimitError</code> of the three engine budgets (<code>quant/engine.py</code>). Its <code>details</code>
+carry <code>metric</code>, <code>actual</code>, <code>limit</code> and the <code>remedy</code> that <code>REMEDY_BY_METRIC</code> maps the metric to:</p>
+<table>
+<thead>
+<tr>
+<th><code>metric</code></th>
+<th><code>remedy</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>portfolio_cells</code>, <code>stochastic_cells</code></td>
+<td><code>horizon</code></td>
+</tr>
+<tr>
+<td><code>assets</code></td>
+<td><code>positions</code></td>
+</tr>
+<tr>
+<td><code>sobol_dimension</code></td>
+<td><code>horizon_or_sampling</code></td>
+</tr>
+<tr>
+<td><code>price_item_days</code></td>
+<td><code>period_or_assets</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>A metric missing from the table still answers <code>resource_limit</code>, with no <code>remedy</code>. So do
+<code>history_cells</code> and <code>observations</code>: defences no period the user picks can move, because the
+simulation reads <a href="#simulation-window">its own history</a>, never the page's period.</li>
+<li>The scope's price budget is the one limit outside the plugin: <code>prepare_asset_series()</code> refuses
+through the same builder, and <code>RiskService.execute()</code> answers every planned analytic with it.</li>
+<li>No other module writes a <code>remedy</code>, so the remedies the backend can name are exactly the table's
+values: <code>test_risk_schemas.py</code> holds them equal to the frontend's <code>RESOURCE_LIMIT_DISPLAY_CODES</code>,
+and fails on a <code>remedy</code> written anywhere else in the risk packages.</li>
+</ul>
+<p><strong>Why the plugin checks first.</strong> The request's <code>asset_ids</code> and <code>historical_returns</code> carry the
+same ceilings as their <code>max_length</code>, but a pydantic <code>ValidationError</code> raised while the builder
+constructs the request lands outside the plugin's <code>try</code>: the service could only log a traceback
+and answer <code>failed</code> · <code>execution_failed</code> (<a href="../request_flow/#statuses">Result Statuses</a>).</p>
+<h3 id="the-optimization-budget">🧮 The Optimization Budget</h3>
+<p>The optimization rows belong to <code>portfolio_optimization</code>, a separate analytic.</p>
+<ul>
+<li><code>run_optimization()</code> checks observations × assets against <code>MAX_OPTIMIZATION_CELLS</code> as its first
+step, before the cache lookup. For that matrix the plugin answers <code>resource_limit</code> with only
+<code>actual</code> and <code>limit</code> in <code>details</code>, copied from <code>OptimizationResourceLimitError</code>.</li>
+<li>With no <code>metric</code> and no <code>remedy</code>, its wording is the generic <code>risk.errors.resource_limit</code>.</li>
+<li>The asset count (<code>MAX_OPTIMIZATION_ASSETS</code>) is refused earlier, through <code>resource_limit_error()</code>.</li>
+</ul>
+<p>The engine request models (<code>SimulationEngineRequest</code>, <code>OptimizationEngineRequest</code>) are
+library-neutral and validated again inside the worker. <code>SimulationEngineRequest</code> keeps the two
+simulation contracts apart: the bootstrap carries the history and its digest and cannot express a
+covariance; GBM carries estimated drifts and covariance and cannot carry history.</p>
+<h2 id="pools">🧵 Pools and Caches</h2>
+<p><code>run_simulation()</code> and <code>run_optimization()</code> check the budget, then:</p>
+<ol>
+<li>look the request up in a content-keyed TTL cache (<code>risk_simulation</code> and <code>risk_optimization</code>:
+32 entries, 30 minutes; see <a href="../../../../architecture/settings_cache/">Cache Registry &amp; Admin</a>);</li>
+<li>let identical concurrent requests share one in-flight job;</li>
+<li>otherwise submit the job to a <code>SpawnWorkerPool</code>.</li>
+</ol>
+<p>The cache key covers every input that can change the result (for the bootstrap, the history
+through its digest) plus <code>analytic_code@algorithm_version</code>. Pools are created lazily on first use
+and shut down by the application lifespan.</p>
+<table>
+<thead>
+<tr>
+<th>Setting (<code>backend/app/config/__init__.py</code>, environment variable of the same name)</th>
+<th>Default</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RISK_SIMULATION_WORKERS</code>, <code>RISK_OPTIMIZATION_WORKERS</code></td>
+<td>1 (1–8)</td>
+<td>Spawned processes per pool.</td>
+</tr>
+<tr>
+<td><code>RISK_SIMULATION_QUEUE_CAPACITY</code>, <code>RISK_OPTIMIZATION_QUEUE_CAPACITY</code></td>
+<td>2 (0–64)</td>
+<td>Jobs that may wait; beyond workers + queue the answer is <code>worker_busy</code>.</td>
+</tr>
+<tr>
+<td><code>RISK_SIMULATION_TIMEOUT_SECONDS</code>, <code>RISK_OPTIMIZATION_TIMEOUT_SECONDS</code></td>
+<td>120 / 60</td>
+<td>Hard per-job timeout; beyond it the answer is <code>execution_timeout</code>.</td>
+</tr>
+<tr>
+<td><code>RISK_SIMULATION_IDLE_TIMEOUT_SECONDS</code>, <code>RISK_OPTIMIZATION_IDLE_TIMEOUT_SECONDS</code></td>
+<td>600 (60 in the managed profile, see <a href="../../../../architecture/settings/"><code>PROFILE_DEFAULTS</code></a>)</td>
+<td>Idle workers are stopped after this many seconds.</td>
+</tr>
+</tbody>
+</table>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../../javascripts/mathjax.js"></script>
+<script src="../../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../../javascripts/app-sync.js"></script>
+<script src="../../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

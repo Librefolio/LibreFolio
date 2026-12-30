@@ -1,0 +1,1 @@
+const i={animation:!0,animationDuration:600,animationDurationUpdate:800,animationEasing:"cubicOut",animationEasingUpdate:"cubicOut"},t={notMerge:!1,replaceMerge:["series"]};function e(a,n){return{name:a,value:[a,n]}}export{t as C,i as a,e as n};

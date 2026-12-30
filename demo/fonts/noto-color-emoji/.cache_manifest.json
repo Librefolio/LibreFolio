@@ -1,0 +1,25 @@
+{
+  "libraries": {
+    "noto-color-emoji": {
+      "versions": [
+        {
+          "hash": "ce1f40b15ffb",
+          "downloaded_at": "2026-12-22T14:54:33.101075+00:00",
+          "subset_count": 1,
+          "total_size": 708608
+        }
+      ],
+      "current_hash": "ce1f40b15ffb",
+      "kept_unicode_ranges": [
+        "u+1f1e6-1f1ff"
+      ],
+      "url": "https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap",
+      "type": "font",
+      "subset_count": 1,
+      "total_size": 708608,
+      "updated_at": "2026-12-22T14:54:33.101059+00:00"
+    }
+  },
+  "versions": [],
+  "last_check": "2026-12-30T03:13:02.798321+00:00"
+}

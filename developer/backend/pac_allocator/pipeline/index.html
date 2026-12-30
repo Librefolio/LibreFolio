@@ -1,0 +1,1325 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/backend/pac_allocator/pipeline/">
+<link rel="prev" href="../tool_envelope/">
+<link rel="next" href="../solving/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/backend/pac_allocator/pipeline/" hreflang="en">
+<link rel="icon" href="../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Pipeline - LibreFolio</title>
+<link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../javascripts/search-language.js"></script>
+<script src="../../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../../stylesheets/diagram-zoom.css">
+<script src="../../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "🧮 Planner Engine (PAC allocator and Portfolio rebalancer)",
+      "item": "https://librefolio.github.io/LibreFolio/developer/backend/pac_allocator/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Pipeline",
+      "item": "https://librefolio.github.io/LibreFolio/developer/backend/pac_allocator/pipeline/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#pipeline" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Pipeline
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../it/developer/backend/pac_allocator/pipeline/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../fr/developer/backend/pac_allocator/pipeline/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../es/developer/backend/pac_allocator/pipeline/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_4">
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" checked>
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6_8" checked>
+<label class="md-nav__link" for="__nav_5_6_8" id="__nav_5_6_8_label" tabindex="0">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_6_8_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_6_8">
+<span class="md-nav__icon md-icon"></span>
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../tool_envelope/" class="md-nav__link">
+<span class="md-ellipsis">
+Tool Envelope
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Pipeline
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#normalize" class="md-nav__link">
+<span class="md-ellipsis">
+1️⃣ Normalize
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#policy-view" class="md-nav__link">
+<span class="md-ellipsis">
+2️⃣ Policy view
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#compile" class="md-nav__link">
+<span class="md-ellipsis">
+3️⃣ Compile
+</span>
+</a>
+<nav class="md-nav" aria-label="3️⃣ Compile">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#money-continuous-less-a-reserve-per-posting" class="md-nav__link">
+<span class="md-ellipsis">
+💶 Money: continuous, less a reserve per posting
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#the-prudent-model-and-the-wide-one" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 The prudent model and the wide one
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#the-rebalancers-cash-rule" class="md-nav__link">
+<span class="md-ellipsis">
+🏦 The Rebalancer's cash rule
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#objective" class="md-nav__link">
+<span class="md-ellipsis">
+4️⃣ The objective
+</span>
+</a>
+<nav class="md-nav" aria-label="4️⃣ The objective">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#the-distance-in-scip" class="md-nav__link">
+<span class="md-ellipsis">
+🔢 The distance in SCIP
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../solving/" class="md-nav__link">
+<span class="md-ellipsis">
+Solving and Proof
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../contract/" class="md-nav__link">
+<span class="md-ellipsis">
+Inputs and Outputs
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../edge_cases_and_tests/" class="md-nav__link">
+<span class="md-ellipsis">
+Edge Cases and Tests
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#normalize" class="md-nav__link">
+<span class="md-ellipsis">
+1️⃣ Normalize
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#policy-view" class="md-nav__link">
+<span class="md-ellipsis">
+2️⃣ Policy view
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#compile" class="md-nav__link">
+<span class="md-ellipsis">
+3️⃣ Compile
+</span>
+</a>
+<nav class="md-nav" aria-label="3️⃣ Compile">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#money-continuous-less-a-reserve-per-posting" class="md-nav__link">
+<span class="md-ellipsis">
+💶 Money: continuous, less a reserve per posting
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#the-prudent-model-and-the-wide-one" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 The prudent model and the wide one
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#the-rebalancers-cash-rule" class="md-nav__link">
+<span class="md-ellipsis">
+🏦 The Rebalancer's cash rule
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#objective" class="md-nav__link">
+<span class="md-ellipsis">
+4️⃣ The objective
+</span>
+</a>
+<nav class="md-nav" aria-label="4️⃣ The objective">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#the-distance-in-scip" class="md-nav__link">
+<span class="md-ellipsis">
+🔢 The distance in SCIP
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="pipeline">⚙️ The Planner Pipeline</h1>
+<p><code>plan_pac_allocation(request, *, checkpoint, solver_time_budget_seconds, solver_window_seconds, progress, seeds)</code>, and
+<code>plan_rebalancing</code> with the same arguments, in <code>backend/app/services/pac_allocator/planner.py</code>. The search and what
+follows it are in <a href="../solving/">Solving and proof</a>.</p>
+<pre class="mermaid"><code>flowchart TD
+    N["normalize"] -- "not ready" --&gt; F["needs_input / invalid /&lt;br/&gt;unsupported result"]
+    N -- "exact scenario" --&gt; V["build_exact_policy_view"]
+    V --&gt; S["three seeded runs&lt;br/&gt;seed_runs.run_seeds"]
+    S --&gt; M["proof.merge_seeded_runs"]
+    M --&gt; R["published run's result"]</code></pre>
+<p>One <strong>run</strong> is the whole path below, with its own seed (<code>_single_run</code>):</p>
+<pre class="mermaid"><code>flowchart TD
+    P["prudent model&lt;br/&gt;compile + SCIP cascade"]
+    W["wide model&lt;br/&gt;compile + SCIP cascade"]
+    RP["exact replay&lt;br/&gt;+ rounding top-ups"]
+    RW["exact replay, top-ups&lt;br/&gt;+ cash-limit notes"]
+    NI["no plan:&lt;br/&gt;infeasible or no incumbent"]
+    OK["proof + report"]
+
+    P -- "plan" --&gt; RP --&gt; OK
+    P -- "reported infeasible" --&gt; W
+    P -- "no plan in time" --&gt; NI
+    W -- "plan" --&gt; RW --&gt; OK
+    W -- "infeasible, none,&lt;br/&gt;or replay refuses" --&gt; NI</code></pre>
+<p>The pipeline never raises on a planning outcome (infeasible, budget exhausted): those are results.</p>
+<ul>
+<li><strong>Two defects fail a run</strong>: <code>ExactReplayRejectedError</code> and <code>SolverInfeasibilityContradictedError</code> (see
+<a href="../solving/#replay">Replay and rounding</a>).</li>
+<li><strong>Three-run path.</strong> Such a run counts as a run with no result and the merge publishes another. The request fails only
+with <code>SeededRunsFailedError</code>, when no run can be published.</li>
+<li><strong>Single-run path</strong> (fewer than two seeds): the defects propagate to the caller.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">No package-level export</p>
+<p>Neither plan function is re-exported from <code>pac_allocator/__init__.py</code> (<code>__all__</code> is empty). The import chain
+<code>planner → compiler → pyscipopt</code> would load SCIP into every consumer of the package, so import them by module path.
+A subprocess test pins that importing the package leaves <code>pyscipopt</code> out of <code>sys.modules</code>
+(<code>test_pac_planner_planner.py::test_scip_import_isolation_in_subprocess</code>).</p>
+</div>
+<hr />
+<h2 id="normalize">1️⃣ Normalize</h2>
+<p><code>normalize_pac_plan</code> and <code>normalize_rebalancer_plan</code> run <code>_PlannerV2Normalizer.run</code>, which validates in this order:
+snapshot and provenance, assets, brokers, holdings (Rebalancer only), cash, contributions and funding routes, order
+routes, FX rates, targets, current portfolio (Rebalancer only), FX pair closure, FX coherence. In the Rebalancer the
+funding routes it validates are the generated deposits (<code>_rebalancer_deposits</code>).</p>
+<p>Every finding is a <code>PlannerIssue</code> with a code from a closed taxonomy: 79 codes, <code>PlannerIssueCode</code> in
+<code>schemas/pac_allocator/base.py</code>; a module-level check in <code>issues.py</code> fails the import if the count changes. Issues are
+de-duplicated and sorted canonically (<code>canonicalize_issues</code>). The <strong>availability</strong> is the strongest error kind present:</p>
+<table>
+<thead>
+<tr>
+<th>Error kind present</th>
+<th>Availability</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>missing</code></td>
+<td><code>needs_input</code></td>
+<td><code>…NeedsInputResult</code></td>
+</tr>
+<tr>
+<td><code>invalid</code> (no <code>missing</code>)</td>
+<td><code>invalid</code></td>
+<td><code>…InvalidResult</code></td>
+</tr>
+<tr>
+<td><code>unsupported</code> (neither)</td>
+<td><code>unsupported</code></td>
+<td><code>…UnsupportedResult</code></td>
+</tr>
+<tr>
+<td>none</td>
+<td><code>ready</code></td>
+<td>the scenario is built and the search runs</td>
+</tr>
+</tbody>
+</table>
+<p>On <code>ready</code>, <code>build_scenario</code> produces the immutable <code>ExactPlannerScenario</code>:</p>
+<ul>
+<li>every decimal string becomes an <code>ExactRatio</code> (a rational on Python integers);</li>
+<li>fee schedules are instantiated per route currency;</li>
+<li>the currency minor unit is <strong>derived from CLDR through babel</strong> (<code>currency_minor_unit</code>), never read from the request;</li>
+<li>the target fidelity becomes <code>λ</code> (<code>exact_fidelity</code>): a level reads <code>FIDELITY_LEVEL_WEIGHTS</code>, a custom <code>λ</code> is taken as
+written, «Target first» has none.</li>
+</ul>
+<p>Then the three <strong>limit checks</strong> run on the built scenario (<code>check_limits</code>, <code>pac_allocator/limits.py</code>). A minimum above
+its maximum, minimums summing beyond the reference, or a maximum below today's value
+(<code>allocation.bound_min_above_max</code>, <code>bounds_min_sum_exceeds_reference</code>, <code>bound_max_below_current</code>) makes the plan
+<code>invalid</code>.</p>
+<p>Checks worth knowing before touching the contracts:</p>
+<ul>
+<li><strong>Targets</strong>: every Asset needs a weight, each in <code>[0, 1]</code>; the weights of every entry (Assets, and in the Rebalancer
+the cash entries) sum to exactly one (<code>allocation.target_weight_missing</code>, <code>target_weight_out_of_range</code>,
+<code>target_total_not_one</code>).</li>
+<li><strong>Money to invest</strong>: with no selected cash and no contribution at all, <code>allocation.no_selected_funding</code> (<code>missing</code>,
+hence <code>needs_input</code>).</li>
+<li><strong>Quote</strong>: a missing quote is <code>allocation.price_missing</code> plus <code>quote_base_quantity_missing</code> (both <code>missing</code>, hence
+<code>needs_input</code>); a non-positive price or quote basis is <code>invalid</code> (<code>allocation.nonpositive_price</code>,
+<code>invalid_quote_basis</code>).</li>
+<li><strong>FX map</strong>: <code>fx_rates</code> is one map keyed by an alphabetically sorted pair <code>"AAA/BBB"</code>, the value being units of <code>BBB</code>
+per unit of <code>AAA</code>. A rate must be positive, the spread must lie in <code>[0, 1)</code>. <code>fx_spread_rate</code> is one spread for the
+whole scenario, applied once to every actual conversion.</li>
+<li><strong>FX closure</strong>: a pair is required between every referenced currency and the valuation currency, and between every
+cash-pool currency of a Broker and the quote currency of each Asset it can buy (<code>allocation.fx_rate_missing</code>).
+Conversions are always direct: no chains.</li>
+<li><strong>FX coherence</strong> (<code>validate_fx_coherence</code>): a buy conversion whose path through the valuation currency would beat the
+direct rate is refused (<code>allocation.fx_rate_inconsistent</code>). Rates carry ten decimals, so the check tolerates the
+first-order storage error of the three rates; inside that band the evaluator plans the conversion at the triangle
+(<code>numeric.calculate_planning_fx_rate</code>).</li>
+<li><strong>Current portfolio</strong> (Rebalancer): holdings worth nothing in total are
+<code>portfolio_rebalancer.nonpositive_current_portfolio</code> (<code>missing</code>).</li>
+<li><strong>Implicit zeros</strong>: an absent fixed fee or fee floor is zero; an absent <code>transfer_cap</code> transfers the whole selected
+amount.</li>
+<li><strong>A BUY route without a <code>fee_schedule_id</code></strong> pays no commission. The normalizer instantiates an implicit zero schedule
+whose id contains <code>~</code>, a character forbidden in caller ids, so ids cannot collide.</li>
+</ul>
+<hr />
+<h2 id="policy-view">2️⃣ Policy view</h2>
+<p><code>evaluation/evaluator.build_exact_policy_view(scenario, purpose="primary")</code> fixes the <strong>decisions</strong> the solver may take.
+All are non-negative integers ("quanta") with finite bounds from <code>evaluation/bounds.py</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Decision id</th>
+<th>Family</th>
+<th>One quantum is</th>
+<th>Upper bound</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>funding:&lt;funding_route_id&gt;</code></td>
+<td><code>funding_transfer</code></td>
+<td>the currency's minor unit</td>
+<td><code>min(transfer_cap, selected)</code> floored to the unit; <code>0</code> when the source Broker equals the destination Broker</td>
+</tr>
+<tr>
+<td><code>fx:&lt;key&gt;</code></td>
+<td><code>fx_debit</code></td>
+<td>the source currency's minor unit</td>
+<td>the resource bound, converted to that currency</td>
+</tr>
+<tr>
+<td><code>buy:&lt;route_id&gt;</code></td>
+<td><code>buy_quantum</code></td>
+<td>the capability's <code>order_step</code> (units, or an amount)</td>
+<td>resource bound over the execution price (whole quantity) or the resource bound (amount), capped by the route <code>cap</code></td>
+</tr>
+<tr>
+<td><code>transfer:&lt;key&gt;</code></td>
+<td><code>broker_transfer</code></td>
+<td>the currency's minor unit</td>
+<td>the resource bound, converted to that currency (Rebalancer lanes only)</td>
+</tr>
+<tr>
+<td><code>sell:&lt;route_id&gt;</code></td>
+<td><code>sell_quantum</code></td>
+<td>the capability's <code>order_step</code></td>
+<td><strong>disabled</strong> in the primary view (<code>evaluation/policy.py</code>)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Resource bound</strong>: the value already invested plus the selected funding plus a small margin, all in the valuation
+currency (<code>_total_resource_bound</code>).</li>
+<li><strong>FX decisions</strong> are one per Broker and ordered currency pair (<code>reachability.fx_decision_specs</code>). A pair exists where
+a buy route of the Broker is quoted in the destination currency, or a cash entry of the Broker has a weight or a
+minimum in it. The source is one of that Broker's pool currencies (<code>buy_pool_currencies</code>).</li>
+</ul>
+<p>The view also lists the <strong>objectives</strong> in order (<code>references._objective_codes</code>) and one canonical <strong>tie-break</strong> vector
+(<code>canonical_tie_breaks</code>). Among equal plans the choice is unique when that tie-break closes; when it does not, the seed
+picks among them (see <a href="../solving/#seeded-runs">Seeded runs</a>).</p>
+<hr />
+<h2 id="compile">3️⃣ Compile</h2>
+<p><code>compile_policy_program(scenario, view, *, outer=False)</code> builds one SCIP model with an integer variable per decision
+(bounds from the view; the Rebalancer's <code>broker_transfer</code> variables are held at zero). It adds the hard constraints of
+the <code>constraints/</code> package and the objective stages of <code>objectives.py</code>. Its scope guard (<code>_require_supported_scope</code>)
+accepts the PAC <code>proportional</code> policy and the Rebalancer, <code>primary</code> purpose only.</p>
+<p>The constants are not re-derived. The compiler gets the per-Asset <code>target_value</code>, <code>fixed_reference</code>, <code>F</code> (initial
+wealth), the reference <code>R</code> (<code>evaluation/limits.plan_reference</code>) and the cash targets from <strong>one probe call</strong> of the
+public <code>evaluate_exact_candidate</code> with the do-nothing candidate. Then it resolves the limits against <code>R</code>
+(<code>resolve_scenario_limits</code>).</p>
+<p>The rows the model writes (<code>constraints.compile_hard_constraints</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Rows</th>
+<th>Module</th>
+<th>Meaning in the model</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FUNDING_WITHIN_SELECTED</code></td>
+<td><code>funding.py</code></td>
+<td>the transfers out of one source do not exceed what was selected</td>
+</tr>
+<tr>
+<td><code>FUNDING_NO_OPPOSITE_LANES</code></td>
+<td><code>funding.py</code></td>
+<td>of two opposite funding routes between two Brokers in one currency, one at most (an SOS1 constraint on their amounts)</td>
+</tr>
+<tr>
+<td><code>NO_SHORT_OR_LEVERAGE</code> (with <code>FX_SOURCE_CASH</code>)</td>
+<td><code>cells.py</code></td>
+<td>each Broker × currency cell stays non-negative</td>
+</tr>
+<tr>
+<td><code>FX_CREDIT_POSITIVE</code></td>
+<td><code>cells.py</code></td>
+<td>an active conversion posts a non-zero credit</td>
+</tr>
+<tr>
+<td><code>ORDER_MIN_IF_ACTIVE</code></td>
+<td><code>orders.py</code></td>
+<td>the route's measure is zero or at least its active floor (a <code>buy_active</code> binary)</td>
+</tr>
+<tr>
+<td>fee epigraph</td>
+<td><code>fees.py</code></td>
+<td>linearizes the fee <code>fixed + clamp(rate·notional, floor, cap)</code>; a <code>fee_capped</code> binary exists where the cap can bind</td>
+</tr>
+<tr>
+<td><code>FX_NO_RELAY</code></td>
+<td><code>fx.py</code></td>
+<td>on a Broker, a currency either receives conversions or gives them, never both</td>
+</tr>
+<tr>
+<td><code>ENTRY_VALUE_WITHIN_LIMITS</code></td>
+<td><code>limits.py</code></td>
+<td>the final value of an Asset or of a cash cell between its resolved limits</td>
+</tr>
+<tr>
+<td>the cash rule (Rebalancer)</td>
+<td><code>pool.py</code></td>
+<td>see below</td>
+</tr>
+</tbody>
+</table>
+<p>Caps, quantization and disabled decisions are variable bounds. Every Big-M is derived from a route's own bounds, never
+an arbitrary constant.</p>
+<h3 id="money-continuous-less-a-reserve-per-posting">💶 Money: continuous, less a reserve per posting</h3>
+<p>The replay rounds every posting against the plan (see <a href="../solving/#rounding">Rounding</a>). The model takes each
+<code>buy_debit</code>, <code>buy_fee</code> and <code>fx_credit</code> at its exact amount less one minor unit where it can round
+(<code>posting_reserve.posting_reserves</code>, <code>RESERVE_ENABLED = True</code> in both Tools). So a plan the model holds never ends a
+cell short after rounding.</p>
+<p>Only those three rounded families are modelled (<code>_MODELLED_ROUNDED_FAMILIES</code> in <code>constraints/cells.py</code>). A scenario
+that would post another one (the SELL and tax families) fails closed with <code>LedgerPostingScopeError</code>.</p>
+<h3 id="the-prudent-model-and-the-wide-one">🧭 The prudent model and the wide one</h3>
+<ul>
+<li><strong>Prudent</strong> (the default): every plan it holds the replay accepts (the reserves above, the limit rows written on
+integers or tightened inward).</li>
+<li><strong>Wide</strong> (<code>outer=True</code>): it holds every plan the replay could accept (the reserves on the side that admits, no margin
+on the limit rows). Only its «infeasible» is a proof.</li>
+<li>The planner solves the wide model only when the prudent one reports infeasible (<code>_single_run</code>).</li>
+</ul>
+<h3 id="the-rebalancers-cash-rule">🏦 The Rebalancer's cash rule</h3>
+<p><code>constraints/pool.py</code> replaces one decision per lane. Each cash cell of a currency the lanes carry has one signed
+integer <code>pool_net</code> (positive receives, negative sends); per currency the balances sum to zero, so money cannot go back
+and forth.</p>
+<ul>
+<li>A cell sends at most its own money: its cash and its deposits (<code>pool_native</code>).</li>
+<li>A cell that receives a conversion sends nothing (<code>own_first</code>).</li>
+<li>The lanes' decisions are set from the balances when the candidate is read (<code>derive_transfer_quanta</code>). The exact replay
+checks the same rule as <code>TRANSFER_NO_RELAY</code>.</li>
+<li>The PAC has no cash rule (<code>create_pool_variables</code> returns <code>None</code>).</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">The SCIP fee variable never reaches the result</p>
+<p>The model may leave the fee variable above its minimum where no stage presses it down. Every fee the result shows
+comes from the exact replay (<code>financial_math.fees.calculate_fee</code>, called by <code>evaluation/economics.py</code>), not from SCIP.</p>
+</div>
+<hr />
+<h2 id="objective">4️⃣ The objective</h2>
+<p>Both Tools minimize one objective (<code>references._objective_codes</code>, <code>objectives.build_objective_cascade</code>). The first stage
+depends on the fidelity; the tie-breaks follow, and choose only among plans no worse on what precedes them:</p>
+<pre class="mermaid"><code>flowchart LR
+    A["plan_score&lt;br/&gt;(a level or a custom λ)"] --&gt; C["operation_count"]
+    B["target_distance → wealth_loss&lt;br/&gt;(«Target first»)"] --&gt; C
+    C --&gt; D["route_priority"] --&gt; E["canonical tie-breaks"]</code></pre>
+<p>The terms, in exact arithmetic (<code>evaluation/facts.rebalancer_score_of</code>, <code>evaluation/economics.py</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Value (valuation currency)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>R</code></td>
+<td>the reference: <code>fixed_reference</code> in the PAC, <code>F</code> in the Rebalancer (<code>evaluation/limits.plan_reference</code>)</td>
+</tr>
+<tr>
+<td><code>F</code></td>
+<td>initial wealth: the value already invested plus the selected cash and contributions</td>
+</tr>
+<tr>
+<td><code>W</code></td>
+<td>final wealth: the final value of the Assets, plus every cash cell, plus the contributions no route deposited</td>
+</tr>
+<tr>
+<td><code>C</code> (<code>wealth_loss</code>)</td>
+<td><code>F − W</code>: fees, spreads, execution margins and rounding the plan spends</td>
+</tr>
+<tr>
+<td>residual of an Asset</td>
+<td>its final value <code>−</code> <code>w · R</code></td>
+</tr>
+<tr>
+<td>residual of a cash entry</td>
+<td>its final cash <code>−</code> <code>w · R</code>, for every cash entry with a weight (Rebalancer only: the PAC's are zero)</td>
+</tr>
+<tr>
+<td><code>N</code> (<code>uninvested</code>)</td>
+<td><code>R −</code> the final value of the Assets <code>−</code> the final cash of the weighted cash entries</td>
+</tr>
+<tr>
+<td><code>D</code> (<code>target_distance</code>)</td>
+<td>the sum of the squared residuals, plus <code>N²</code></td>
+</tr>
+<tr>
+<td><code>J</code> (<code>plan_score</code>)</td>
+<td><code>λ · D / R + C</code></td>
+</tr>
+</tbody>
+</table>
+<p>A weighted fidelity is <strong>one score</strong>, <code>plan_score = λ·D/R + C</code>: the money a plan spends competes with the distance it
+removes, at the rate <code>λ</code>. «Target first» minimizes <code>target_distance</code> first, then <code>wealth_loss</code>. <code>λ</code> per level is
+<code>FIDELITY_LEVEL_WEIGHTS</code> in <code>models.py</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th><code>λ</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cost_aware</code></td>
+<td>1/4</td>
+</tr>
+<tr>
+<td><code>balanced</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>faithful</code></td>
+<td>4</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition example">
+<p class="admonition-title">One score, two plans</p>
+<p>With <code>R</code> = 10 000 EUR and <code>balanced</code> (<code>λ</code> = 1): plan A leaves <code>D</code> = 40 000 and spends <code>C</code> = 2 EUR, so
+<code>J</code> = 40 000 / 10 000 + 2 = 6. Plan B reaches <code>D</code> = 10 000 but spends <code>C</code> = 5 EUR, so <code>J</code> = 1 + 5 = 6 as well: the
+tie-breaks decide. With <code>faithful</code> (<code>λ</code> = 4), A scores 18 and B scores 9: B wins.</p>
+</div>
+<h3 id="the-distance-in-scip">🔢 The distance in SCIP</h3>
+<p>In SCIP (<code>objectives._rebalancer_parts</code>), each residual goes into a variable of its own, <code>r = residual / √R</code>. One
+epigraph variable per residual squares it (<code>squared ≥ r²</code>), so the distance SCIP sums is already <code>D/R</code>.</p>
+<ul>
+<li>The <code>plan_score</code> stage is <code>λ·(D/R) + C</code> at scale 1; the <code>target_distance</code> stage minimizes <code>D/R</code>, at scale <code>1/R</code>.</li>
+<li>The first stage declares a <code>band</code>: one SCIP feasibility tolerance (<code>1e-6</code>) per quadratic row, times <code>λ</code> in
+<code>plan_score</code>, because SCIP may accept each square that much below the truth. The seeded runs compare their values
+within it.</li>
+<li>Both Tools set <code>expr/pow/expandmaxexponent = 1</code> (<code>solver._apply_engine_settings</code>), so SCIP never expands the square
+back into products.</li>
+</ul>
+<p>The tie-breaks:</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>operation_count</code></td>
+<td>orders, deposits and conversions with a non-zero amount, plus the transfers the cash rule's balances need (per currency, the moving cells less one)</td>
+</tr>
+<tr>
+<td><code>route_priority</code></td>
+<td>sum of the <code>priority</code> of every active funding route and buy route (lower is preferred)</td>
+</tr>
+<tr>
+<td><code>tie:&lt;decision id&gt;</code></td>
+<td>one integer stage per decision of the canonical vector, minimizing its quanta (a Rebalancer lane minimizes what its source cell sends)</td>
+</tr>
+</tbody>
+</table>
+<details class="info">
+<summary>Other objective codes in the exact domain</summary>
+<p><code>ExactObjectiveCode</code> also holds <code>fixed_l2</code>, <code>shortfall</code>, <code>explicit_cost</code>, <code>active_order_rows</code> and others, used by
+the <code>min_fragmentation</code> and <code>deployment</code> branches of <code>references._objective_codes</code>. Neither branch is reachable
+from the wire: the PAC request accepts only <code>policy: "proportional"</code>, the planner always builds the <code>primary</code> view,
+and the compiler refuses anything else.</p>
+</details>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../javascripts/mathjax.js"></script>
+<script src="../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../javascripts/app-sync.js"></script>
+<script src="../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

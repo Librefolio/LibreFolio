@@ -1,0 +1,1277 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/api/overview/">
+<link rel="prev" href="../../architecture/database/data_directory/">
+<link rel="next" href="../">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/api/overview/" hreflang="en">
+<link rel="icon" href="../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Overview - LibreFolio</title>
+<link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../static/extra.css">
+<link rel="stylesheet" href="../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../javascripts/search-language.js"></script>
+<script src="../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../stylesheets/diagram-zoom.css">
+<script src="../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "📡 API & Communication",
+      "item": "https://librefolio.github.io/LibreFolio/developer/api/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Overview",
+      "item": "https://librefolio.github.io/LibreFolio/developer/api/overview/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#api-frontend-communication" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Overview
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../it/developer/api/overview/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../fr/developer/api/overview/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../es/developer/api/overview/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_4">
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../architecture/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../architecture/patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../architecture/security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../architecture/database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_5" checked>
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#architecture" class="md-nav__link">
+<span class="md-ellipsis">
+🏗️ Architecture
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#sync-the-client-after-an-api-change" class="md-nav__link">
+<span class="md-ellipsis">
+🔄 Sync the client after an API change
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#call-the-api-from-the-frontend" class="md-nav__link">
+<span class="md-ellipsis">
+🖥️ Call the API from the frontend
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#contract-rules" class="md-nav__link">
+<span class="md-ellipsis">
+📜 Contract Rules
+</span>
+</a>
+<nav class="md-nav" aria-label="📜 Contract Rules">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#1-every-endpoint-declares-response_model" class="md-nav__link">
+<span class="md-ellipsis">
+1. Every endpoint declares response_model
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#2-new-discriminated-union-members-register-in-fix-openapi-discriminatorsmjs" class="md-nav__link">
+<span class="md-ellipsis">
+2. New discriminated-union members register in fix-openapi-discriminators.mjs
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#3-discriminator-fields-carry-an-explicit-enum" class="md-nav__link">
+<span class="md-ellipsis">
+3. Discriminator fields carry an explicit enum
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#4-descriptions-must-survive-the-client-generator" class="md-nav__link">
+<span class="md-ellipsis">
+4. Descriptions must survive the client generator
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#response-compression" class="md-nav__link">
+<span class="md-ellipsis">
+🗜️ Response Compression
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#notable-endpoints" class="md-nav__link">
+<span class="md-ellipsis">
+📡 Notable Endpoints
+</span>
+</a>
+<nav class="md-nav" aria-label="📡 Notable Endpoints">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#post-apiv1assetspricescurrent-bulk-current-price" class="md-nav__link">
+<span class="md-ellipsis">
+POST /api/v1/assets/prices/current — Bulk Current Price
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#get-apiv1assetsprovidersearch-and-searchstream-asset-search" class="md-nav__link">
+<span class="md-ellipsis">
+🔎 GET /api/v1/assets/provider/search and /search/stream — Asset Search
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#related" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 Related
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#architecture" class="md-nav__link">
+<span class="md-ellipsis">
+🏗️ Architecture
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#sync-the-client-after-an-api-change" class="md-nav__link">
+<span class="md-ellipsis">
+🔄 Sync the client after an API change
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#call-the-api-from-the-frontend" class="md-nav__link">
+<span class="md-ellipsis">
+🖥️ Call the API from the frontend
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#contract-rules" class="md-nav__link">
+<span class="md-ellipsis">
+📜 Contract Rules
+</span>
+</a>
+<nav class="md-nav" aria-label="📜 Contract Rules">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#1-every-endpoint-declares-response_model" class="md-nav__link">
+<span class="md-ellipsis">
+1. Every endpoint declares response_model
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#2-new-discriminated-union-members-register-in-fix-openapi-discriminatorsmjs" class="md-nav__link">
+<span class="md-ellipsis">
+2. New discriminated-union members register in fix-openapi-discriminators.mjs
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#3-discriminator-fields-carry-an-explicit-enum" class="md-nav__link">
+<span class="md-ellipsis">
+3. Discriminator fields carry an explicit enum
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#4-descriptions-must-survive-the-client-generator" class="md-nav__link">
+<span class="md-ellipsis">
+4. Descriptions must survive the client generator
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#response-compression" class="md-nav__link">
+<span class="md-ellipsis">
+🗜️ Response Compression
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#notable-endpoints" class="md-nav__link">
+<span class="md-ellipsis">
+📡 Notable Endpoints
+</span>
+</a>
+<nav class="md-nav" aria-label="📡 Notable Endpoints">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#post-apiv1assetspricescurrent-bulk-current-price" class="md-nav__link">
+<span class="md-ellipsis">
+POST /api/v1/assets/prices/current — Bulk Current Price
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#get-apiv1assetsprovidersearch-and-searchstream-asset-search" class="md-nav__link">
+<span class="md-ellipsis">
+🔎 GET /api/v1/assets/provider/search and /search/stream — Asset Search
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#related" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 Related
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="api-frontend-communication">🌐 API &amp; Frontend Communication</h1>
+<p>How the SvelteKit frontend talks to the FastAPI backend: a TypeScript client generated from the backend's OpenAPI
+schema, so that the types of both sides stay the same.</p>
+<h2 id="architecture">🏗️ Architecture</h2>
+<p>The backend code is the source: its OpenAPI schema is generated from it, and the frontend client from the schema.</p>
+<pre class="mermaid"><code>flowchart LR
+    Backend[FastAPI backend] -- "app.openapi()" --&gt; OpenAPI[openapi.json]
+    OpenAPI -- "openapi-zod-client" --&gt; TSClient[generated.ts]
+    Frontend[SvelteKit frontend] -- "typed call" --&gt; TSClient
+    TSClient -- "HTTP request" --&gt; Backend
+    TSClient -- "Zod check of the response" --&gt; Frontend</code></pre>
+<hr />
+<h2 id="sync-the-client-after-an-api-change">🔄 Sync the client after an API change</h2>
+<p>After any change of a route or a Pydantic model, run from the repository root:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>./dev.py<span class="w"> </span>api<span class="w"> </span>sync<span class="w">     </span><span class="c1"># schema export + client generation (recommended)</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>./dev.py<span class="w"> </span>api<span class="w"> </span>schema<span class="w">   </span><span class="c1"># schema export only</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>./dev.py<span class="w"> </span>api<span class="w"> </span>client<span class="w">   </span><span class="c1"># client generation from the exported schema only</span>
+</code></pre></div>
+<ol>
+<li><strong>Schema export</strong>: <code>./dev.py api schema</code> imports the application in a temporary process
+(<code>scripts/list_api_endpoints.py</code>) and writes <code>app.openapi()</code> to <code>frontend/src/lib/api/openapi.json</code>, and the Tool
+contracts to <code>frontend/src/lib/api/tool-contracts.openapi.json</code>. It starts no server, so it works whatever the
+instance serves.</li>
+<li><strong>Client generation</strong>: <code>./dev.py api client</code> runs <code>npm run generate-api</code> in <code>frontend/</code>, which writes
+<code>frontend/src/lib/api/generated.ts</code> in four steps:<ul>
+<li><code>scripts/sanitize-openapi-descriptions.mjs</code> neutralizes the descriptions (rule 4 below);</li>
+<li><code>openapi-zod-client</code> generates the client;</li>
+<li><code>scripts/fix-openapi-discriminators.mjs</code> and <code>scripts/tools-fix-main-discriminators.mjs</code> fix the discriminated
+unions (rule 2 below);</li>
+<li><code>npm run generate-tools</code> generates the Tool codecs.</li>
+</ul>
+</li>
+</ol>
+<p><code>--tools-only</code> on any of the three commands handles only the Tool contracts, without importing the API application
+(<a href="../../architecture/patterns/tool_plugins/">Tool plugins</a>). <code>openapi.json</code> and <code>generated.ts</code> are generated files,
+ignored by git: never edit them by hand.</p>
+<details class="info">
+<summary>The schema route and the API pages</summary>
+<p><code>./dev.py api schema</code> does not depend on <code>LIBREFOLIO_API_DOCS</code>. The <code>/api/v1/openapi.json</code> route, like the Swagger
+UI and ReDoc pages, exists only on debug and test instances (<a href="../#interactive-documentation">Interactive Documentation</a>).</p>
+</details>
+<hr />
+<h2 id="call-the-api-from-the-frontend">🖥️ Call the API from the frontend</h2>
+<p><code>$lib/api</code> exports <code>zodiosApi</code>, the generated client built on Axios, and <code>schemas</code>, the Zod schemas:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">zodiosApi</span><span class="p">,</span><span class="w"> </span><span class="nx">schemas</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'$lib/api'</span><span class="p">;</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">z</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'zod'</span><span class="p">;</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="kr">type</span><span class="w"> </span><span class="nx">Broker</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">z</span><span class="p">.</span><span class="nx">infer</span><span class="o">&lt;</span><span class="ow">typeof</span><span class="w"> </span><span class="nx">schemas</span><span class="p">.</span><span class="nx">BRReadItem</span><span class="o">&gt;</span><span class="p">;</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="c1">// The response is checked against its Zod schema, and typed</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="kd">const</span><span class="w"> </span><span class="nx">brokers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">zodiosApi</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s1">'/api/v1/brokers'</span><span class="p">);</span>
+</code></pre></div>
+<ul>
+<li><strong>Types</strong>: one Zod schema per Pydantic model (<code>BRReadItem</code>, <code>FACurrentPriceResponse</code>…), from which TypeScript types
+are derived.</li>
+<li><strong>Runtime check</strong>: <code>zodiosApi</code> validates every <strong>response</strong> with Zod (<code>validate: 'response'</code> in
+<code>frontend/src/lib/api/zodios-client.ts</code>); request parameters are trusted.</li>
+<li><strong>Calls</strong>: by path (<code>zodiosApi.get('/api/v1/…')</code>, <code>zodiosApi.post(…)</code>), or by the alias the generator derives from
+the route (<code>zodiosApi.list_brokers_api_v1_brokers_get()</code>).</li>
+</ul>
+<p>When a field is renamed in the backend, the next <code>api sync</code> changes the types, and the frontend's type check
+(<code>./dev.py front check</code>) fails where the old name is still used, instead of a crash at run time.</p>
+<hr />
+<h2 id="contract-rules">📜 Contract Rules</h2>
+<p>Four rules the pipeline depends on. Breaking one of the first three fails the <strong>frontend build</strong>, not a backend
+test. Rule 4 has a backend guard of its own: what it breaks can pass the build and fail only when the browser loads
+the client.</p>
+<h3 id="1-every-endpoint-declares-response_model">1. Every endpoint declares <code>response_model</code></h3>
+<p>The generated client is only as typed as the OpenAPI schema: an endpoint without an explicit <code>response_model</code> Pydantic
+schema degrades to <code>unknown</code>. The deliberate exceptions are endpoints that return no JSON document:</p>
+<ul>
+<li>the SSE stream <code>GET /assets/provider/search/stream</code>;</li>
+<li>binary downloads (<code>FileResponse</code> under <code>/uploads/file/…</code>, <code>/brokers/import/files/…/download</code>): inline only for the
+safe types of <code>INLINE_SAFE_MEDIA_TYPES</code>, an attachment otherwise
+(<a href="../../architecture/security/endpoints/#file-serving">How a file is served</a>);</li>
+<li>a handful of <code>dict</code> returns.</li>
+</ul>
+<h3 id="2-new-discriminated-union-members-register-in-fix-openapi-discriminatorsmjs">2. New discriminated-union members register in <code>fix-openapi-discriminators.mjs</code></h3>
+<p>Pydantic discriminated unions (<code>Annotated[A | B, Field(discriminator="kind")]</code>) generate correct OpenAPI, but
+<code>openapi-zod-client</code> exports each member as <code>const Member: z.ZodType&lt;Member&gt; = …</code>. That annotation <strong>hides the
+<code>ZodObject</code> methods</strong> that <code>z.discriminatedUnion</code> needs, and the client fails to compile.</p>
+<p><code>frontend/scripts/fix-openapi-discriminators.mjs</code> strips the annotation for the schemas listed in its
+<code>discriminatedSchemas</code>, letting TypeScript infer the concrete type while keeping the exported alias. It <strong>throws</strong> if
+a listed schema is not found exactly once, so a stale entry fails loud.</p>
+<blockquote>
+<p>When you add a member to a discriminated union, add its schema name to <code>discriminatedSchemas</code> in
+<code>frontend/scripts/fix-openapi-discriminators.mjs</code>, then re-run <code>./dev.py api sync</code>.</p>
+</blockquote>
+<h3 id="3-discriminator-fields-carry-an-explicit-enum">3. Discriminator fields carry an explicit <code>enum</code></h3>
+<p>The discriminator field of each union member pins its value with <code>Field(json_schema_extra={"enum": [...]})</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">SchedulerLogCurrentPriceEntry</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="n">job</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"current_price"</span><span class="p">]</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">json_schema_extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"enum"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"current_price"</span><span class="p">]})</span>
+</code></pre></div>
+<p>Without the extra, the discriminator has no enum constraint and the generated client fails to compile. The pattern
+is used across <code>schemas/signals/</code>, <code>schemas/ai_export_runtime.py</code>, <code>schemas/risk/</code> (with
+<code>schemas/risk/scenarios.py</code>), <code>schemas/settings.py</code>, <code>schemas/portfolio/</code> and <code>schemas/tools.py</code>.</p>
+<h3 id="4-descriptions-must-survive-the-client-generator">4. Descriptions must survive the client generator</h3>
+<p><code>openapi-zod-client</code> (1.18.3, with <code>--export-types --with-docs --with-description</code>) pastes the descriptions of the
+OpenAPI document (model docstrings, <code>Field(description=…)</code>, endpoint docstrings) into <code>generated.ts</code> <strong>without
+escaping them</strong> for JavaScript:</p>
+<table>
+<thead>
+<tr>
+<th>Where the text lands in <code>generated.ts</code></th>
+<th>Written as</th>
+<th>Must not contain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.describe()</code> of a property, of list items or dictionary values, of a parameter (trimmed): text with a line break</td>
+<td>raw template literal</td>
+<td>a backtick, <code>${</code> (becomes a substitution), a backslash</td>
+</tr>
+<tr>
+<td>the same: one-line text</td>
+<td>raw double-quoted string</td>
+<td>a double quote, a backslash (a backtick is fine)</td>
+</tr>
+<tr>
+<td>endpoint description, non-2xx response descriptions, request-body description</td>
+<td>template literal written by Handlebars, which HTML-escapes backticks and quotes</td>
+<td><code>${</code>, a backslash</td>
+</tr>
+<tr>
+<td>JSDoc inside an exported type (inline fields, list items, union members)</td>
+<td><code>/** … */</code> comment</td>
+<td><code>*/</code> in the description, <code>pattern</code>, <code>enum</code>, <code>default</code> or examples</td>
+</tr>
+</tbody>
+</table>
+<p>Before the generator runs, <code>frontend/scripts/sanitize-openapi-descriptions.mjs</code> rewrites every <code>description</code> of
+<code>openapi.json</code>: a backtick becomes an apostrophe and <code>${</code> becomes <code>$ {</code>. A backslash, a double quote in a one-line
+text and <code>*/</code> are not neutralized.</p>
+<div class="admonition warning">
+<p class="admonition-title">What a broken text does</p>
+<p>In a multi-line <code>.describe()</code> a pair of backticks is a syntax error, and a doubled backtick pair parses as a tagged
+template that throws <code>TypeError: "…" is not a function</code> when the client loads: every page of the app goes blank.
+A backslash is a syntax error (<code>\x</code>, <code>\u</code>, a trailing one) or a silently changed text.</p>
+</div>
+<p><strong>Which text a field carries:</strong></p>
+<ul>
+<li>A property that is a <code>$ref</code> carries the docstring of the model or enum it references; a description set on the
+field itself is <strong>ignored</strong>.</li>
+<li>List items and dictionary values work the other way round: a description beside the reference is written, the
+model's docstring is not.</li>
+<li>A model whose docstring spans lines is harmless only while no schema uses it directly as a field.</li>
+</ul>
+<p><strong>The guard</strong>: <code>backend/test_scripts/test_schemas/test_openapi_client_text.py</code>, run with
+<code>./dev.py test schemas openapi-client-text</code>. It reads <code>app.openapi()</code>, the same source as <code>api sync</code>, before any
+sanitizing, and fails naming the field, the form and the character. It is conservative: it may flag a text the
+current client would not carry, but never misses one. It also fails when the generator version in
+<code>frontend/package-lock.json</code> (1.18.3) or the <code>generate-api</code> flags change: re-verify these rules before moving it.</p>
+<blockquote>
+<p>When the guard is red: keep a model docstring or field description on one line without <code>"</code> or <code>\</code>, or rephrase it
+without backticks, <code>${</code> and <code>\</code>; move a long explanation into a code comment. Never put <code>*/</code> in the description,
+<code>pattern</code>, <code>enum</code>, <code>default</code> or examples of any schema.</p>
+</blockquote>
+<hr />
+<h2 id="response-compression">🗜️ Response Compression</h2>
+<p>Starlette's <code>GZipMiddleware</code> (<code>minimum_size=1024</code>, <code>compresslevel=6</code>) is the <code>gzip</code> entry of <code>MIDDLEWARE_STACK</code>
+(<code>backend/app/services/platform/middleware.py</code>): inside <code>activity</code>, <code>request_id</code> and <code>security_headers</code>, outside
+<code>cors</code> (the whole stack: <a href="../../architecture/overview/startup/#lifecycle-contract">Steps and Middleware: the Contract</a>).
+<code>install_middleware(app)</code> puts it on the whole application, so it covers the API JSON, the SvelteKit bundle and the
+documentation served by the same process.</p>
+<ul>
+<li><strong>When</strong>: only when the request's <code>Accept-Encoding</code> contains <code>gzip</code>. Browsers send it and decompress transparently,
+so frontend code never handles compressed bytes.</li>
+<li><strong>Headers</strong>: a compressed response carries <code>Content-Encoding: gzip</code>; its <code>Content-Length</code> is the compressed size,
+and a streamed response drops it. <code>Vary: Accept-Encoding</code> is added to every response eligible for compression
+(1 KiB or more, or streamed), whether or not the client asked for gzip, so a cache keeps the two variants apart.</li>
+<li><strong>Off the event loop</strong>: a body chunk of 128 KiB or more is compressed in a worker thread.</li>
+</ul>
+<details class="info">
+<summary>What is never compressed</summary>
+<ul>
+<li>bodies under 1 KiB sent in one piece;</li>
+<li>responses that already declare a <code>Content-Encoding</code>, and <code>206 Partial Content</code> range replies;</li>
+<li>Server-Sent Events (<code>text/event-stream</code>, such as <code>GET /assets/provider/search/stream</code>);</li>
+<li>AVIF, GIF, JPEG, PNG and WebP images, WOFF and WOFF2 fonts, audio, video, gzip or zip archives, gRPC;</li>
+<li>JSON lines (<code>application/x-ndjson</code>, the Tool stream): compressed, a line would wait in the compressor instead
+of reaching the browser.</li>
+</ul>
+<p>SVG is text and is compressed.</p>
+</details>
+<p><code>curl</code> sends no <code>Accept-Encoding</code> by default and gets the uncompressed body. With <code>--compressed</code> it asks for gzip and
+decompresses transparently. From a host terminal, against a debug server (<code>./dev.py server --debug</code>, the only kind
+that serves <code>/api/v1/openapi.json</code>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Print the response headers of the compressed variant (Content-Encoding, Vary)</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>curl<span class="w"> </span>-s<span class="w"> </span>--compressed<span class="w"> </span>-D<span class="w"> </span>-<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>http://localhost:6040/api/v1/openapi.json
+</code></pre></div>
+<hr />
+<h2 id="notable-endpoints">📡 Notable Endpoints</h2>
+<h3 id="post-apiv1assetspricescurrent-bulk-current-price"><code>POST /api/v1/assets/prices/current</code> — Bulk Current Price</h3>
+<p>Returns the <strong>current price</strong> of each asset in a list: the assigned provider's latest quote, or the last close stored
+in the database when no provider answers. The Assets list (live prices on cards and table rows) and the asset detail
+page (price summary and chart head) poll it: see <a href="../../frontend/components/features/live-ticker/polling/#polling">Live Prices</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Request body</td>
+<td><code>List[int]</code>: asset IDs; more than 1000 (<code>MAX_BULK_ITEMS</code>) are refused with HTTP 422 before any read</td>
+</tr>
+<tr>
+<td><code>range_start</code> (optional query)</td>
+<td>Each item also carries <code>range_change</code> (<code>FARangeChange</code>: <code>reference_date</code>, <code>change_abs</code>, <code>change_ratio</code>), the change from the range's reference price to the current one</td>
+</tr>
+<tr>
+<td><code>target_currency</code> (optional query, with <code>range_start</code>)</td>
+<td>The currency of <code>range_change</code>: the reference converted at its own day's rate, the price at today's; null when a rate is missing. The quotes stay in their own currency</td>
+</tr>
+<tr>
+<td>Response</td>
+<td><code>FACurrentPriceResponse</code>, a <code>BaseBulkResponse</code>: one <code>results</code> item per requested ID, in request order; <code>success_count</code>, the items that carry a <code>value</code>; <code>errors</code>, always empty here</td>
+</tr>
+</tbody>
+</table>
+<p>A per-asset problem goes in the item's <code>error</code>; a failure of the whole call is an HTTP 500. <code>value</code> is a decimal
+string, <code>as_of_date</code> a date (<code>YYYY-MM-DD</code>), not a timestamp.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">"results"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="p">{</span><span class="nt">"asset_id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"123.45"</span><span class="p">,</span><span class="w"> </span><span class="nt">"currency"</span><span class="p">:</span><span class="w"> </span><span class="s2">"EUR"</span><span class="p">,</span><span class="w"> </span><span class="nt">"as_of_date"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-04-10"</span><span class="p">,</span><span class="w"> </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"provider:justetf"</span><span class="p">,</span><span class="w"> </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"error_code"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"retry_after"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">},</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="p">{</span><span class="nt">"asset_id"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"98.32"</span><span class="p">,</span><span class="w"> </span><span class="nt">"currency"</span><span class="p">:</span><span class="w"> </span><span class="s2">"USD"</span><span class="p">,</span><span class="w"> </span><span class="nt">"as_of_date"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-04-09"</span><span class="p">,</span><span class="w"> </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"db:last_known"</span><span class="p">,</span><span class="w"> </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"error_code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"RATE_LIMITED"</span><span class="p">,</span><span class="w"> </span><span class="nt">"retry_after"</span><span class="p">:</span><span class="w"> </span><span class="mf">1834.6</span><span class="p">},</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="p">{</span><span class="nt">"asset_id"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"currency"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"as_of_date"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="s2">"No price data available"</span><span class="p">,</span><span class="w"> </span><span class="nt">"error_code"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"retry_after"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">}</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="p">],</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="nt">"success_count"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span><span class="nt">"errors"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="p">}</span>
+</code></pre></div>
+<p><strong>Resolution</strong>, per asset, all assets in parallel (<code>get_current_prices_bulk</code> in
+<code>backend/app/services/assets/price_query.py</code>):</p>
+<pre class="mermaid"><code>flowchart TD
+    A[Asset ID] --&gt; P{Provider assigned&lt;br/&gt;and not paused?}
+    P -- yes --&gt; Q[get_current_value&lt;br/&gt;or cached quote]
+    Q -- usable quote --&gt; R1["source: provider:CODE"]
+    Q -- fails / times out / unusable --&gt; D
+    P -- no --&gt; D{Close stored&lt;br/&gt;in PriceHistory?}
+    D -- yes --&gt; R2["source: db:last_known"]
+    D -- no --&gt; R3["value: null + error"]</code></pre>
+<ol>
+<li><strong>Provider</strong>: <code>get_current_value()</code>, at most five calls at a time, ten seconds each, answered with
+<code>source: "provider:&lt;code&gt;"</code>. A provider that reads in bulk is asked once per group of its assets
+(<a href="../../backend/assets/architecture/current-quotes/#bulk-current-reads">Current Values Read in Bulk</a>).</li>
+<li><strong>Fallback</strong>: with no usable provider, when its call fails or times out, or when its quote is one no price column
+can keep, the latest close stored in <code>PriceHistory</code> that reads a number (one stored as ±inf is passed over), with
+<code>source: "db:last_known"</code>.</li>
+<li><strong>Nothing</strong>: with no stored price either, <code>value</code> is <code>null</code> and <code>error</code> is <code>No price data available</code>, or
+<code>Asset not found</code> for an unknown ID.</li>
+</ol>
+<details class="info">
+<summary>The quote as the price columns keep it</summary>
+<p>A quote is answered as <code>storable_current_value()</code> keeps it: in its own form when the history's truncation
+(12 decimal places, then 15 significant digits, rounded down) leaves it unchanged (<code>101.5</code> stays <code>101.5</code>),
+truncated otherwise (<code>65432.1234567890999</code> → <code>65432.123456789</code>).</p>
+<p>A quote no column can keep is never answered, cached or written: not finite, more than 12 digits before the
+decimal point, non-zero but 0 once truncated (such as <code>1E-13</code>), or not above 0.</p>
+</details>
+<details class="info">
+<summary>Cache and what \"current\" means for a provider</summary>
+<p>Only a usable quote is cached, for two minutes or the provider's longer interval (<code>current_min_refresh_seconds</code>);
+a cached one is answered the same way. What "current" means is up to the provider:</p>
+<ul>
+<li><strong>JustETF</strong> answers EUR with a real-time gettex quote, kept up to date by a WebSocket feed per ISIN; otherwise
+(other currencies, or no quote) with the latest daily quote of its chart API.</li>
+<li><strong>Yahoo Finance</strong> reads <code>regularMarketPrice</code> (then <code>currentPrice</code>, <code>previousClose</code> or
+<code>regularMarketPreviousClose</code>) from its v7 quote list, one request for all its assets
+(<a href="../../backend/assets/provider_yahoo_finance/#bulk-current">Current Values in Bulk</a>), or from <code>ticker.info</code> when
+that internal of yfinance is missing.</li>
+</ul>
+</details>
+<details class="info">
+<summary>A provider paused after «too many requests»</summary>
+<p>A paused provider is not called at all, and one that refuses is paused
+(<a href="../../backend/assets/architecture/provider-calls/#provider-pauses">Provider Pauses</a>). The item then also carries
+<code>error_code: "RATE_LIMITED"</code> and <code>retry_after</code>, the seconds until the provider may be called again (asset 2 above),
+whether it falls back to the database or ends with no price.</p>
+</details>
+<div class="admonition warning">
+<p class="admonition-title">The call writes to the database</p>
+<p>A provider quote dated today creates today's <code>PriceHistory</code> row (open, high, low and close all equal to the quote)
+or extends it (<code>high</code> and <code>low</code> widened, <code>open</code> set if missing, <code>close</code> replaced). A database fallback is never
+written back.</p>
+</div>
+<h3 id="get-apiv1assetsprovidersearch-and-searchstream-asset-search">🔎 <code>GET /api/v1/assets/provider/search</code> and <code>/search/stream</code> — Asset Search</h3>
+<p>Both search, in parallel, every provider with search support, or those named in <code>providers</code>, for the signed-in user:
+each provider receives that user's personal plugin settings, such as justETF's preferred currency
+(<a href="../../architecture/patterns/plugin_settings/declaring/#scopes">Plugin Settings</a>). A provider that fails never fails the
+request; the answer says which one, and why.</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/search</code></td>
+<td><code>FAProviderSearchResponse</code> once every provider is done: <code>results</code>, <code>providers_queried</code>, <code>providers_with_errors</code> (every provider that failed) and <code>providers_not_configured</code> (those not called because a required setting has no value, <code>NOT_CONFIGURED</code>; empty otherwise)</td>
+</tr>
+<tr>
+<td><code>/search/stream</code></td>
+<td>Server-Sent Events: one per provider as soon as it finishes, then <code>done</code>. No <code>response_model</code> (rule 1), so its events are not in the generated client</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>data: {"event": "provider_results", "provider_code": "justetf", "results": [...]}
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>data: {"event": "provider_error", "provider_code": "my_provider", "error": "Provider my_provider is not configured: api_key missing", "error_code": "NOT_CONFIGURED"}
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>data: {"event": "provider_error", "provider_code": "yfinance", "error": "Provider yfinance is paused after too many requests: 1835 s left", "error_code": "RATE_LIMITED", "retry_after": 1834.6}
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>data: {"event": "done", "total_results": 12, "providers_queried": [...], "providers_with_errors": [...]}
+</code></pre></div>
+<ul>
+<li><code>provider_error</code> carries <code>error_code</code> for every <code>AssetSourceError</code>: <code>NOT_CONFIGURED</code>, <code>RATE_LIMITED</code> with
+<code>retry_after</code>, or the provider's own code, such as <code>SEARCH_ERROR</code>. An error of any other type has neither field.</li>
+<li>The search box, <code>AssetSearchAutocomplete.svelte</code>, reads the stream and falls back to <code>/search</code> only when the stream
+is unavailable; for each provider not configured it shows a row with <strong>Configure</strong>.</li>
+</ul>
+<p>Details: <a href="../../backend/assets/architecture/provider-calls/#interactive-search">Interactive Search Stack</a>.</p>
+<hr />
+<h2 id="related">🔗 Related</h2>
+<ul>
+<li>📖 <strong><a href="../">API Reference</a></strong>: the routers, the interactive pages, the instance-wide guards</li>
+<li>🧪 <strong><a href="../curl-testing/">API Testing with cURL</a></strong>: call the API from a terminal</li>
+<li>🔄 <strong><a href="../../dev_workflow/">Developer Workflow</a></strong>: every <code>dev.py</code> command</li>
+</ul>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../javascripts/mathjax.js"></script>
+<script src="../../../javascripts/lib-loader.js"></script>
+<script src="../../../javascripts/dashboard-check.js"></script>
+<script src="../../../javascripts/app-sync.js"></script>
+<script src="../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../javascripts/moved-anchors.js"></script>
+<script src="../../../javascripts/bmc-widget.js"></script>
+<script src="../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../javascripts/home-stats.js"></script>
+</body>
+</html>

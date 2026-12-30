@@ -1,0 +1,1096 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/docs/translation-pipeline/aphra-customisations/">
+<link rel="prev" href="../workflow/">
+<link rel="next" href="../configuration/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/docs/translation-pipeline/aphra-customisations/" hreflang="en">
+<link rel="icon" href="../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Aphra Customisations - LibreFolio</title>
+<link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../javascripts/search-language.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Translation Pipeline",
+      "item": "https://librefolio.github.io/LibreFolio/developer/docs/translation-pipeline/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Aphra Customisations",
+      "item": "https://librefolio.github.io/LibreFolio/developer/docs/translation-pipeline/aphra-customisations/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#how-we-customized-aphra" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Aphra Customisations
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../it/developer/docs/translation-pipeline/aphra-customisations/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../fr/developer/docs/translation-pipeline/aphra-customisations/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../es/developer/docs/translation-pipeline/aphra-customisations/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_4">
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_9" checked>
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_9_1" checked>
+<label class="md-nav__link" for="__nav_5_9_1" id="__nav_5_9_1_label" tabindex="0">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_9_1_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_9_1">
+<span class="md-nav__icon md-icon"></span>
+Translation Pipeline
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Workflow and Model Roles
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Aphra Customisations
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Aphra Customisations
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#1-config-path-injection" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ 1. Config path
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#2-base-url-override-ollama-support" class="md-nav__link">
+<span class="md-ellipsis">
+🔌 2. Base URL
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#3-shared-analysis-across-languages" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 3. Shared analysis
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#4-per-step-model-swapping" class="md-nav__link">
+<span class="md-ellipsis">
+🔀 4. A model per step
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#5-web-search-bypass" class="md-nav__link">
+<span class="md-ellipsis">
+🚫 5. No web search
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#reasoning-blocks" class="md-nav__link">
+<span class="md-ellipsis">
+💭 Reasoning blocks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#6-post-processing-cleanup" class="md-nav__link">
+<span class="md-ellipsis">
+🧹 6. Post-processing
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#code-block-indentation" class="md-nav__link">
+<span class="md-ellipsis">
+📐 Code block indentation
+</span>
+</a>
+<nav class="md-nav" aria-label="📐 Code block indentation">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#the-check" class="md-nav__link">
+<span class="md-ellipsis">
+✅ The check
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#7-prompt-overrides" class="md-nav__link">
+<span class="md-ellipsis">
+💬 7. Prompt overrides
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#related" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 Related
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../configuration/" class="md-nav__link">
+<span class="md-ellipsis">
+Configuration and Usage
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../cache/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Cache
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../changelog/" class="md-nav__link">
+<span class="md-ellipsis">
+The CHANGELOG
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../validation/" class="md-nav__link">
+<span class="md-ellipsis">
+Validation Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../french-typography/" class="md-nav__link">
+<span class="md-ellipsis">
+French Typography
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../search-by-language/" class="md-nav__link">
+<span class="md-ellipsis">
+Search by Language
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../developer-english-only/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Manual Built Once
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../prettier/" class="md-nav__link">
+<span class="md-ellipsis">
+Prettier Compatibility
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#1-config-path-injection" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ 1. Config path
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#2-base-url-override-ollama-support" class="md-nav__link">
+<span class="md-ellipsis">
+🔌 2. Base URL
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#3-shared-analysis-across-languages" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 3. Shared analysis
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#4-per-step-model-swapping" class="md-nav__link">
+<span class="md-ellipsis">
+🔀 4. A model per step
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#5-web-search-bypass" class="md-nav__link">
+<span class="md-ellipsis">
+🚫 5. No web search
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#reasoning-blocks" class="md-nav__link">
+<span class="md-ellipsis">
+💭 Reasoning blocks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#6-post-processing-cleanup" class="md-nav__link">
+<span class="md-ellipsis">
+🧹 6. Post-processing
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#code-block-indentation" class="md-nav__link">
+<span class="md-ellipsis">
+📐 Code block indentation
+</span>
+</a>
+<nav class="md-nav" aria-label="📐 Code block indentation">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#the-check" class="md-nav__link">
+<span class="md-ellipsis">
+✅ The check
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#7-prompt-overrides" class="md-nav__link">
+<span class="md-ellipsis">
+💬 7. Prompt overrides
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#related" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 Related
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="how-we-customized-aphra">🔧 Aphra Customisations</h1>
+<p>The pipeline uses Aphra as a library, not through its CLI. It skips <code>aphra.translate()</code> and drives the workflow itself
+(<code>_create_model_client()</code> and <code>_translate_one_lang()</code> in <code>mkdocs_src/aphra-pipeline/translate_docs.py</code>), to control the
+points below.</p>
+<hr />
+<h2 id="1-config-path-injection">⚙️ 1. Config path</h2>
+<p><code>aphra.translate()</code> passes <code>config.toml</code> to <code>LLMModelClient</code> (for the API key) but not to <code>workflow.load_config()</code>,
+which then loads Aphra's own <code>default.toml</code> with costly defaults (<code>anthropic/claude-sonnet-4</code>, <code>perplexity/sonar</code>).</p>
+<p><strong>Fix</strong>: the pipeline writes <code>config.toml</code> (<code>_generate_config_toml()</code>: one model per role and <code>prompts_dir</code>) and calls
+<code>workflow.load_config(global_config_path=config_path)</code> itself. Doubleword mode writes it too, so the Critique step gets
+the configured critiquer.</p>
+<h2 id="2-base-url-override-ollama-support">🔌 2. Base URL</h2>
+<p><code>LLMModelClient.__init__</code> hardcodes <code>base_url="https://openrouter.ai/api/v1"</code>. When <code>APHRA_BASE_URL</code> is set, the
+pipeline replaces <code>model_client.client.base_url</code> after construction, for Ollama or any OpenAI-compatible endpoint. A
+Doubleword URL gets its own client instead (<a href="../configuration/#cloud-mode-doublewordai-autobatcher-flex-queue">Doubleword</a>).</p>
+<h2 id="3-shared-analysis-across-languages">🧠 3. Shared analysis</h2>
+<p>Aphra analyses the source text once per translation call. The pipeline runs the Analyze step once per page and reuses
+its result for every language (<a href="../workflow/">Workflow</a>).</p>
+<h2 id="4-per-step-model-swapping">🔀 4. A model per step</h2>
+<p>Aphra reads the model of a step from <code>workflow_config</code>; the pipeline changes <code>workflow_config['writer']</code> between steps:</p>
+<ul>
+<li>before <strong>Analyze</strong>: <code>models['analyzer']</code>;</li>
+<li>before <strong>Translate</strong> and <strong>Refine</strong>: <code>models['writer']</code>;</li>
+<li><strong>Critique</strong> uses <code>models['critiquer']</code> (the analyzer unless set).</li>
+</ul>
+<h2 id="5-web-search-bypass">🚫 5. No web search</h2>
+<p>Step 2 (Search) runs only when <code>APHRA_WEB_SEARCH</code> is <code>true</code>. It uses OpenRouter's <code>:online</code> plugin, at $4 per 1000
+results, and technical docs rarely need it.</p>
+<h2 id="reasoning-blocks">💭 Reasoning blocks</h2>
+<p>Every call goes through a wrapper that strips the <code>&lt;think&gt;</code> blocks a reasoning model writes before its answer
+(<code>_strip_think_blocks()</code>), on every backend.</p>
+<hr />
+<h2 id="6-post-processing-cleanup">🧹 6. Post-processing</h2>
+<p>The file <code>_translate_one_lang()</code> writes is the output of <code>_finalize_translation()</code>: <code>_clean_translation()</code>, then
+<code>restore_code_indent()</code> (<a href="#code-block-indentation">Code block indentation</a>). <code>_clean_translation()</code> fixes, in order:</p>
+<ol>
+<li>the <code>&lt;translation&gt;</code> / <code>&lt;/translation&gt;</code> wrapper tags;</li>
+<li>a trailing translator's-notes section the model adds on its own, in any language, as a heading, a bold line or an
+HTML heading;</li>
+<li>the glossary definition block at the end of the file;</li>
+<li>the inline glossary markers <code>[N]</code>, keeping Markdown links;</li>
+<li><code>[^N]</code> footnote definitions and references (the English pages have none);</li>
+<li>runs of two or more spaces left by the removed markers, collapsed to one;</li>
+<li>three or more blank lines in a row, collapsed to two;</li>
+<li>internal links to <code>page.xx.md</code>, rewritten to <code>page.md</code>: the i18n plugin picks the language;</li>
+<li><code>!!!</code> admonition bodies indented by one space, padded to four (a safety net that rarely fires).</li>
+</ol>
+<p>Step 6 collapses only <strong>between non-space characters</strong> and only <strong>outside fenced code blocks</strong>. Leading indentation
+(nested lists, admonition and content-tab bodies), Markdown hard breaks (two trailing spaces) and every line of a code
+block stay as they are. Collapsing every run would flatten code indentation, push nested fences out of their list items
+and tabs, and drop hard breaks.</p>
+<hr />
+<h2 id="code-block-indentation">📐 Code block indentation</h2>
+<p>Translation never has a reason to move code, so the English indentation of every fenced block is the reference. The
+helpers live in <code>mkdocs_src/aphra-pipeline/code_blocks.py</code> (standard library only), shared by the pipeline and the
+validator. They see backtick and tilde fences at any indentation (list items, content tabs, admonitions).</p>
+<ul>
+<li><code>pair_blocks()</code> pairs each translated block with its English block <strong>by content</strong>: the same code pairs even when its
+<code>#</code>/<code>//</code> comments or <code>&lt;placeholders&gt;</code> are translated, so a block added or missing on one side does not shift the
+others.</li>
+<li>Blocks left over in a stretch that differs (Mermaid with translated labels, for example) pair in order when their
+language and line count match.</li>
+<li><code>restore_code_indent()</code> gives each paired block the English leading whitespace back, line by line, fences included.
+A line whose tokens equal the English line becomes the English line.</li>
+<li>Any other line keeps its translated text (comments, labels) behind the English indentation. When its code part is
+identical, it also gets the English gap before an inline comment back.</li>
+<li>Left alone: blank lines, prose, unpaired blocks, blocks with a different line count, unclosed fences.</li>
+<li><code>code_indent_issues()</code> lists the translated lines whose indentation still differs from the English block.</li>
+</ul>
+<p>When something was restored, the run log shows <code>🧹 Restored the source indentation on N code line(s)</code>.</p>
+<h3 id="the-check">✅ The check</h3>
+<p><code>./dev.py mkdocs translate-validate</code> re-checks every translation with <code>code-block-indent</code> (❌ ERROR, non-zero exit). It
+pairs blocks the same way and reports each drifted block once: first drifted line, line range of the translated block,
+how many of its lines are off, and the relative indentation levels of the English block against the translation.</p>
+<p>The positional <code>code-block-modified</code> notice (🌐 LOCALIZED) attributes a changed code line to translated comments only:
+indentation drift is never treated as an intentional localization.</p>
+<p>The release workflow runs the command with <code>--hide-localized</code>
+(<a href="../validation/#validation-checks">Validation checks</a>).</p>
+<p>Tests: <code>./dev.py test utils translation-code-blocks</code>
+(<code>backend/test_scripts/test_utilities/test_translation_code_blocks.py</code>). Besides the unit cases, a corpus guard checks
+that every up-to-date translation keeps the English code indentation. Up to date means the rule <code>translate</code> uses to skip
+a page: English MD5 equal to the cached one and language in <code>langs_done</code> (<a href="../cache/">Translation cache</a>).</p>
+<hr />
+<h2 id="7-prompt-overrides">💬 7. Prompt overrides</h2>
+<p>The generated <code>config.toml</code> points Aphra's <code>prompts_dir</code> at <code>mkdocs_src/aphra-pipeline/prompts/short_article/</code>.</p>
+<ul>
+<li>A file there named like an Aphra prompt replaces it: <code>step1_system.txt</code> and the system and user prompts of steps 3, 4
+and 5 (<code>step3_user.txt</code>, <code>step4_system.txt</code>…).</li>
+<li><code>step1_user_append.txt</code> is added after Aphra's own Step 1 user prompt.</li>
+</ul>
+<p>For HTML, the three prompts that write or judge the translation share one rule:</p>
+<ul>
+<li>tags, attribute names and technical attribute values (<code>src</code>, <code>href</code>, <code>class</code>, <code>id</code>, <code>style</code>, and <code>data-*</code> other than
+<code>data-title</code>, such as <code>data-category</code> or <code>data-name</code>) are copied character for character;</li>
+<li>the human-readable values of <code>alt</code>, <code>title</code>, <code>aria-label</code> and <code>data-title</code> (the carousel caption) are prose. Translate
+(<code>step3_user.txt</code>) and Refine (<code>step5_user.txt</code>) translate them, keeping any HTML inside a <code>data-title</code> unchanged.</li>
+<li>Critique (<code>step4_user.txt</code>) checks that those values were not left in English.</li>
+</ul>
+<p>Copying every attribute would leave image descriptions in English. The <code>text-untranslated</code> check
+(<a href="../validation/#validation-checks">Validation checks</a>) reports the values of three words or more still in English.</p>
+<hr />
+<h2 id="related">🔗 Related</h2>
+<ul>
+<li>🧠 <strong><a href="../workflow/">Workflow and model roles</a></strong> — the steps these changes act on.</li>
+<li>🔎 <strong><a href="../validation/">Validation checks</a></strong> — what is checked after a run.</li>
+</ul>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../javascripts/mathjax.js"></script>
+<script src="../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../javascripts/app-sync.js"></script>
+<script src="../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

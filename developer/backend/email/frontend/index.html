@@ -1,0 +1,1258 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/backend/email/frontend/">
+<link rel="prev" href="../api/">
+<link rel="next" href="../verification-frontend/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/backend/email/frontend/" hreflang="en">
+<link rel="icon" href="../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Frontend - LibreFolio</title>
+<link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../javascripts/search-language.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "📧 Email (SMTP)",
+      "item": "https://librefolio.github.io/LibreFolio/developer/backend/email/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Frontend",
+      "item": "https://librefolio.github.io/LibreFolio/developer/backend/email/frontend/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#email-in-the-frontend" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Frontend
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../it/developer/backend/email/frontend/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../fr/developer/backend/email/frontend/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../es/developer/backend/email/frontend/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_4">
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" checked>
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6_5" checked>
+<label class="md-nav__link" for="__nav_5_6_5" id="__nav_5_6_5_label" tabindex="0">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_6_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_6_5">
+<span class="md-nav__icon md-icon"></span>
+📧 Email (SMTP)
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../configuration/" class="md-nav__link">
+<span class="md-ellipsis">
+Configuration &amp; Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../delivery/" class="md-nav__link">
+<span class="md-ellipsis">
+Transport &amp; Delivery
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../messages/" class="md-nav__link">
+<span class="md-ellipsis">
+Messages
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../flows/" class="md-nav__link">
+<span class="md-ellipsis">
+Links &amp; Flows
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../email-change/" class="md-nav__link">
+<span class="md-ellipsis">
+Email Change
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../verification/" class="md-nav__link">
+<span class="md-ellipsis">
+Email Verification
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../verification-links/" class="md-nav__link">
+<span class="md-ellipsis">
+Verification Links
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../api/" class="md-nav__link">
+<span class="md-ellipsis">
+API
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Frontend
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Frontend
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#email-tab" class="md-nav__link">
+<span class="md-ellipsis">
+🖥️ The Email Tab
+</span>
+</a>
+<nav class="md-nav" aria-label="🖥️ The Email Tab">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#what-the-tab-does" class="md-nav__link">
+<span class="md-ellipsis">
+👁️ What the Tab Does
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#the-check-of-the-links-base" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 The Check of the Links' Base
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#test-hooks" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Test Hooks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#its-texts" class="md-nav__link">
+<span class="md-ellipsis">
+🌍 Its Texts
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#the-registry-entry" class="md-nav__link">
+<span class="md-ellipsis">
+🗂️ The Registry Entry
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#email-tab-modules" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 The Modules of the Tab
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#link-actions" class="md-nav__link">
+<span class="md-ellipsis">
+📮 Links by Email in the Interface
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#send-by-email" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Send by Email
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#forgot-form" class="md-nav__link">
+<span class="md-ellipsis">
+🔑 The «Forgot Password» Form
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../verification-frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Verification Frontend
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../limits/" class="md-nav__link">
+<span class="md-ellipsis">
+Rate Limits
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../testing/" class="md-nav__link">
+<span class="md-ellipsis">
+Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#email-tab" class="md-nav__link">
+<span class="md-ellipsis">
+🖥️ The Email Tab
+</span>
+</a>
+<nav class="md-nav" aria-label="🖥️ The Email Tab">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#what-the-tab-does" class="md-nav__link">
+<span class="md-ellipsis">
+👁️ What the Tab Does
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#the-check-of-the-links-base" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 The Check of the Links' Base
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#test-hooks" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Test Hooks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#its-texts" class="md-nav__link">
+<span class="md-ellipsis">
+🌍 Its Texts
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#the-registry-entry" class="md-nav__link">
+<span class="md-ellipsis">
+🗂️ The Registry Entry
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#email-tab-modules" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 The Modules of the Tab
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#link-actions" class="md-nav__link">
+<span class="md-ellipsis">
+📮 Links by Email in the Interface
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#send-by-email" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Send by Email
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#forgot-form" class="md-nav__link">
+<span class="md-ellipsis">
+🔑 The «Forgot Password» Form
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="email-in-the-frontend">🖥️ Email in the Frontend</h1>
+<p>The frontend of email lives in <code>frontend/src/lib/features/email/</code>, its texts in
+<code>frontend/src/lib/features/email/i18n/</code>. This page covers the Email tab of the settings and the two components that put
+the emailed links in front of people: «Send by email» and the «forgot password» form. The verification page and notice
+are in <a href="../verification-frontend/">Verification Frontend</a>.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>emailApi.ts</code></td>
+<td>The seam over the generated client for the Email tab, and the shared readers of a refusal</td>
+</tr>
+<tr>
+<td><code>emailLinks.ts</code></td>
+<td>The check of the links' base from the browser</td>
+</tr>
+<tr>
+<td><code>emailText.ts</code></td>
+<td>Every code to a whole i18n key, every state to whole classes of the theme roles</td>
+</tr>
+<tr>
+<td><code>publicUrlExample.ts</code></td>
+<td>The example value of the two <code>LIBREFOLIO_PUBLIC_URL</code> check messages</td>
+</tr>
+<tr>
+<td><code>EmailSettingsTab.svelte</code></td>
+<td>The tab body, in Svelte 5 runes</td>
+</tr>
+<tr>
+<td><code>sendLinkApi.ts</code>, <code>SendLinkByEmail.svelte</code></td>
+<td>«Send by email» (<a href="#send-by-email">below</a>)</td>
+</tr>
+<tr>
+<td><code>forgotPasswordApi.ts</code>, <code>forgotCooldown.ts</code>, <code>ForgotPasswordEmailForm.svelte</code></td>
+<td>The «forgot password» form (<a href="#forgot-form">below</a>)</td>
+</tr>
+<tr>
+<td><code>verificationApi.ts</code>, <code>VerifyEmailCard.svelte</code>, <code>VerificationNotice.svelte</code></td>
+<td>Email verification (<a href="../verification-frontend/">Verification Frontend</a>)</td>
+</tr>
+<tr>
+<td><code>emailChangeApi.ts</code>, <code>EmailChangeCard.svelte</code></td>
+<td>The page of an email change link, <code>/confirm-email-change</code> (<a href="../../../frontend/components/features/auth/link-pages/#link-pages-email">The Email Link Pages</a>)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="email-tab">🖥️ The Email Tab</h2>
+<p>The tab shows the state of email to an administrator, checks the links' base from the browser and sends the test
+email. Its modules are described <a href="#email-tab-modules">below</a>.</p>
+<h3 id="what-the-tab-does">👁️ What the Tab Does</h3>
+<ul>
+<li><strong>On mount</strong> it reads <code>GET /email/status</code>; a failure shows <code>email.loadError</code>, above the last state read if there is
+one. Only the latest read writes: an older answer never replaces a newer one. <code>data-busy</code> (and <code>aria-busy</code>) is
+<code>true</code> while a request runs, the status or the test email.</li>
+<li><strong>The state</strong>: a badge (<code>email.state.*</code>), then the explanation for <code>off</code>; for <code>invalid</code>, the message of the problem
+with its <code>{variable}</code> and the reminder to restart; for <code>ready</code>, the budget — <code>email.budget.remaining</code>, or
+<code>email.budget.spent</code> with the minutes to wait when none is left.</li>
+<li><strong>The checks</strong>: one line for each check that is not <code>ok</code>, except <code>email.smtp</code>, whose problem the state already
+explains. That leaves the plain-text warning and the <code>email.links</code> notice, <code>info</code> or <code>warning</code>.</li>
+<li><strong>The test email</strong>, in <code>ready</code> only. The button is disabled while any request runs, the status read again included,
+so one click sends one email. The outcome shows below it, <code>role="status"</code> or <code>role="alert"</code>, rendered from the
+stored outcome so that it follows a change of language; then the tab reads the status again, so the budget follows.</li>
+<li><strong>Its events</strong>: each test outcome is also an app event, through <code>notify()</code> without a toast since the outcome is
+already on screen: <code>email.test.sent</code> with the <code>language</code>, or <code>email.test.failed</code> with the failure fields.</li>
+<li><strong>The guide</strong>: the header's <code>DocsLink</code> (<code>email-docs</code>) opens <code>admin/email/</code>, the administrator's guide.</li>
+</ul>
+<h3 id="the-check-of-the-links-base">🔗 The Check of the Links' Base</h3>
+<p>When the state is <code>ready</code> and <code>links.ready</code>, the block <code>email-links</code> (<code>data-base</code>) shows <code>email.links.base</code> with the
+base (<code>email-links-base</code>), then the line of the check (<code>email-links-probe</code>, <code>aria-live="polite"</code>, <code>data-outcome</code> set to
+<code>checking</code> or the outcome). Without a base — email <code>off</code> or <code>invalid</code>, or <code>links</code> not ready — nothing is shown or
+checked.</p>
+<ul>
+<li><strong>Check again</strong>: a warning outcome adds <strong>Check again</strong> (<code>email-links-recheck</code>), which runs the check once more.</li>
+<li><strong>Once per base</strong>: the status read again after a test email keeps the same base, and nothing is checked again.</li>
+<li><strong>The latest check writes</strong>: a generation counter drops an older check when «Check again», a new base or leaving the
+tab overtakes it.</li>
+<li><strong>Its events</strong>: each finished check is notified as <code>email.links.checked</code> with <code>{outcome}</code>, without a toast.</li>
+<li><strong>Its busy state</strong>: the block has its own <code>data-busy</code> and <code>aria-busy</code> while the check runs; the tab's <code>data-busy</code>
+covers the status and the test email only.</li>
+</ul>
+<h3 id="test-hooks">🧪 Test Hooks</h3>
+<p>A <code>data-testid</code> on each part (<code>email-tab</code>, <code>email-state</code>, <code>email-problem</code>, <code>email-budget</code>, <code>email-check</code>,
+<code>email-links</code>, <code>email-links-base</code>, <code>email-links-probe</code>, <code>email-links-recheck</code>, <code>email-test-button</code>,
+<code>email-test-outcome</code>…) and the values a test checks as <code>data-*</code> attributes: <code>data-state</code>, <code>data-problem</code>,
+<code>data-variable</code>, <code>data-remaining</code>, <code>data-max</code>, <code>data-check-id</code>, <code>data-severity</code>, <code>data-base</code>, <code>data-outcome</code>.</p>
+<h3 id="its-texts">🌍 Its Texts</h3>
+<p>The texts are a subsystem source of the frontend catalogue (<a href="../../../frontend/i18n/catalogue/#sources">The Sources</a>): its
+<code>prefixes.txt</code> owns <code>email</code>, and the four languages hold the same keys. They cover:</p>
+<ul>
+<li>the tab, the states, the ten problem codes and <code>unknown</code>, the budget, the test email and its errors;</li>
+<li>the messages of the three checks (<code>email.checks.*</code>, the <code>i18n_key</code> values of <code>checks.py</code>);</li>
+<li>the base of the links and the outcomes of its check (<code>email.links.*</code>);</li>
+<li>the seven <code>SmtpErrorCode</code> values (<code>email.smtpErrors.*</code>);</li>
+<li>the page and the notice of email verification (<code>email.verification.*</code>), «Send by email» (<code>email.sendLink.*</code>) and the
+«forgot password» form (<code>email.forgot.*</code>).</li>
+</ul>
+<p>The emails' own texts stay in the backend catalogue (<a href="../messages/#catalogue">The Catalogue</a>).</p>
+<h3 id="the-registry-entry">🗂️ The Registry Entry</h3>
+<p><code>SETTINGS_TABS</code>, the <a href="../../../frontend/components/features/settings/tab-registry/#tab-registry">tab registry</a> of the Settings page,
+registers the tab:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s1">'email'</span><span class="p">,</span><span class="w"> </span><span class="nx">labelKey</span><span class="o">:</span><span class="w"> </span><span class="s1">'email.tab.label'</span><span class="p">,</span><span class="w"> </span><span class="nx">icon</span><span class="o">:</span><span class="w"> </span><span class="kt">Mail</span><span class="p">,</span><span class="w"> </span><span class="nx">path</span><span class="o">:</span><span class="w"> </span><span class="kt">SETTINGS_TAB_PATHS.email</span><span class="p">,</span><span class="w"> </span><span class="nx">order</span><span class="o">:</span><span class="w"> </span><span class="kt">130</span><span class="p">,</span><span class="w"> </span><span class="nx">component</span><span class="o">:</span><span class="w"> </span><span class="kt">EmailSettingsTab</span><span class="p">,</span><span class="w"> </span><span class="nx">visible</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">isSuperuser</span><span class="p">,</span><span class="w"> </span><span class="nx">group</span><span class="o">:</span><span class="w"> </span><span class="s1">'administration'</span><span class="p">},</span>
+</code></pre></div>
+<ul>
+<li><strong>Its address</strong> is <code>/settings/admin/email</code> (<code>settingsPaths.ts</code>); <code>?tab=email</code> is read too, and turned into that
+address.</li>
+<li><strong><code>group</code></strong> puts it in the «Administration» group, on the right of the bar on a wide screen: the tab is in the
+group's second bar, where order 130 puts it after Global Settings (100), Users (110) and Backup (120).</li>
+<li><strong><code>visible</code></strong> keeps it for administrators: a regular user never sees it.</li>
+</ul>
+<h2 id="email-tab-modules">🧩 The Modules of the Tab</h2>
+<p>The <a href="#email-tab">Email Tab</a> reads and writes through four modules.</p>
+<ul>
+<li><strong><code>emailApi.ts</code></strong>: the seam over the client that <code>./dev.py api sync</code> generates. <code>fetchEmailStatus()</code> and
+<code>sendTestEmail()</code> call <code>get_email_status_api_v1_email_status_get</code> and <code>send_test_api_v1_email_test_post</code>.
+<code>issueProbeNonce()</code> asks for a nonce of the address check (<code>issue_address_probe_api_v1_users_address_probe_post</code>,
+<code>POST /users/address-probe</code>, administrators only).</li>
+<li><strong><code>fetchEmailStatus()</code></strong> narrows the answer into <code>EmailStatus</code>, its six keys present: the generated type of an
+optional field is wider than its runtime schema (<code>string | null</code> also admits an array). So <code>problem</code> and <code>variable</code>
+become a string or <code>null</code>, <code>checks</code> a list, <code>budget</code> an object or <code>null</code>.</li>
+<li><strong><code>links</code></strong> becomes an <code>EmailLinks</code> (<code>linksOf()</code>): ready only with a <code>base</code>, never a <code>base</code> when not ready, not ready
+when absent.</li>
+<li><strong><code>readTestFailure()</code></strong> reads the <code>detail</code> of a refused test — from the <code>AxiosError</code> the generated client rejects
+with, or from an <code>ApiError</code> — into <code>{errorCode, problem, smtpCode, retryAfter}</code>; <code>errorCode</code> is <code>UNKNOWN</code> without a
+<code>detail</code> object, after a network error for one.</li>
+<li><strong>The shared readers</strong> <code>refusalBody()</code>, <code>refusalStatus()</code> (the HTTP status, <code>undefined</code> without an answer),
+<code>refusalDetail()</code> (the <code>detail</code> object, <code>null</code> for a plain-text <code>detail</code> or none) and <code>retryAfterOf()</code> (a finite
+<code>retry_after</code>) are exported for the other seams of the folder.</li>
+<li><strong><code>emailLinks.ts</code></strong>: <code>probeEmailLinks(base, {pageProtocol, issueNonce, fetchImpl?, timeoutMs?})</code> never throws and
+gives a <code>LinksOutcome</code>: <code>invalid</code> when <code>normalizeBase()</code> refuses the base, and <code>insecure</code> when the page is <code>https:</code>
+and the base <code>http:</code> (a browser blocks that mixed content), both before any request.</li>
+<li><strong>Otherwise</strong> it runs <code>checkAddress()</code> and maps its verdict: <code>match</code> to <code>match</code>, <code>mismatch</code> to <code>otherInstance</code>,
+<code>unverifiable</code> to <code>unreachable</code>. That helper (<code>settings/users/addressProbe.ts</code>) is imported as it is, never copied;
+its nonce, its CORS simple request and its 8-second timeout are in
+<a href="../../../frontend/components/features/settings/account-links/#linkshare">LinkShare</a> and
+<a href="../../../architecture/security/address-probe/#address-probe">Address Probe</a>.</li>
+<li><strong><code>emailText.ts</code></strong> maps every code to a whole i18n key and every state to whole classes of the theme roles
+(<code>*-lf-*</code>), as string literals that the i18n audit and the colour gates can see: <code>STATE_LABEL_KEYS</code>,
+<code>STATE_BADGE_CLASSES</code>, <code>NOTICE_CLASSES</code>, <code>OUTCOME_CLASSES</code>.</li>
+<li><strong>Its helpers</strong>: <code>problemKey()</code> falls back to <code>email.problems.unknown</code> (only the maps' own entries count: a code such
+as <code>constructor</code> finds nothing); <code>minutesUntil()</code> gives whole minutes, at least 1; <code>testFailureMessage()</code> falls back
+to <code>email.smtpErrors.SEND_FAILED</code> for an unknown <code>smtp_code</code> and to <code>email.test.errors.generic</code> for any other failure.</li>
+<li><strong>For the check of the links</strong>: <code>LINKS_PROBE_KEYS</code> (each <code>LinksProbeState</code> to its <code>email.links.probe.*</code> key),
+<code>LINKS_PROBE_CLASSES</code> (a running check and a match as a line of text, any other outcome as a warning notice) and
+<code>linksProbeWarns()</code>, true for an outcome that is neither running nor a match.</li>
+<li><strong><code>publicUrlExample.ts</code></strong>: <code>checkMessageValues()</code> adds an <code>example</code> to the messages <code>email.checks.links.missing</code> and
+<code>.invalid</code> — the address the administrator is using now (<code>window.location.origin</code>), as the value to set. It is a
+suggestion in the text, never saved. The Email tab and the Security tab both render the checks with it.</li>
+</ul>
+<hr />
+<h2 id="link-actions">📮 Links by Email in the Interface</h2>
+<p>Two components put the emailed links in front of people: «Send by email» in the share dialogs of the Users tab, for an
+administrator (<a href="../api/#api-links"><code>POST /email/links</code></a>), and the «forgot password» form of the sign-in, for anyone
+(<a href="../api/#api-password-reset"><code>POST /email/password-reset</code></a>). The accounts components host them:</p>
+<ul>
+<li><strong>«Send by email»</strong>: <code>{id: 'send-by-email', component: SendLinkByEmail, visible: () =&gt; sendByEmailVisible()}</code> in
+<code>LINK_SHARE_ACTIONS</code> (<a href="../../../frontend/components/features/settings/account-links/#link-share-actions">Link-Share Actions Registry</a>):
+both share dialogs draw it under the link while <code>email.links</code> is true. <code>SendLinkByEmail</code> imports only a type from the
+registry, so the two modules form no cycle.</li>
+<li><strong>The «forgot password» form</strong>: <code>ForgotPasswordCard</code> calls <code>instanceConfig.load()</code> on mount and, while <code>email.links</code>
+of <code>GET /system/instance</code> is true, shows <code>ForgotPasswordEmailForm</code> in place of its warning
+(<code>forgot-email-unavailable</code>) (<a href="../../../frontend/components/features/auth/sign-in-cards/#forgotpasswordcard">ForgotPasswordCard</a>).</li>
+<li><strong>Below the form</strong>: on a self-hosted instance the box of server commands stays, in a panel closed by default; on a
+managed one <code>forgot-ask-admin</code> takes its place.</li>
+<li><strong>A failed read</strong>: when the request fails before any answer (<code>instanceConfig.failed</code>, never <code>loaded</code>), <code>email.links</code>
+is unknown, and the card shows only <code>forgot-ask-admin</code>, the advice that holds in both profiles.</li>
+</ul>
+<h2 id="send-by-email">📧 Send by Email</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sendLinkApi.ts</code></td>
+<td><code>tokenFromLink(link)</code>: the <code>token</code> parameter of the link's <code>#token=</code> fragment, <code>null</code> without one. <code>sendByEmailVisible()</code>: whether <code>email.links</code> of the instance configuration (read through <code>instanceConfig</code>) is true. <code>sendLinkByEmail({purpose, token, to, language})</code> calls <code>send_link_api_v1_email_links_post</code>, with <code>to</code> and <code>language</code> only when they are given, and gives <code>{to, language}</code></td>
+</tr>
+<tr>
+<td><code>SendLinkByEmail.svelte</code></td>
+<td>The action, with the props of the link-share registry: <code>{link, purpose, context}</code> (<code>LinkShareActionProps</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><code>readLinkSendFailure(error)</code> gives a <code>LinkSendFailure</code>, <code>{errorCode, smtpCode, retryAfter}</code>. A 422 without a <code>detail</code>
+object is the request's own validation, and the only field an administrator types is the address: it reads as
+<code>EMAIL_RECIPIENT_INVALID</code>, so the specific text shows. Any other failure without one (no answer) is <code>UNKNOWN</code>.</p>
+<ul>
+<li><strong>Only the token travels.</strong> The component takes the token out of the link the dialog shows and sends it alone: the
+email's link is built by the backend from <code>LIBREFOLIO_PUBLIC_URL</code> (<a href="../flows/#links">Links</a>), whatever address the
+dialog shows, and a line above the button says so (<code>email.sendLink.publicUrlHint</code>). Without a token in the link, the
+button stays disabled.</li>
+<li><strong>The recipient.</strong> An invitation goes to the address in the field, filled with the one the dialog knows
+(<code>context.email</code>, the address written in the invitation) and editable; left empty, the backend uses the address
+written in the invitation. A reset link has no field: a line says that it goes to the account's address, and no <code>to</code>
+is sent.</li>
+<li><strong>The language selector.</strong> An invitation has a selector under the address, the app's <code>SimpleSelect</code> labelled
+<code>email.sendLink.languageLabel</code> (also its <code>ariaLabel</code>). Its first option, the default, is the instance's language
+(<code>email.sendLink.languageInstance</code>, value <code>''</code>), then the four languages of <code>LANGUAGE_OPTIONS</code>, each by its native
+name with its flag.</li>
+<li><strong>What is sent.</strong> On the default no <code>language</code> key is sent, so the backend writes in the instance's default
+language; a language chosen is sent as its code. Only the email's language: it does not become the language of the
+account the invitation creates, which would need the token to carry it. A reset link has no selector and never sends a language
+(<a href="../flows/#flow-link">A Link an Administrator Emails</a>).</li>
+<li><strong>The outcome</strong> is rendered from the stored outcome, so it follows a change of language: <code>email.sendLink.sent</code> with
+the address the email went to and the language it was written in, from the answer (not from the choice), by its
+native name (<code>LOCALE_NAMES</code>; a code the interface does not know, as it is).</li>
+<li><strong>A failure</strong> is <code>linkSendFailureMessage()</code>: a text for each <code>error_code</code> of <a href="../api/#api-links"><code>POST /email/links</code></a>;
+for <code>EMAIL_DELIVERY_FAILED</code> the <code>email.smtpErrors.*</code> text of the <code>smtp_code</code> (<code>SEND_FAILED</code> for an unknown one),
+except <code>RECIPIENT_REFUSED</code>, which has its own <code>email.sendLink.errors.RECIPIENT_REFUSED</code> (the refused address is the
+invitee's or the account's, not the administrator's); <code>email.sendLink.errors.generic</code> for anything else.</li>
+<li><strong>Its events</strong>: each outcome is an app event through <code>notify()</code>, without a toast: <code>email.link.sent</code> with <code>purpose</code>
+and <code>language</code>, or <code>email.link.sendFailed</code> with <code>purpose</code> and the failure fields.</li>
+<li><strong>Test hooks</strong>: <code>send-link-email</code> (<code>data-purpose</code>, <code>data-busy</code>, <code>aria-busy</code>), <code>send-link-email-to</code> (an invitation's
+field), <code>send-link-email-language</code> (its trigger <code>send-link-email-language-button</code>, its options
+<code>send-link-email-language-option-&lt;code&gt;</code>, the default one <code>send-link-email-language-option-instance</code>),
+<code>send-link-email-target</code> (a reset link's line), <code>send-link-email-button</code>, <code>send-link-email-outcome</code>
+(<code>aria-live="polite"</code>, <code>data-outcome</code> <code>sent</code> or <code>failed</code>, and on <code>sent</code> <code>data-language</code>).</li>
+</ul>
+<h2 id="forgot-form">🔑 The «Forgot Password» Form</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>forgotPasswordApi.ts</code></td>
+<td><code>requestPasswordResetEmail(identifier)</code> calls <code>request_password_reset_email_api_v1_email_password_reset_post</code>; <code>readForgotFailure(error)</code> gives a <code>ForgotFailure</code>, <code>{errorCode, retryAfter}</code>: <code>INVALID</code> for a 422, else the <code>error_code</code> of the <code>detail</code>, <code>UNKNOWN</code> without one</td>
+</tr>
+<tr>
+<td><code>forgotCooldown.ts</code></td>
+<td>The wait before the next request: <code>FORGOT_RESEND_WAIT_S</code>, 5 minutes, the server's <code>RESET_EMAIL_MIN_INTERVAL</code>; the deadline kept in <code>sessionStorage</code></td>
+</tr>
+<tr>
+<td><code>ForgotPasswordEmailForm.svelte</code></td>
+<td>The form: a username or an email address, then a reset link by email if an active account matches</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The same answer for everyone.</strong> The 202 never says whether an account matches, and the form shows it as
+information (<code>email.forgot.accepted</code>, in the colours of an <code>info</code> notice), never as «sent»: check the inbox and the
+spam folder, the link works for 30 minutes.</li>
+<li><strong>The wait.</strong> After an accepted request the button waits 5 minutes, with a visible countdown in its label
+(<code>email.forgot.wait</code>), the same for every identifier: the server drops in silence a second reset email within 5
+minutes, and the wait never tells the accounts apart.</li>
+<li><strong>The wait survives a reload</strong>: its deadline is in <code>sessionStorage</code>. Storage that cannot be used (a private window,
+blocked site data) only loses that. <code>FORGOT_RESEND_WAIT_S</code> and <code>RESET_EMAIL_MIN_INTERVAL</code> change together.</li>
+<li><strong>A refusal</strong>: <code>forgotFailureMessage()</code> gives <code>unavailable</code> for <code>EMAIL_UNAVAILABLE</code> and <code>EMAIL_LINKS_UNAVAILABLE</code>,
+<code>EMAIL_RATE_LIMITED</code> with the minutes, and <code>generic</code> for anything else.</li>
+<li><strong>The field</strong>: the identifier is trimmed and at most 254 characters long; the button is disabled while it is empty
+or while the wait runs, and busy while the request runs.</li>
+<li><strong>Its events</strong>: each outcome is an app event through <code>notify()</code>, without a toast: <code>email.forgot.accepted</code>, or
+<code>email.forgot.refused</code> with the failure fields.</li>
+<li><strong>Test hooks</strong>: <code>forgot-email-form</code> (<code>data-busy</code>, <code>aria-busy</code>), <code>forgot-email-identifier</code>, <code>forgot-email-submit</code>,
+<code>forgot-email-countdown</code> (<code>data-seconds</code>, while the wait runs), <code>forgot-email-outcome</code> (<code>aria-live="polite"</code>,
+<code>data-outcome</code> <code>accepted</code> or <code>failed</code>).</li>
+</ul>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../javascripts/mathjax.js"></script>
+<script src="../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../javascripts/app-sync.js"></script>
+<script src="../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

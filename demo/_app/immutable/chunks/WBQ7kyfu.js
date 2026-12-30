@@ -1,0 +1,1 @@
+import{s as n}from"./BAs1d5E7.js";const a="SSO";function l(o){const{password_login:t}=o.accounts,r=n(o.accounts.provider);return{provider:!!r,label:r?.label??a,mode:r?t??"on":"on",startHref:e=>{if(!r)return null;const s=new URL(r.start_url);return s.searchParams.set("redirect",e),s.href}}}export{l as s};

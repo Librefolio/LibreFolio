@@ -1,0 +1,1265 @@
+/* LibreFolio Documentation Theme */
+
+/*
+ * Flags and emoji: the app's 'LF Flags' and 'LF Emoji' faces (frontend/static/lf-flags.css, published as
+ * stylesheets/lf-flags.css by hooks/lf_flags_font.py together with the site's own copies of the two fonts) lead
+ * Material's two font stacks. Their unicode-ranges hold the flags and the emoji only, never a digit, '#', '*' or an
+ * arrow: every other character keeps Material's fonts. Windows needs both: Segoe UI Emoji has no flags (it prints the
+ * two letters) and draws the other emoji differently from the app. The rest of each stack is Material's own
+ * (mkdocs-material 9.8). Never name an emoji font here.
+ */
+body {
+    --md-text-font-family: 'LF Flags', 'LF Emoji', var(--md-text-font, _), -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+    --md-code-font-family: 'LF Flags', 'LF Emoji', var(--md-code-font, _), SFMono-Regular, Consolas, Menlo, monospace;
+}
+
+/* A flag inside an element that sets its own font stack */
+.emoji-flag {
+    font-family: 'LF Flags', var(--md-text-font-family);
+}
+
+/* Hide built-in mkdocs-static-i18n language selector (replaced by custom site-lang-selector.js) */
+.md-header__option .md-select {
+    display: none !important;
+}
+
+/*
+ * The site wears the app's design system. The roles (--lf-*) come from frontend/src/lib/theme/tokens.css, published
+ * as stylesheets/lf-tokens.css by hooks/lf_theme_tokens.py: the light theme «Stone and Sage» on the default scheme,
+ * the dark theme «Slate and Sage» on the slate one. Here Material's variables are pointed at the roles; a rule below
+ * names a role and never a colour, so it follows both themes with no dark-only copy.
+ */
+:root,
+[data-md-color-scheme="default"],
+[data-md-color-scheme="slate"] {
+    --md-primary-fg-color: var(--lf-brand); /* header, tabs, the section bars: the green of the app's sidebar */
+    --md-primary-fg-color--light: var(--lf-focus);
+    --md-primary-fg-color--dark: var(--lf-brand);
+    --md-primary-bg-color: var(--lf-on-brand);
+    --md-primary-bg-color--light: var(--lf-bar-text);
+    --md-accent-fg-color: var(--lf-focus);
+    --md-accent-fg-color--transparent: var(--lf-selected);
+    --md-accent-bg-color: var(--lf-on-action);
+    --md-typeset-a-color: var(--lf-link);
+
+    --md-default-bg-color: var(--lf-surface-page);
+    --md-default-bg-color--light: var(--lf-surface-card);
+    --md-default-bg-color--lighter: var(--lf-surface-panel);
+    --md-default-bg-color--lightest: var(--lf-surface-header);
+    --md-default-fg-color: var(--lf-text-primary);
+    --md-default-fg-color--light: var(--lf-text-secondary);
+    --md-default-fg-color--lighter: var(--lf-text-muted);
+    --md-default-fg-color--lightest: var(--lf-border-subtle);
+
+    --md-typeset-color: var(--lf-text-primary);
+    --md-typeset-mark-color: var(--lf-mark-bg);
+    --md-typeset-kbd-color: var(--lf-surface-panel);
+    --md-typeset-kbd-accent-color: var(--lf-surface-card);
+    --md-typeset-kbd-border-color: var(--lf-border-raised);
+    --md-typeset-table-color: var(--lf-border-subtle);
+    --md-typeset-table-color--light: var(--lf-surface-panel);
+
+    --md-code-bg-color: var(--lf-surface-panel);
+    --md-code-fg-color: var(--lf-text-primary);
+    --md-code-hl-color: var(--lf-selected);
+    --md-code-hl-color--light: var(--lf-selected);
+    --md-code-hl-number-color: var(--lf-warning);
+    --md-code-hl-special-color: var(--lf-danger);
+    --md-code-hl-function-color: var(--lf-ai);
+    --md-code-hl-constant-color: var(--lf-ai);
+    --md-code-hl-keyword-color: var(--lf-info);
+    --md-code-hl-string-color: var(--lf-success);
+    --md-code-hl-name-color: var(--lf-text-primary);
+    --md-code-hl-operator-color: var(--lf-text-secondary);
+    --md-code-hl-punctuation-color: var(--lf-text-secondary);
+    --md-code-hl-comment-color: var(--lf-text-muted);
+    --md-code-hl-generic-color: var(--lf-text-muted);
+    --md-code-hl-variable-color: var(--lf-text-secondary);
+
+    --md-footer-bg-color: var(--lf-brand);
+    --md-footer-bg-color--dark: var(--lf-bar-logout-bg);
+    --md-footer-fg-color: var(--lf-on-brand);
+    --md-footer-fg-color--light: var(--lf-bar-text);
+    --md-footer-fg-color--lighter: var(--lf-bar-text-muted);
+
+    --md-shadow-z1: 0 0.2rem 0.5rem var(--lf-shadow-card), 0 0 0.05rem var(--lf-shadow-card);
+    --md-shadow-z2: 0 0.2rem 0.5rem var(--lf-shadow-raised), 0 0 0.05rem var(--lf-shadow-card);
+    --md-shadow-z3: 0 0.2rem 0.5rem var(--lf-shadow-raised), 0 0 0.05rem var(--lf-shadow-raised);
+
+    --md-sidebar-width: 12rem;
+}
+
+/* Logo background — the tile of the app's logo, to frame the non-square logo */
+.md-logo img,
+.md-header__button.md-logo img {
+    background: var(--lf-surface-logo);
+    border-radius: 6px;
+    padding: 3px;
+    object-fit: contain;
+    aspect-ratio: 1 / 1;
+}
+
+.home-logo img {
+    background: var(--lf-surface-logo);
+    border-radius: 12px;
+    padding: 10px;
+    object-fit: contain;
+    aspect-ratio: 1 / 1;
+    box-shadow: 0 2px 8px var(--lf-shadow-raised);
+}
+
+/* Header and tabs: the app's green in both themes, text and icons in the on-brand colour */
+.md-header,
+.md-tabs {
+    background-color: var(--lf-brand);
+    color: var(--lf-on-brand);
+}
+
+[data-md-color-scheme="slate"] .md-header {
+    border-bottom: 1px solid var(--lf-bar-border);
+}
+
+.md-header .md-header__title,
+.md-header .md-header__topic,
+.md-header a,
+.md-header .md-header__button {
+    color: var(--lf-on-brand);
+}
+
+.md-tabs__link {
+    color: var(--lf-bar-text);
+    opacity: 1;
+}
+
+.md-tabs__link--active,
+.md-tabs__link:hover {
+    color: var(--lf-bar-active-text);
+}
+
+.md-tabs__link--active {
+    box-shadow: inset 0 -2px 0 var(--lf-bar-indicator);
+}
+
+/* Sidebars and drawer on the page surface, links in the quiet text, accent on hover */
+.md-sidebar,
+.md-nav--primary,
+.md-nav--primary .md-nav {
+    background-color: var(--lf-surface-page);
+}
+
+.md-nav__link {
+    color: var(--lf-text-secondary);
+}
+
+.md-nav__link:hover,
+.md-nav--primary .md-nav__item > .md-nav__link:hover,
+.md-nav--primary .md-nav__item > .md-nav__link:focus {
+    color: var(--lf-link);
+}
+
+.md-nav--primary .md-nav__title {
+    background-color: var(--lf-surface-card);
+    color: var(--lf-text-primary);
+}
+
+.md-nav__icon,
+.md-nav--primary .md-nav__title .md-nav__icon {
+    color: var(--lf-text-muted);
+}
+
+.md-nav--primary .md-nav__item {
+    border-color: var(--lf-border-subtle);
+}
+
+.md-nav--primary .md-nav__item--active > .md-nav__link {
+    color: var(--lf-link);
+}
+
+/* Search */
+.md-search__form {
+    background-color: var(--lf-surface-field);
+}
+
+.md-search__input {
+    color: var(--lf-text-primary);
+}
+
+.md-search__input::placeholder {
+    color: var(--lf-text-placeholder);
+}
+
+/* Keyboard focus is always visible (design system rule 8) */
+.md-typeset a:focus-visible,
+.md-nav__link:focus-visible,
+.md-header__button:focus-visible,
+.md-tabs__link:focus-visible {
+    outline: 2px solid var(--lf-focus);
+    outline-offset: 2px;
+}
+
+.md-header a:focus-visible,
+.md-header__button:focus-visible,
+.md-tabs__link:focus-visible {
+    outline-color: var(--lf-bar-focus);
+}
+
+/* --- LAYOUT & WIDTH --- */
+
+.md-grid {
+    max-width: 96% !important;
+    margin-right: auto;
+    margin-left: auto;
+}
+
+/* --- PAGE CONTENT --- */
+
+/* H1 Style - Gradient Background, Full Width, Centered */
+.md-typeset h1 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    margin-bottom: 1.5rem;
+    padding: 0.8rem 1rem;
+    color: var(--lf-on-brand);
+    background: linear-gradient(135deg, var(--md-primary-fg-color) 0%, var(--md-accent-fg-color) 100%);
+    border-radius: 4px;
+    box-shadow: 0 2px 4px var(--lf-shadow-card);
+    display: block; /* Full width */
+    width: 100%;
+    text-align: center; /* Centered text */
+    box-sizing: border-box; /* Include padding in width */
+}
+
+/* --- LEFT SIDEBAR (Navigation) --- */
+
+/* LEVEL 1: Main Sections - Gradient Style, Centered */
+.md-nav--primary > .md-nav__list > .md-nav__item--section > .md-nav__link {
+    font-size: 0.75rem !important; /* Compact to fit sidebar */
+    font-weight: 800 !important;
+    color: var(--lf-on-brand) !important;
+    background: linear-gradient(135deg, var(--md-primary-fg-color) 0%, var(--md-accent-fg-color) 100%);
+    border-radius: 4px;
+    margin-top: 1.2rem;
+    margin-bottom: 0.5rem;
+    padding: 0.4rem 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    box-shadow: 0 2px 4px var(--lf-shadow-card);
+    border-bottom: none;
+    text-align: center; /* Centered text */
+    display: flex; /* Flex to keep icon inline */
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.3;
+}
+
+/* Hide the expand/collapse arrow icon inside Level 1 section labels */
+.md-nav--primary > .md-nav__list > .md-nav__item--section > .md-nav__link > .md-nav__icon {
+    display: none !important;
+}
+
+/* Also hide in nested nav contexts (desktop only) */
+@media screen and (min-width: 76.25em) {
+    .md-nav__item--section > label.md-nav__link > .md-nav__icon {
+        display: none !important;
+    }
+}
+
+/* Mobile sidebar: allow wrapping for long section names */
+@media screen and (max-width: 76.1875em) {
+    .md-nav--primary > .md-nav__list > .md-nav__item--section > .md-nav__link {
+        white-space: normal;
+        word-break: break-word;
+        font-size: 0.7rem !important;
+        padding: 0.35rem 0.4rem;
+    }
+}
+
+/* LEVEL 2: Sub-sections */
+.md-nav__item--nested > .md-nav__link {
+    font-weight: 700;
+    color: var(--md-default-fg-color);
+    margin-top: 0.5rem;
+}
+
+/* Specific styling for Level 2 headers (desktop only) */
+@media screen and (min-width: 76.25em) {
+    .md-nav--primary > .md-nav__list > .md-nav__item--section > .md-nav > .md-nav__list > .md-nav__item--section > .md-nav__link {
+        font-size: 0.9rem !important;
+        font-weight: 700 !important;
+        color: var(--lf-link) !important;
+        border-bottom: 1px solid var(--md-default-fg-color--lightest);
+        margin-top: 0.8rem;
+        margin-bottom: 0.3rem;
+        padding-bottom: 0.2rem;
+        text-transform: none;
+        background: none;
+        box-shadow: none;
+        padding-left: 0;
+        text-align: left; /* Keep level 2 left-aligned */
+    }
+}
+
+/* Active link styling */
+.md-nav__item .md-nav__link--active {
+    font-weight: bold;
+    color: var(--lf-link);
+    border-left: 3px solid var(--lf-link);
+    padding-left: 0.5rem;
+    background-color: var(--lf-selected);
+}
+
+/* Sidebar nav links - prevent overflow */
+.md-nav__link {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Level 1 section active in sidebar: keep compact style, don't enlarge */
+.md-nav--primary > .md-nav__list > .md-nav__item--section > .md-nav__link--active,
+.md-nav--primary > .md-nav__list > .md-nav__item--active > .md-nav__link {
+    border-left: none; /* Level 1 uses gradient background, not border */
+}
+
+/* Mobile sidebar: normalize section title when inside a sub-section */
+/* mkdocs-material shows the current section title large and centered - override */
+@media screen and (max-width: 76.1875em) {
+
+    /* ALL nav titles in mobile drawer: normalize to compact left-aligned with flex row */
+    .md-nav--primary .md-nav__title {
+        display: flex !important;
+        align-items: center !important;
+        gap: 0.4rem !important;
+        font-size: 0.8rem !important;
+        font-weight: 700 !important;
+        text-align: left !important;
+        padding: 0.4rem 0.6rem !important;
+        line-height: 1.4 !important;
+        height: auto !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        /* Override any large/centered styling from desktop */
+        background: none !important;
+        box-shadow: none !important;
+        text-transform: none !important;
+        letter-spacing: normal !important;
+        justify-content: flex-start !important;
+    }
+
+    /* Mobile drawer top title: logo + text on one line */
+    .md-nav--primary > .md-nav__title {
+        padding: 0.5rem 0.6rem !important;
+        max-width: 100%;
+        line-height: 1.4 !important;
+        height: auto !important;
+        color: var(--md-default-fg-color) !important;
+    }
+
+    /* Truncate long site name in mobile drawer */
+    .md-nav--primary > .md-nav__title::after {
+        content: none;
+    }
+
+    /* Logo inside mobile drawer title - keep small, inline */
+    .md-nav--primary > .md-nav__title .md-nav__button.md-logo {
+        display: inline-flex !important;
+        flex-shrink: 0;
+        width: auto !important;
+        height: auto !important;
+        position: static !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .md-nav--primary > .md-nav__title .md-nav__button.md-logo img {
+        width: 1.2rem;
+        height: 1.2rem;
+        background: var(--lf-surface-logo);
+        border-radius: 4px;
+        padding: 1px;
+        object-fit: contain;
+        aspect-ratio: 1 / 1;
+    }
+
+    /* Back arrow icon in mobile sub-nav titles - override absolute positioning */
+    .md-nav--primary .md-nav__title .md-nav__icon {
+        position: static !important;
+        flex-shrink: 0 !important;
+        width: 1.2rem !important;
+        height: 1.2rem !important;
+        font-size: inherit;
+    }
+
+    /* Sidebar nav links on mobile - allow wrapping for readability */
+    .md-nav__link {
+        white-space: normal !important;
+        word-break: break-word;
+        font-size: 0.8rem;
+        line-height: 1.4;
+    }
+
+    /* Mobile drawer: ALL section and active item links - compact, no gradient, left-aligned */
+    .md-nav--primary .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav__link,
+    .md-nav--primary > .md-nav__list > .md-nav__item--section > .md-nav__link,
+    .md-nav--primary > .md-nav__list > .md-nav__item--active > .md-nav__link,
+    .md-nav--primary > .md-nav__list > .md-nav__item--nested > .md-nav__link {
+        font-size: 0.8rem !important;
+        font-weight: 700 !important;
+        text-align: left !important;
+        background: none !important;
+        box-shadow: none !important;
+        color: var(--md-default-fg-color) !important;
+        text-transform: none !important;
+        padding: 0.4rem 0.6rem !important;
+        justify-content: flex-start !important;
+        border-radius: 0 !important;
+        margin-top: 0.3rem !important;
+        margin-bottom: 0.1rem !important;
+        letter-spacing: normal !important;
+        white-space: normal !important;
+        overflow: visible !important;
+    }
+
+    /* Hide the expand/collapse icon arrow in mobile TOP-LEVEL section labels only */
+    .md-nav--primary > .md-nav__list > .md-nav__item--section > .md-nav__link > .md-nav__icon {
+        display: none !important;
+    }
+
+    /* Mobile: highlight ACTIVE section item with accent color (green) */
+    .md-nav--primary > .md-nav__list > .md-nav__item--active > .md-nav__link,
+    .md-nav--primary > .md-nav__list > .md-nav__item--active.md-nav__item--section > .md-nav__link {
+        color: var(--md-accent-fg-color) !important;
+    }
+
+    /* Mobile: highlight active leaf link */
+    .md-nav__item .md-nav__link--active {
+        color: var(--md-accent-fg-color) !important;
+        font-weight: 700 !important;
+        border-left: 3px solid var(--md-accent-fg-color);
+    }
+
+}
+
+/* --- RIGHT SIDEBAR (Table of Contents) --- */
+
+.md-sidebar--secondary {
+    font-size: 0.85rem;
+}
+
+/* --- EXTRAS --- */
+
+.mermaid {
+    background-color: var(--md-code-bg-color);
+    padding: 1rem;
+    border-radius: 4px;
+    display: flex;
+    justify-content: center;
+    overflow-x: auto;
+}
+
+/* --- HOMEPAGE STYLES --- */
+
+/* Animated Background */
+.animated-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1; /* Behind content */
+    overflow: hidden;
+    pointer-events: none; /* Allow clicking through */
+}
+
+.wave {
+    position: absolute;
+    bottom: 0;
+    left: -5%;
+    width: 110%;
+    height: 60%;
+    background: linear-gradient(to top, var(--lf-focus), transparent);
+    transform-origin: bottom center;
+    opacity: 0.25;
+}
+
+/* Dark mode waves */
+[data-md-color-scheme="slate"] .wave {
+    opacity: 0.15;
+}
+
+.wave-1 {
+    animation: wave1 12s ease-in-out infinite;
+    clip-path: polygon(0% 100%, 0% 60%, 15% 55%, 30% 65%, 45% 50%, 60% 60%, 75% 45%, 90% 55%, 100% 40%, 100% 100%);
+}
+
+.wave-2 {
+    opacity: 0.18;
+    animation: wave2 16s ease-in-out infinite;
+    clip-path: polygon(0% 100%, 0% 70%, 20% 60%, 40% 70%, 60% 55%, 80% 65%, 100% 50%, 100% 100%);
+}
+
+.wave-3 {
+    opacity: 0.12;
+    animation: wave3 20s ease-in-out infinite;
+    clip-path: polygon(0% 100%, 0% 55%, 25% 65%, 50% 50%, 75% 60%, 100% 45%, 100% 100%);
+}
+
+@keyframes wave1 {
+    0%, 100% {
+        transform: scaleY(1);
+    }
+    25% {
+        transform: scaleY(1.15);
+    }
+    50% {
+        transform: scaleY(0.9);
+    }
+    75% {
+        transform: scaleY(1.1);
+    }
+}
+
+@keyframes wave2 {
+    0%, 100% {
+        transform: scaleY(1);
+    }
+    33% {
+        transform: scaleY(1.2);
+    }
+    66% {
+        transform: scaleY(0.85);
+    }
+}
+
+@keyframes wave3 {
+    0%, 100% {
+        transform: scaleY(1);
+    }
+    50% {
+        transform: scaleY(1.25);
+    }
+}
+
+.chart-svg {
+    position: absolute;
+    bottom: 40%;
+    left: 0;
+    width: 100%;
+    height: 30%;
+}
+
+.chart-line {
+    opacity: 0;
+    stroke-dasharray: 2000;
+    stroke-dashoffset: 2000;
+    stroke: var(--lf-brand);
+    stroke-width: 2;
+    fill: none;
+}
+
+/* Dark mode chart lines */
+[data-md-color-scheme="slate"] .chart-line {
+    stroke: var(--lf-focus);
+}
+
+.line-1 {
+    animation: drawAndFade 12s ease-in-out infinite;
+}
+
+.line-2 {
+    animation: drawAndFade 12s ease-in-out infinite;
+    animation-delay: 4s;
+}
+
+.line-3 {
+    animation: drawAndFade 12s ease-in-out infinite;
+    animation-delay: 8s;
+}
+
+@keyframes drawAndFade {
+    0% {
+        stroke-dashoffset: 2000;
+        opacity: 0;
+    }
+    5% {
+        opacity: 0.15;
+    }
+    30% {
+        stroke-dashoffset: -0;
+    }
+    55% {
+        opacity: 0.15;
+    }
+    60% {
+        stroke-dashoffset: -2000;
+        opacity: 0;
+    }
+}
+
+/* Home Header Adjustments for Animation */
+.home-header {
+    margin-bottom: 3rem;
+    margin-top: 2rem;
+    position: relative; /* Ensure z-index works if needed */
+    z-index: 1;
+    max-width: 1200px; /* Match grid cards width */
+    margin-left: auto;
+    margin-right: auto;
+    overflow: hidden; /* Clear floats */
+}
+
+.home-logo-container {
+    float: left;
+    margin-right: 3rem;
+    margin-bottom: 1rem;
+}
+
+.home-logo img {
+    width: 250px; /* Increased width */
+    height: auto;
+}
+
+.home-content {
+    padding-top: 1rem;
+}
+
+.home-content h1 {
+    margin-top: 0;
+    background: none; /* Override default H1 style for home */
+    color: var(--md-default-fg-color);
+    box-shadow: none;
+    padding: 0;
+    font-size: 3rem;
+    text-align: left; /* Left align for home header */
+    width: auto;
+    display: block;
+}
+
+.home-content h2 {
+    margin-top: 0.5rem;
+    color: var(--md-accent-fg-color);
+    font-weight: 600;
+    font-size: 1.5rem;
+}
+
+.mission {
+    font-size: 1.2rem;
+    line-height: 1.6;
+    color: var(--md-default-fg-color--light);
+    margin-top: 1.5rem;
+}
+
+/* Asset Icons Grid */
+.asset-icons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr); /* 4 columns */
+    gap: 1.5rem;
+    margin-top: 2rem;
+    max-width: 600px; /* Limit width to keep them together */
+}
+
+.asset-icon-link {
+    text-decoration: none !important;
+    color: inherit !important;
+    display: block;
+}
+
+.asset-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    color: var(--md-default-fg-color--light);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-align: center;
+
+    /* Card Styling */
+    background-color: var(--md-default-bg-color);
+    border: 1px solid var(--md-default-fg-color--lightest);
+    border-radius: 12px;
+    padding: 1rem;
+    width: 100%; /* Fill grid cell */
+    height: 110px; /* Increased height */
+    transition: all 0.2s ease-in-out;
+    box-shadow: 0 2px 5px var(--lf-shadow-card);
+}
+
+.asset-icon:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px var(--lf-shadow-card);
+    border-color: var(--md-accent-fg-color);
+    background-color: var(--md-primary-bg-color);
+    color: var(--lf-link);
+}
+
+.asset-icon img {
+    width: 40px; /* Slightly larger icon */
+    height: 40px;
+    object-fit: contain;
+}
+
+/* Clickable Cards */
+.grid.cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr); /* 2 columns */
+    gap: 1.5rem;
+    margin-top: 1rem;
+    position: relative;
+    z-index: 1;
+    max-width: 1200px; /* Limit width */
+    margin-left: auto;
+    margin-right: auto;
+}
+
+@media (max-width: 600px) {
+    .grid.cards {
+        grid-template-columns: 1fr; /* 1 column on mobile */
+    }
+
+    .asset-icons {
+        grid-template-columns: repeat(2, 1fr); /* 2 columns on mobile */
+    }
+}
+
+.card-link {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+        "icon title"
+        "desc desc";
+    column-gap: 1rem;
+    row-gap: 0.4rem;
+    align-items: start;
+    padding: 1.5rem;
+    border: 1px solid var(--md-default-fg-color--lightest);
+    border-radius: 0.8rem;
+    background-color: var(--md-default-bg-color);
+    text-decoration: none !important;
+    color: var(--md-default-fg-color) !important;
+    transition: all 0.2s ease-in-out;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Hover Effect */
+.card-link:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px var(--lf-shadow-card);
+    border-color: var(--md-accent-fg-color);
+    background-color: var(--md-primary-bg-color); /* Use brand beige on hover */
+}
+
+/* Dark mode card hover */
+[data-md-color-scheme="slate"] .card-link:hover {
+    box-shadow: 0 10px 25px var(--lf-shadow-raised);
+    background-color: var(--lf-surface-card);
+}
+
+/* Dark mode asset icon hover */
+[data-md-color-scheme="slate"] .asset-icon:hover {
+    background-color: var(--lf-surface-card);
+    box-shadow: 0 5px 15px var(--lf-shadow-raised);
+}
+
+/* Dark mode gallery screenshot containers */
+[data-md-color-scheme="slate"] .screenshot-container {
+    box-shadow: 0 4px 16px var(--lf-shadow-raised);
+}
+
+/* Dark mode admonitions */
+[data-md-color-scheme="slate"] .md-typeset .admonition,
+[data-md-color-scheme="slate"] .md-typeset details {
+    background-color: var(--lf-surface-card);
+}
+
+/* Dark mode tables */
+[data-md-color-scheme="slate"] .md-typeset table:not([class]) th {
+    background-color: var(--lf-surface-card);
+    color: var(--lf-link);
+}
+
+[data-md-color-scheme="slate"] .md-typeset table:not([class]) tr:nth-child(2n) {
+    background-color: var(--lf-surface-panel);
+}
+
+/* Technical reference tables (e.g. admin/configuration env-var tables):
+   keep the variable-name and default-value columns (1st and 2nd) on a single
+   line. Their inline <code> otherwise wraps mid-token because Material sets
+   `word-break: break-word`. Forcing `nowrap` gives each column an automatic
+   minimum width equal to its widest token; the description column (3rd) stays
+   fully flexible and the table scrolls horizontally if space runs out. */
+.md-typeset table:not([class]) td:nth-child(1) code,
+.md-typeset table:not([class]) td:nth-child(2) code {
+    white-space: nowrap;
+    word-break: normal;
+}
+
+/* Account tables (user/transactions/import/scalable): wrapped in
+   `<div class="lf-accounts-table" markdown>`. The account, with its icon, and its
+   import plugin (1st and 2nd columns) stay on one line, on mobile too, where
+   Material scrolls the table sideways; the 3rd column wraps, kept apart from them. */
+.md-typeset .lf-accounts-table th:nth-child(-n+2),
+.md-typeset .lf-accounts-table td:nth-child(-n+2) {
+    white-space: nowrap;
+}
+
+/* The 36 px icon makes the rows tall: centre every cell on it. `table td` matches the
+   specificity of Material's `table:not([class]) td { vertical-align: top }`, and this
+   file loads after it. */
+.md-typeset .lf-accounts-table table td {
+    vertical-align: middle;
+}
+
+/* Material's `max-width: 100%` on images leaves the icon out of the column's
+   minimum width: on a narrow screen the account's name then spills into the
+   2nd column. The icons have a fixed width anyway. */
+.md-typeset .lf-accounts-table img {
+    max-width: none;
+}
+
+.md-typeset .lf-accounts-table th:nth-child(3),
+.md-typeset .lf-accounts-table td:nth-child(3) {
+    min-width: 14em;
+    padding-left: 1.5em;
+}
+
+/* Pros-and-cons tables (user/connection-security): wrapped in
+   `<div class="lf-pros-cons" markdown>`, full width with two equal columns on
+   every screen. Material's table wrapper is an inline block, as wide as its
+   content: `display: block` lets the table take the whole width, and the fixed
+   layout splits it in half whatever the cells hold. */
+.md-typeset .lf-pros-cons .md-typeset__table {
+    display: block;
+}
+
+.md-typeset .lf-pros-cons table {
+    table-layout: fixed;
+    width: 100%;
+}
+
+.md-typeset .lf-pros-cons th,
+.md-typeset .lf-pros-cons td {
+    width: 50%;
+}
+
+/* Icon styling */
+.card-icon {
+    grid-area: icon;
+    align-self: center;
+    color: var(--lf-link);
+    transition: transform 0.2s;
+}
+
+.card-link:hover .card-icon {
+    transform: scale(1.1);
+}
+
+/* display:contents dissolves wrapper — children go directly into grid areas */
+.card-content {
+    display: contents;
+}
+
+.card-title {
+    grid-area: title;
+    align-self: center;
+    flex: unset;
+    min-width: 0;
+    font-size: clamp(0.95rem, 3.5vw, 1.2rem);
+    font-weight: 700;
+    color: var(--lf-link);
+    display: block;
+}
+}
+
+/* Dark mode card titles and icons - use green accent for visibility */
+[data-md-color-scheme="slate"] .card-title {
+    color: var(--lf-link);
+}
+
+[data-md-color-scheme="slate"] .card-icon {
+    color: var(--lf-link);
+}
+
+.card-desc {
+    grid-area: desc;         /* always row 2, spans full width */
+    font-size: clamp(0.8rem, 2.5vw, 0.95rem);
+    line-height: 1.5;
+    color: var(--md-default-fg-color--light);
+    display: block;
+}
+
+/* Responsive Home Header */
+@media screen and (max-width: 768px) {
+    .home-header {
+        text-align: center;
+    }
+
+    .home-logo-container {
+        float: none;
+        margin-right: 0;
+        text-align: center;
+    }
+
+    .home-logo-container .home-logo {
+        display: inline-block;
+    }
+
+    .home-content {
+        overflow: visible;
+    }
+
+    .home-content h1 {
+        text-align: center;
+    }
+
+    .card-link {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+    .asset-icons {
+        justify-content: center;
+    }
+}
+
+/* --- BMC Header Button --- */
+.bmc-header-btn {
+    cursor: pointer;
+    background: none;
+    border: none;
+    color: var(--lf-bar-warning) !important; /* it sits on the green header: the amber made for the green */
+    padding: 4px 8px !important;
+    margin-left: 0.4rem;
+    transition: color 0.2s, transform 0.2s;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+    text-decoration: none !important;
+}
+
+.bmc-header-btn:hover {
+    color: var(--lf-bar-warning) !important;
+    filter: brightness(1.15);
+    transform: scale(1.1);
+    text-decoration: none !important;
+}
+
+.bmc-header-btn svg {
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+
+.bmc-header-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    line-height: 20px; /* Match SVG icon height for vertical alignment */
+    vertical-align: middle;
+}
+
+/* Hide label on mobile */
+@media screen and (max-width: 76.1875em) {
+    .bmc-header-label {
+        display: none;
+    }
+}
+
+/* --- BMC Footer Container --- */
+.bmc-footer-container {
+    display: flex;
+    justify-content: center;
+    padding: 2rem 1rem;
+    border-top: 1px solid var(--md-default-fg-color--lightest);
+    margin-top: 2rem;
+}
+
+.bmc-footer-container img {
+    transition: transform 0.2s;
+}
+
+.bmc-footer-container img:hover {
+    transform: scale(1.05);
+}
+
+/* Page Title Favicon Header Alignment (Responsive) */
+.md-content h1 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.md-content h1 img, .md-content h1 svg {
+    height: 1.6em !important;
+    width: 1.6em !important;
+    object-fit: contain;
+    border-radius: 6px;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+@media screen and (max-width: 76.1875em) {
+    /* Keep emoji, favicon and name on one row; wrap only when the title does not fit. */
+    .md-content h1 {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        text-align: center;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    .md-content h1 img, .md-content h1 svg {
+        margin-right: 0;
+        margin-bottom: 0;
+    }
+}
+
+/* Custom link styling to enhance readability and prevent overflow */
+.md-typeset a {
+    word-break: break-word;
+}
+
+/* --- KPI Card Crop for User Manual --- */
+.kpi-card-crop-container {
+    display: block;
+    width: 100%;
+    max-width: 315px; /* Exact width of the card in the screenshot */
+    height: 310px; /* Exact height to capture all content of the KPI card */
+    overflow: hidden;
+    position: relative;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px var(--lf-shadow-card);
+    border: 1px solid var(--md-default-fg-color--lightest);
+    margin: 1.5rem auto;
+}
+
+.kpi-card-crop-container img {
+    position: absolute !important;
+    top: -265px !important; /* Vertical offset to align the cards vertically */
+    max-width: none !important;
+    width: 1280px !important; /* Map to Playwright's default desktop viewport width */
+    height: auto !important;
+}
+
+/* Card-specific horizontal offsets based on 1280px viewport layout */
+/* Card 1: Net Worth (Rightmost column) */
+.kpi-card-crop-container.card-net-worth img {
+    left: -941px !important;
+}
+
+/* Card 2: Period P&L (Leftmost column) */
+.kpi-card-crop-container.card-period-pnl img {
+    left: -280px !important;
+}
+
+/* Card 3: Returns (Middle column) */
+.kpi-card-crop-container.card-returns img {
+    left: -610px !important;
+}
+
+/* Align cropped container nicely in Markdown */
+.kpi-crop-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    justify-content: center;
+    margin: 1.5rem 0;
+}
+
+/* --- Growth Chart Crop & Carousel Override --- */
+div.lf-screenshot-carousel-item.chart-crop-container {
+    display: block !important;
+    width: 100% !important;
+    max-width: 580px !important;
+    height: 420px !important;
+    max-height: none !important;
+    overflow: hidden !important;
+    position: relative !important;
+    border-radius: 12px !important;
+    box-shadow: 0 4px 16px var(--lf-shadow-raised) !important;
+    border: 1px solid var(--md-default-fg-color--lightest) !important;
+    margin: 1.5rem auto !important;
+    object-fit: none !important;
+}
+
+div.lf-screenshot-carousel-item.chart-crop-container:not(.is-active) {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+}
+
+div.lf-screenshot-carousel-item.chart-crop-container img.gallery-img {
+    position: absolute !important;
+    top: -290px !important; /* Offset past header toolbar and KPI cards row */
+    left: -280px !important; /* Offset past sidebar (256px) and content padding (24px) */
+    max-width: none !important;
+    width: 1280px !important;
+    height: auto !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    filter: none !important;
+}
+
+/* --- Allocation Panel Crop & Carousel Override --- */
+div.lf-screenshot-carousel-item.alloc-crop-container {
+    display: block !important;
+    width: 100% !important;
+    max-width: 380px !important; /* Width of allocation panel in 1280px layout */
+    height: 420px !important; /* Height of the allocation container, matching growth chart */
+    max-height: none !important;
+    overflow: hidden !important;
+    position: relative !important;
+    border-radius: 12px !important;
+    box-shadow: 0 4px 16px var(--lf-shadow-raised) !important;
+    border: 1px solid var(--md-default-fg-color--lightest) !important;
+    margin: 1.5rem auto !important;
+    object-fit: none !important;
+}
+
+div.lf-screenshot-carousel-item.alloc-crop-container:not(.is-active) {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+}
+
+div.lf-screenshot-carousel-item.alloc-crop-container img.gallery-img {
+    position: absolute !important;
+    top: -290px !important; /* Shifted 40px up, matching growth chart */
+    left: -880px !important; /* Offset past sidebar + content padding + growth chart (580px) + gap (20px) */
+    max-width: none !important;
+    width: 1280px !important;
+    height: auto !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    filter: none !important;
+}
+
+/* DOC-2: «search the other languages too», first in the result area of the search dialog */
+.lf-search-language {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.7rem;
+    color: var(--md-default-fg-color--light);
+    border-bottom: 0.05rem solid var(--md-default-fg-color--lightest);
+    cursor: pointer;
+}
+
+.lf-search-language input {
+    accent-color: var(--md-accent-fg-color);
+    cursor: pointer;
+}
+
+/* --- Tables with three or more columns: the columns share the width within limits (E9D) ---
+ * A log message in one column and a short instruction in another used to be laid out in proportion to the widest cell: the
+ * message column took nearly all the width and the instruction column was squeezed to a few words per line. Every cell
+ * gets a floor and a ceiling, and the last column (the instruction, the description) a higher floor: the browser still
+ * lays the table out by itself, it just cannot go below a readable width or above a sensible one. The table takes the width of the
+ * page (Material sized it to its widest line, which made it scroll sideways); where it still does not fit, its wrapper scrolls. Tables of two columns are left as they were (`:has` ignores them). */
+.md-typeset__table:has(> table:not([class]) > thead th:nth-child(3)) {
+    display: block;
+}
+
+.md-typeset table:not([class]):has(> thead th:nth-child(3)) {
+    display: table;
+    width: 100%;
+}
+
+.md-typeset table:not([class]):has(> thead th:nth-child(3)) th,
+.md-typeset table:not([class]):has(> thead th:nth-child(3)) td {
+    min-width: 8rem;
+    max-width: 38rem;
+}
+
+.md-typeset table:not([class]):has(> thead th:nth-child(3)) th:last-child,
+.md-typeset table:not([class]):has(> thead th:nth-child(3)) td:last-child {
+    min-width: 15rem;
+}
+
+/* --- Long code in a table cell (javascripts/table-code-wrap.js) ---
+ * The first two columns keep their code on one line (an identifier is not broken); a log message in one of them took the
+ * width of its longest line. The script marks a code span over 60 characters, and this lets it wrap; it must beat the
+ * `td:nth-child(n) code` rule above, hence the doubled class. */
+.md-typeset table:not([class]) td code.lf-code-long.lf-code-long {
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: break-word;
+}
+
+/* --- Transaction and asset type icons (static/icons/transactions/*.png, static/icons/asset-types/*.png) ---
+ * In a title or a table the icon sits in a rounded square on the panel colour, as the type does in the app's
+ * transaction form (bg-lf-panel, border-lf-subtle, rounded-lg): the same box gives the coloured icon a backdrop in both
+ * themes. The page keeps its markup; width="…" stays the icon's own size, the padding goes around it. */
+.md-typeset img[src*="icons/transactions/"],
+.md-typeset img[src*="icons/asset-types/"] {
+    box-sizing: content-box;
+    padding: 0.15em;
+    background: var(--lf-surface-panel);
+    border: 1px solid var(--lf-border-subtle);
+    border-radius: 0.5rem;
+}
+
+/* In the dark theme the box keeps the light theme's panel and border (developer decision, 10/12/2026, on trial): the
+ * coloured icons were drawn for a light backdrop. The values are the light theme's --lf-surface-panel and
+ * --lf-border-subtle of lf-tokens.css, which the dark theme overrides. */
+[data-md-color-scheme="slate"] .md-typeset img[src*="icons/transactions/"],
+[data-md-color-scheme="slate"] .md-typeset img[src*="icons/asset-types/"] {
+    background: #e8ece9;
+    border-color: #d8e0dc;
+}
+
+/* --- A single image stands centred ---
+ * A screenshot alone in its paragraph (a broker guide's step, a page's one picture) is centred on the page; images
+ * side by side in one paragraph, carousels and the gallery's screenshot containers keep their own layout. */
+.md-typeset p > img:only-child:not([src*="/icons/"]):not(.twemoji):not(.emojione) {
+    display: block;
+    margin-inline: auto;
+}
+
+/* --- The option we recommend, highlighted in its table ---
+ * Put <span class="lf-recommended"></span> in a cell of the row: the whole row takes the accent tint. */
+.md-typeset tr:has(.lf-recommended) > td {
+    background: color-mix(in oklab, var(--md-primary-fg-color) 14%, transparent);
+}
+.md-typeset tr:has(.lf-recommended) > td:first-child {
+    box-shadow: inset 3px 0 0 var(--md-primary-fg-color);
+}
+
+/* --- Previous / next bar at the end of a step page ---
+ * <nav class="lf-step-nav" markdown> with a link marked { .lf-step-nav__prev } and one marked { .lf-step-nav__next }
+ * (docs-style, rule 11). The next step sits on the right, also when there is no previous one. */
+.md-typeset .lf-step-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 2.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--lf-border-subtle);
+}
+.md-typeset .lf-step-nav > p {
+    display: contents;
+}
+.md-typeset .lf-step-nav a {
+    display: inline-block;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--lf-border-subtle);
+    border-radius: 0.5rem;
+    font-weight: 600;
+}
+.md-typeset .lf-step-nav a:hover {
+    border-color: var(--md-primary-fg-color);
+}
+.md-typeset .lf-step-nav .lf-step-nav__next {
+    margin-left: auto;
+    text-align: right;
+}

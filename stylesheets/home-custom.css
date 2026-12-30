@@ -1,0 +1,1796 @@
+/* LibreFolio Home Custom CSS - Modern Premium Landing Page */
+
+/* Scoping to only affect elements inside .premium-landing to avoid breaking docs */
+.premium-landing {
+    display: flex;
+    flex-direction: column;
+    gap: 4rem;
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding-bottom: 4rem;
+}
+
+/* Redefine Animated BG to be fixed behind everything */
+.animated-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* Header Section (Logo + Motto) */
+.premium-header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 2rem;
+    margin-top: 2rem;
+}
+
+/* Logo (on the app's logo tile) */
+.premium-logo-img {
+    width: clamp(44px, 11.25vw, 80px) !important;
+    height: clamp(44px, 11.25vw, 80px) !important;
+    display: block;
+    object-fit: contain;
+    margin: 0 !important;
+    padding: clamp(5px, 1.5vw, 10px) !important;
+    background-color: var(--lf-surface-logo) !important;
+    border-radius: clamp(8px, 2vw, 12px) !important;
+    box-shadow: 0 4px 15px var(--lf-shadow-card) !important;
+    flex-shrink: 0;
+}
+
+.premium-motto h1 {
+    margin: 0 !important;
+    font-size: 2.2rem !important;
+    font-weight: 800 !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: var(--md-default-fg-color) !important;
+    padding: 0 !important;
+    text-align: left !important;
+}
+
+.premium-motto p {
+    margin: 0;
+    font-size: 1.2rem;
+    color: var(--md-accent-fg-color);
+    font-weight: 600;
+}
+
+/* Hero Title */
+.premium-hero {
+    text-align: center;
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+}
+
+.premium-hero h1 {
+    font-size: clamp(2.2rem, 9vw, 4rem) !important;
+    line-height: 1.1 !important;
+    font-weight: 900 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: transparent !important;
+    color: var(--md-default-fg-color) !important;
+    width: auto !important;
+    display: inline-block !important;
+    white-space: nowrap !important;
+}
+
+.premium-hero h2 {
+    font-size: clamp(1.1rem, 5.5vw, 2.2rem) !important;
+    line-height: 1.2;
+    font-weight: 700;
+    margin-top: 0;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, var(--md-primary-fg-color) 0%, var(--md-accent-fg-color) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Inside hero h2: let clamp() handle scaling — suppress forced break */
+.premium-hero h2 .mobile-break {
+    display: none !important;
+}
+
+.premium-hero h2 .desktop-space {
+    display: inline !important;
+}
+
+.hero-subtitle {
+    font-size: clamp(1rem, 3.5vw, 1.4rem);
+    color: var(--md-default-fg-color--light);
+    max-width: 800px;
+    margin: 1.5rem auto 2rem auto;
+    line-height: 1.6;
+}
+
+[data-md-color-scheme="slate"] .premium-hero h2 {
+    background: linear-gradient(135deg, var(--lf-text-primary) 0%, var(--lf-focus) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Video Player Box */
+.premium-video-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    aspect-ratio: 16 / 9;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 20px 40px var(--lf-shadow-raised);
+    background: var(--lf-surface-overlay);
+    border: 1px solid var(--lf-border-raised);
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+[data-md-color-scheme="slate"] .premium-video-wrapper {
+    box-shadow: 0 20px 40px var(--lf-shadow-raised);
+}
+
+.premium-video-wrapper iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+/* Video Placeholder (until video is ready) */
+.video-placeholder {
+    color: var(--lf-on-overlay);
+    font-size: 1.5rem;
+    font-weight: bold;
+    opacity: 0.8;
+}
+
+/* Project badges: the three of librefolio.eu, same voices, icons, colours and band, always together. One row, or one
+   column where the row does not fit (founder, 06/11/2026: never two and one). */
+.md-typeset ul.project-badges {
+    display: flex;
+    gap: 1em 2em;
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin: -1rem auto 0;
+    padding: 1.25em 1.5em;
+    border-radius: 1em;
+    background: var(--lf-brand);
+    list-style: none;
+    text-align: left;
+}
+
+@media (max-width: 43.999rem) {
+    .md-typeset ul.project-badges {
+        flex-direction: column;
+    }
+}
+
+.md-typeset ul.project-badges > li.project-badge {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    min-width: 0;
+    margin: 0;
+}
+
+.project-badge__icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75em;
+    height: 2.75em;
+    border-radius: 50%;
+    background: var(--lf-surface-card);
+}
+
+.project-badge__icon svg {
+    width: 1.5em;
+    height: 1.5em;
+}
+
+/* The icons' colours of librefolio.eu: the lock in the text role (the brand green would vanish on the dark card), the
+   code in amber, the brokers in the link role. */
+.project-badge--private .project-badge__icon {
+    color: var(--lf-text-primary);
+}
+
+.project-badge--open .project-badge__icon {
+    color: var(--lf-warning);
+}
+
+.project-badge--brokers .project-badge__icon {
+    color: var(--lf-link);
+}
+
+.project-badge__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+    overflow-wrap: break-word;
+}
+
+.project-badge__title {
+    color: var(--lf-on-brand);
+    font-weight: 700;
+}
+
+.project-badge__subtitle {
+    /* The text on the brand green, softened toward it: 6.96:1 light, 6.44:1 dark. */
+    color: color-mix(in oklab, var(--lf-on-brand) 78%, var(--lf-brand));
+    font-size: 0.875em;
+}
+
+/* Heard, not seen: a screen reader says «Private, by design» as one phrase. */
+.project-badge__separator {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+
+/* Quick Install Section Redesign */
+.lf-quick-install-section {
+    margin-top: clamp(1.5rem, 3vw, 2.5rem);
+    margin-bottom: clamp(1.75rem, 3.5vw, 2.75rem);
+    display: flex;
+    justify-content: center;
+}
+
+.lf-quick-install-card {
+    background: color-mix(in oklab, var(--lf-surface-card) 85%, transparent);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--lf-border-subtle);
+    box-shadow: 0 10px 30px var(--lf-shadow-card);
+    border-radius: 24px;
+    padding: clamp(2.5rem, 5vw, 3.5rem);
+    width: 100%;
+    max-width: 800px;
+    display: grid;
+    gap: clamp(1.6rem, 3vw, 2.35rem);
+}
+
+.md-typeset .lf-quick-install-title {
+    margin: 0 0 clamp(0.5rem, 2vw, 1.15rem) 0 !important;
+    padding: 0 !important;
+    text-align: center;
+    color: var(--md-default-fg-color);
+    font-size: clamp(1.6rem, 4.6vw, 3.75rem);
+    line-height: 1.1;
+    letter-spacing: -0.045em;
+}
+
+.lf-quick-install-docker {
+    position: relative;
+    background: var(--lf-info-soft);
+    border: 1px solid var(--lf-info-line);
+    border-radius: 16px;
+    padding: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    /* margin-bottom removed for grid gap */
+}
+
+.lf-quick-install-eyebrow {
+    position: absolute;
+    top: -12px;
+    left: 24px;
+    background: var(--lf-brand);
+    color: var(--lf-on-brand);
+    padding: 2px 12px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.lf-quick-install-docker-body h3 {
+    color: var(--lf-info-on-soft);
+}
+
+.lf-quick-install-docker-body p {
+    margin: 0;
+    font-size: clamp(0.85rem, 3vw, 1rem);
+    color: var(--md-default-fg-color--light);
+}
+
+.lf-quick-install-dev {
+    background: var(--lf-surface-panel);
+    border: 1px solid var(--lf-border-subtle);
+    border-radius: 12px;
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+}
+
+.lf-quick-install-dev-body h4 {
+    font-size: clamp(0.9rem, 3vw, 1.1rem);
+}
+
+.lf-quick-install-dev-body p {
+    margin: 0;
+    font-size: clamp(0.8rem, 2.5vw, 0.9rem);
+    color: var(--md-default-fg-color--light);
+}
+
+
+.lf-quick-install-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+.lf-quick-install-heading h3, .lf-quick-install-heading h4 {
+    margin: 0 !important;
+}
+
+.lf-quick-install-icon {
+    width: 2.4rem;
+    height: 2.4rem;
+    min-width: 2.4rem;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 999px;
+    overflow: visible;
+}
+
+.lf-quick-install-icon svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    display: block;
+    overflow: visible;
+}
+
+.lf-quick-install-icon-primary {
+    color: var(--lf-brand);
+    background: var(--lf-surface-logo);
+    border: 1px solid var(--lf-border-input);
+}
+
+.lf-quick-install-icon-primary svg {
+    stroke: var(--lf-brand);
+}
+
+.lf-quick-install-icon-secondary {
+    color: var(--md-default-fg-color);
+    background: var(--lf-surface-panel);
+    border: 1px solid var(--lf-border-subtle);
+}
+
+/* Buttons */
+.lf-btn-primary {
+    display: inline-block;
+    background: var(--lf-action);
+    color: var(--lf-on-action) !important;
+    padding: clamp(0.55rem, 1.4vw + 0.15rem, 0.75rem) clamp(0.9rem, 3vw + 0.2rem, 1.5rem);
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: clamp(0.72rem, 2vw + 0.25rem, 1rem);
+    text-decoration: none;
+    transition: background 0.2s, transform 0.2s;
+    white-space: nowrap;
+}
+
+.lf-btn-primary:hover {
+    background: var(--lf-action-hover);
+    transform: translateY(-2px);
+}
+
+.lf-btn-secondary {
+    display: inline-block;
+    background: transparent;
+    color: var(--md-default-fg-color) !important;
+    border: 1px solid var(--lf-border-input);
+    padding: clamp(0.45rem, 1vw + 0.15rem, 0.5rem) clamp(0.8rem, 2.6vw + 0.2rem, 1.25rem);
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: clamp(0.72rem, 2vw + 0.25rem, 1rem);
+    text-decoration: none;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.lf-btn-secondary:hover {
+    background: var(--lf-surface-panel);
+    border-color: var(--lf-border-input-hover);
+}
+
+/* Mobile adjustments */
+@media (max-width: 768px) {
+    /* Inline padding in the HTML overrides the stylesheet, so force it down here. */
+    .lf-quick-install-docker, .lf-quick-install-dev {
+        flex-direction: column;
+        align-items: flex-start;
+        text-align: left;
+        padding: 1.25rem !important;
+        gap: 1.25rem;
+    }
+
+    .lf-quick-install-card {
+        padding: 1.25rem;
+        gap: 1.25rem;
+    }
+
+    .lf-quick-install-docker {
+        padding: 1.75rem 1.25rem 1.25rem !important;
+    }
+
+    .lf-quick-install-eyebrow {
+        left: 1.25rem;
+    }
+
+    .lf-quick-install-heading {
+        gap: 0.55rem;
+        margin-bottom: 0.4rem;
+    }
+
+    .lf-quick-install-icon {
+        width: 2rem;
+        height: 2rem;
+        min-width: 2rem;
+    }
+
+    .lf-quick-install-icon svg {
+        width: 1rem;
+        height: 1rem;
+    }
+
+    /* Let long button labels wrap instead of forcing horizontal overflow. */
+    .lf-btn-primary, .lf-btn-secondary {
+        text-align: center;
+        box-sizing: border-box;
+        white-space: normal;
+    }
+}
+
+/* Strengths Grid */
+.strengths-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    text-align: center;
+}
+
+.strength-card {
+    padding: 2rem;
+}
+
+.strength-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    color: var(--md-accent-fg-color);
+}
+
+.strength-card h3 {
+    font-size: 1.4rem;
+    margin-bottom: 1rem;
+    color: var(--md-default-fg-color);
+}
+
+/* Deep Dives */
+.deep-dive {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr auto auto 1fr;
+    grid-template-areas:
+        ". image"
+        "text image"
+        "actions image"
+        ". image";
+    gap: 0 4rem;
+    margin-top: 2rem;
+}
+
+.deep-dive.reverse {
+    grid-template-areas:
+        "image ."
+        "image text"
+        "image actions"
+        "image .";
+}
+
+.deep-dive-content {
+    grid-area: text;
+    align-self: end;
+    margin-bottom: 2rem;
+}
+
+.deep-dive-actions {
+    grid-area: actions;
+    align-self: start;
+    padding-bottom: 0;
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+}
+
+.md-typeset .deep-dive-content h2 {
+    font-size: 2.5rem;
+    margin-top: 0 !important;
+    margin-bottom: 1.5rem;
+    line-height: 1.2;
+}
+
+.deep-dive-content p {
+    font-size: clamp(0.95rem, 3.5vw, 1.2rem);
+    line-height: 1.6;
+    color: var(--md-default-fg-color--light);
+    margin-bottom: 0;
+}
+
+.deep-dive-image {
+    grid-area: image;
+    align-self: center;
+    position: relative;
+    width: 100%;
+    min-width: 0;
+}
+
+.deep-dive-image img {
+    border-radius: 16px;
+    box-shadow: 0 20px 40px var(--lf-shadow-raised);
+    width: 100%;
+    display: block;
+    background-color: transparent !important;
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease;
+}
+
+.deep-dive-image img:not(.lf-screenshot-carousel-item):hover {
+    transform: scale(1.03);
+    box-shadow: 0 30px 60px var(--lf-shadow-raised);
+}
+
+.deep-dive-image .lf-screenshot-carousel {
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.deep-dive-image .lf-screenshot-carousel:hover {
+    transform: scale(1.03);
+}
+
+[data-md-color-scheme="slate"] .deep-dive-image img {
+    box-shadow: 0 20px 40px var(--lf-shadow-raised);
+}
+
+[data-md-color-scheme="slate"] .deep-dive-image img:not(.lf-screenshot-carousel-item):hover {
+    box-shadow: 0 30px 60px var(--lf-shadow-raised);
+}
+
+/* Providers Vertical Box */
+.providers-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.provider-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: color-mix(in oklab, var(--lf-surface-card) 85%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: 12px;
+    border: 1px solid var(--lf-border-subtle);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.provider-row svg {
+    flex-shrink: 0;
+    color: var(--lf-link);
+}
+
+.provider-info h4 {
+    margin: 0;
+    font-size: clamp(0.9rem, 3vw, 1.1rem);
+    font-weight: 700;
+}
+
+.provider-info p {
+    margin: 0;
+    font-size: clamp(0.75rem, 2.5vw, 0.9rem);
+    opacity: 0.8;
+}
+
+.provider-row:hover {
+    transform: translateX(5px);
+    box-shadow: 0 10px 20px var(--lf-shadow-card);
+}
+
+/* Radial Plugin Architecture */
+.plugin-radial-hub {
+    position: relative;
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    height: 600px; /* Ripristinato a 600px, in quanto l'ellisse è alta 500px visivamente */
+    background: transparent;
+}
+
+.ellipse-wrapper {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 650px;
+    height: 650px;
+    margin-top: -325px;
+    margin-left: -325px;
+    transform: scaleY(0.76923); /* 500 / 650 = Trasforma un'orbita perfettamente circolare in un'ellisse perfetta, tenendo lontani i bottoni orizzontalmente, ma vicini verticalmente */
+    z-index: 2;
+}
+
+.hub-core {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 5;
+    background: var(--lf-surface-logo);
+    padding: 18px;
+    border-radius: 24px;
+    box-shadow: 0 0 40px color-mix(in oklab, var(--lf-focus) 40%, transparent);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.hub-core:hover {
+    transform: translate(-50%, -50%) scale(1.05);
+    box-shadow: 0 0 60px color-mix(in oklab, var(--lf-focus) 60%, transparent);
+}
+
+.hub-core img {
+    width: 80px;
+    height: 80px;
+    display: block;
+    object-fit: contain;
+    background-color: transparent !important;
+}
+
+.satellite-track {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    animation: orbit 60s linear infinite;
+    border-radius: 50%;
+}
+
+.plugin-radial-hub:has(.hub-node-unscale:hover) .satellite-track,
+.plugin-radial-hub:has(.hub-node-unscale:hover) .hub-node,
+.plugin-radial-hub:has(.hub-node-unscale:hover) .hub-lines line {
+    animation-play-state: paused;
+}
+
+@keyframes orbit {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes counter-orbit {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(-360deg); }
+}
+
+.hub-lines {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+}
+
+@keyframes hubDataFlow {
+    to { stroke-dashoffset: -24; }
+}
+
+.hub-lines line {
+    stroke: var(--lf-focus);
+    stroke-width: 3;
+    stroke-dasharray: 8 8;
+    opacity: 0.5;
+    animation: hubDataFlow 1.5s linear infinite;
+}
+
+.hub-node {
+    position: absolute;
+    z-index: 3;
+    width: 0; height: 0;
+    animation: counter-orbit 60s linear infinite;
+}
+
+.hub-node-unscale {
+    position: absolute;
+    width: 480px;
+    /* Scale Y to inverse of wrapper squash (1 / 0.76923), then translate to perfectly center on orbital point */
+    transform: translate(-50%, -50%) scaleY(1.3);
+}
+
+.node-top {
+    top: 0%;
+    left: 50%;
+}
+
+.node-bottom-left {
+    top: 75%;
+    left: 6.7%;
+}
+
+.node-bottom-right {
+    top: 75%;
+    left: 93.3%;
+}
+
+.node-orbit-top-left {
+    top: 14.65%;
+    left: 14.65%;
+}
+
+.node-orbit-top-right {
+    top: 14.65%;
+    left: 85.35%;
+}
+
+.node-orbit-bottom-right {
+    top: 85.35%;
+    left: 85.35%;
+}
+
+.node-orbit-bottom-left {
+    top: 85.35%;
+    left: 14.65%;
+}
+
+@media (min-width: 769px) {
+    .plugin-radial-hub--four .hub-node-unscale {
+        width: 440px;
+    }
+}
+
+/* Five satellites (the English home): a pentagon on a wider orbit, with narrower cards. Two
+   neighbours sit 447px apart (2 × 380 × sin 36°), so 360px cards never touch at any angle of the
+   orbit. The orbit needs about 1 120px plus the page margins: below 1 240px the five cards stack.
+
+   Each card travels on a transform of its own, `rotate(a) translateY(-R) rotate(-a)`: a pure
+   translation. Rotating the whole track and counter-rotating every card, as the four-card hub
+   does, nests two rotations, and each one inflates the cards' overflow box: on this wider orbit
+   that box reached past the page edge and made the page scroll sideways. */
+@media (min-width: 1240px) {
+    .plugin-radial-hub--five {
+        height: 760px;
+    }
+
+    .plugin-radial-hub--five .ellipse-wrapper {
+        width: 760px;
+        height: 760px;
+        margin-top: -380px;
+        margin-left: -380px;
+    }
+
+    .plugin-radial-hub--five .satellite-track {
+        animation: none;
+    }
+
+    .plugin-radial-hub--five .hub-lines {
+        animation: orbit 60s linear infinite;
+    }
+
+    .plugin-radial-hub--five .hub-node {
+        top: 50%;
+        left: 50%;
+        animation: penta-orbit 60s linear infinite;
+    }
+
+    .plugin-radial-hub--five .node-penta-2 {
+        animation-delay: -12s;
+    }
+
+    .plugin-radial-hub--five .node-penta-3 {
+        animation-delay: -24s;
+    }
+
+    .plugin-radial-hub--five .node-penta-4 {
+        animation-delay: -36s;
+    }
+
+    .plugin-radial-hub--five .node-penta-5 {
+        animation-delay: -48s;
+    }
+
+    .plugin-radial-hub--five:has(.hub-node-unscale:hover) .hub-lines {
+        animation-play-state: paused;
+    }
+
+    .plugin-radial-hub--five .hub-node-unscale {
+        width: 360px;
+    }
+}
+
+@keyframes penta-orbit {
+    from { transform: rotate(0deg) translateY(-380px) rotate(0deg); }
+    to { transform: rotate(360deg) translateY(-380px) rotate(-360deg); }
+}
+
+@media (max-width: 1239px) {
+    .plugin-radial-hub--five {
+        height: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        align-items: center;
+    }
+
+    .plugin-radial-hub--five .ellipse-wrapper {
+        position: static;
+        width: 100%;
+        height: auto;
+        margin: 0;
+        transform: none;
+    }
+
+    .plugin-radial-hub--five .satellite-track {
+        position: static;
+        width: 100%;
+        height: auto;
+        animation: none;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        align-items: center;
+    }
+
+    .plugin-radial-hub--five .hub-lines,
+    .plugin-radial-hub--five .hub-core {
+        display: none;
+    }
+
+    .plugin-radial-hub--five .hub-node {
+        position: static;
+        width: 100%;
+        height: auto;
+        animation: none;
+    }
+
+    .plugin-radial-hub--five .hub-node-unscale {
+        position: static;
+        width: 100%;
+        max-width: 400px;
+        transform: none;
+        margin: 0 auto;
+    }
+}
+
+/* Without the orbit, the five cards take two columns while two 400px cards fit; the fifth,
+   Tools, spans both and stays centred. Cards of a row share its height. */
+@media (min-width: 900px) and (max-width: 1239px) {
+    .plugin-radial-hub--five .satellite-track {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 400px));
+        justify-content: center;
+        align-items: stretch;
+    }
+
+    .plugin-radial-hub--five .hub-node:last-child {
+        grid-column: 1 / -1;
+    }
+
+    .plugin-radial-hub--five .hub-node-unscale,
+    .plugin-radial-hub--five .hub-node-unscale .provider-row {
+        height: 100%;
+    }
+}
+
+
+.hub-node-unscale .provider-row {
+    background: var(--lf-surface-card);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 10px 30px var(--lf-shadow-card);
+}
+
+/* Mobile Break */
+@media (max-width: 900px) {
+    .premium-hero h2 {
+        font-size: 2.5rem;
+    }
+    
+    .strengths-grid {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+    }
+
+    .deep-dive, .deep-dive.reverse {
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
+    }
+
+    .deep-dive-actions {
+        justify-content: flex-end;
+        align-self: stretch;
+    }
+
+    .provider-row {
+        flex-direction: row !important;
+        align-items: center !important;
+        text-align: left !important;
+    }
+}
+
+.mobile-break {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .mobile-break {
+        display: block;
+        width: 100%;
+        height: 0;
+    }
+    .desktop-space {
+        display: none;
+    }
+    
+    .plugin-radial-hub {
+        height: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        align-items: center;
+    }
+    .ellipse-wrapper {
+        position: static;
+        width: 100%;
+        height: auto;
+        margin: 0;
+        transform: none !important;
+    }
+    .satellite-track {
+        position: static;
+        width: 100%;
+        height: auto;
+        margin: 0;
+        animation: none !important;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        align-items: center;
+    }
+    .hub-lines {
+        display: none;
+    }
+    .hub-node {
+        position: static;
+        width: 100%;
+        height: auto;
+        animation: none !important;
+    }
+    .hub-node-unscale {
+        position: static;
+        width: 100%;
+        max-width: 400px;
+        transform: none !important;
+        margin: 0 auto;
+    }
+    .node-top, .node-bottom-left, .node-bottom-right, .node-orbit-top-left, .node-orbit-top-right, .node-orbit-bottom-right, .node-orbit-bottom-left {
+        top: auto;
+        left: auto;
+    }
+    .hub-core {
+        display: none; /* Nascondiamo il core su mobile come richiesto */
+    }
+}
+
+/* Is LibreFolio right for you? Section */
+.lf-fit-section {
+  /* Fit for you: the success roles; less of a fit: the warning roles (amber is «worth a look», never an error) */
+  --lf-fit-green: var(--lf-success);
+  --lf-fit-green-soft: var(--lf-success-soft);
+  --lf-fit-green-border: var(--lf-success-line);
+
+  --lf-fit-warm: var(--lf-warning);
+  --lf-fit-warm-soft: var(--lf-warning-soft);
+  --lf-fit-warm-border: var(--lf-warning-line);
+
+  --lf-fit-surface: var(--lf-surface-card);
+  --lf-fit-card: var(--lf-surface-card);
+  --lf-fit-border: var(--lf-border-subtle);
+
+  margin: 0 auto clamp(3rem, 6vw, 5rem);
+  max-width: 1000px;
+}
+
+.lf-fit-header {
+  text-align: center;
+  margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.lf-fit-header h2 {
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+  margin-bottom: 1rem;
+}
+
+.lf-fit-header p {
+  font-size: 1.1rem;
+  color: var(--md-default-fg-color--light);
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+.lf-fit-top-row,
+.lf-fit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7.5rem, 0.34fr) minmax(0, 1fr);
+  gap: clamp(0.75rem, 1.5vw, 1rem);
+  align-items: stretch;
+  margin-bottom: clamp(0.75rem, 1.5vw, 1rem);
+}
+
+.lf-fit-top-row {
+  margin-bottom: 0.75rem;
+}
+
+.lf-fit-heading-card,
+.lf-fit-cell {
+  background: var(--lf-fit-card);
+  border: 1px solid var(--lf-fit-border);
+  border-radius: 16px;
+  padding: 1.5rem;
+  display: flex;
+  gap: 1rem;
+  box-shadow: 0 4px 20px var(--lf-shadow-card);
+  overflow: visible;
+  transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease, border-color 0.3s ease;
+}
+
+[data-md-color-scheme="slate"] .lf-fit-heading-card,
+[data-md-color-scheme="slate"] .lf-fit-cell {
+  box-shadow: 0 4px 20px var(--lf-shadow-raised);
+}
+
+.lf-fit-heading-positive {
+  background: var(--lf-fit-green-soft);
+  border-color: var(--lf-fit-green-border);
+}
+
+.lf-fit-heading-secondary {
+  background: var(--lf-fit-warm-soft);
+  border-color: var(--lf-fit-warm-border);
+}
+
+.lf-fit-heading-card h3 {
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  margin: 0;
+  color: var(--md-default-fg-color);
+}
+
+.lf-fit-heading-positive h3 {
+  color: var(--lf-fit-green);
+}
+
+.lf-fit-heading-secondary h3 {
+  color: var(--lf-fit-warm);
+}
+
+.lf-fit-heading-card h3 strong {
+  font-weight: 850;
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 1.1rem;
+  color: var(--md-default-fg-color);
+}
+
+.lf-fit-cell-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.lf-fit-cell h4 {
+  font-weight: 800;
+  margin: 0;
+  font-size: clamp(0.85rem, 3vw, 1.05rem);
+  color: var(--md-default-fg-color);
+}
+
+.lf-fit-cell p,
+.lf-fit-heading-card p {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--md-default-fg-color--light);
+  line-height: 1.4;
+}
+
+/* Heading cards: icon inline with the title only; paragraph spans full width below. */
+.lf-fit-heading-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 1rem;
+  row-gap: 0.35rem;
+  min-width: 0;
+}
+
+.lf-fit-heading-card > .lf-fit-heading-icon {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.lf-fit-heading-card > .lf-fit-heading-content {
+  display: contents;
+}
+
+.lf-fit-heading-card > .lf-fit-heading-content > h3 {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.lf-fit-heading-card > .lf-fit-heading-content > p {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0;
+}
+
+.lf-fit-icon,
+.lf-fit-heading-icon {
+  flex: 0 0 auto;
+  width: 2.35rem;
+  height: 2.35rem;
+  min-width: 2.35rem;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  overflow: visible;
+}
+
+.lf-fit-heading-positive .lf-fit-heading-icon {
+  background: var(--lf-fit-green);
+  color: var(--lf-on-status);
+}
+
+.lf-fit-heading-secondary .lf-fit-heading-icon {
+  background: var(--lf-fit-warm);
+  color: var(--lf-on-status);
+}
+
+.lf-fit-cell-positive .lf-fit-icon {
+  background: var(--lf-fit-green-soft);
+  color: var(--lf-fit-green);
+}
+
+.lf-fit-cell-secondary .lf-fit-icon {
+  background: var(--lf-fit-warm-soft);
+  color: var(--lf-fit-warm);
+}
+
+.lf-fit-icon svg,
+.lf-fit-heading-icon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  display: block;
+  overflow: visible;
+}
+
+.lf-fit-axis-spacer {
+  /* empty */
+}
+
+.lf-fit-axis {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: transparent;
+  border: none;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--md-default-fg-color--light);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: auto 0;
+  transition: all 0.3s ease;
+  opacity: 0.7;
+}
+
+.lf-fit-row {
+  transition: transform 180ms ease, filter 180ms ease;
+}
+
+.lf-fit-row:hover,
+.lf-fit-row:active {
+  transform: translateY(-2px);
+}
+
+.lf-fit-row:hover .lf-fit-cell-positive,
+.lf-fit-row:active .lf-fit-cell-positive {
+  background: color-mix(in oklab, var(--lf-fit-green-soft) 80%, var(--lf-fit-green));
+  border-color: var(--lf-fit-green-border);
+  box-shadow: 0 18px 45px color-mix(in oklab, var(--lf-focus) 18%, transparent);
+}
+
+.lf-fit-row:hover .lf-fit-cell-secondary,
+.lf-fit-row:active .lf-fit-cell-secondary {
+  background: color-mix(in oklab, var(--lf-fit-warm-soft) 80%, var(--lf-fit-warm));
+  border-color: var(--lf-fit-warm-border);
+  box-shadow: 0 18px 45px color-mix(in oklab, var(--lf-focus) 16%, transparent);
+}
+
+.lf-fit-row:hover .lf-fit-axis,
+.lf-fit-row:active .lf-fit-axis {
+  color: var(--md-default-fg-color);
+  opacity: 1;
+}
+
+.lf-fit-cell-main {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 1rem;
+  row-gap: 0.3rem;
+  min-width: 0;
+}
+
+/* Icon sits inline with the title only; paragraph spans the full width below. */
+.lf-fit-cell-main > .lf-fit-icon {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.lf-fit-cell-main > .lf-fit-cell-content {
+  display: contents;
+}
+
+.lf-fit-cell-main > .lf-fit-cell-content > h4 {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.lf-fit-cell-main > .lf-fit-cell-content > p {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0;
+}
+
+.lf-fit-mobile-badge {
+  display: none;
+  width: fit-content;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+}
+
+.lf-fit-mobile-badge svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.lf-fit-mobile-badge-positive {
+  color: var(--lf-fit-green);
+  background: var(--lf-fit-green-soft);
+  border-color: var(--lf-fit-green-border);
+}
+
+.lf-fit-mobile-badge-secondary {
+  color: var(--lf-fit-warm);
+  background: var(--lf-fit-warm-soft);
+  border-color: var(--lf-fit-warm-border);
+}
+
+@media (max-width: 899px) {
+  .lf-fit-comparison {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .lf-fit-top-row {
+    display: none;
+  }
+
+  .lf-fit-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    margin-bottom: 0;
+    padding: 1rem;
+    border-radius: 1.5rem;
+    background: var(--lf-surface-panel);
+    border: 1px solid var(--lf-fit-border);
+    box-shadow: 0 18px 45px var(--lf-shadow-card);
+  }
+
+  .lf-fit-axis-spacer {
+    display: none;
+  }
+
+  .lf-fit-axis {
+    order: -1;
+    width: auto;
+    justify-self: stretch;
+    margin: 0;
+    padding: 0.75rem 0.85rem;
+    border-radius: 1rem;
+    justify-content: flex-start;
+    text-align: left;
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    font-weight: 900;
+    color: var(--md-default-fg-color);
+    background: var(--lf-surface-panel);
+    border: 1px solid var(--lf-fit-border);
+  }
+
+  
+  .lf-fit-mobile-badge {
+    display: inline-flex;
+  }
+
+  .lf-fit-cell {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.85rem;
+    box-shadow: 0 10px 28px var(--lf-shadow-card);
+  }
+
+  .lf-fit-cell-main {
+    column-gap: 0.9rem;
+  }
+  
+  .lf-fit-heading-card,
+  .lf-fit-cell {
+    padding: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lf-fit-section *,
+  .lf-fit-section *::before,
+  .lf-fit-section *::after {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* --- Screenshot Carousel --- */
+
+.lf-screenshot-carousel {
+  display: grid;
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+  border-radius: 12px;
+  background-color: transparent !important;
+}
+
+.lf-screenshot-carousel-item {
+  grid-area: 1 / 1;
+  width: auto !important;
+  height: auto !important;
+  max-width: 65%;
+  max-height: 65vh;
+  margin: 0 auto;
+  object-fit: contain;
+  border-radius: 12px;
+  background-color: transparent !important;
+  box-shadow: 0 10px 30px var(--lf-shadow-raised);
+  transition: transform 2s cubic-bezier(0.25, 1, 0.5, 1), opacity 2s ease, filter 2s ease !important;
+  will-change: transform, opacity, filter;
+  cursor: default;
+}
+
+.lf-screenshot-carousel-item:not(.is-active) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+}
+
+/* Cover Flow States */
+.lf-screenshot-carousel-item.is-active {
+  transform: translateX(0) scale(1);
+  opacity: 1;
+  z-index: 3;
+  filter: none;
+}
+
+.lf-screenshot-carousel-item.is-prev {
+  transform: translateX(-95%) scale(0.85);
+  opacity: 0.6;
+  z-index: 2;
+  filter: brightness(0.6) contrast(0.9);
+  cursor: pointer;
+}
+
+.lf-screenshot-carousel-item.is-next {
+  transform: translateX(95%) scale(0.85);
+  opacity: 0.6;
+  z-index: 2;
+  filter: brightness(0.6) contrast(0.9);
+  cursor: pointer;
+}
+
+.lf-screenshot-carousel-item.is-hidden {
+  transform: translateX(0) scale(0.6);
+  opacity: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.lf-screenshot-carousel-item.is-prev:hover,
+.lf-screenshot-carousel-item.is-next:hover {
+  opacity: 0.85;
+  filter: brightness(0.8) contrast(0.95);
+}
+
+/* Arrows */
+.lf-screenshot-carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--lf-surface-overlay);
+  color: var(--lf-on-overlay);
+  border: none;
+  cursor: pointer;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 15px var(--lf-shadow-raised);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, background 0.3s ease, visibility 0.3s;
+}
+
+.lf-screenshot-carousel-arrow:hover {
+  background: var(--lf-surface-inverse);
+}
+
+.lf-screenshot-carousel-arrow svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.lf-screenshot-carousel-arrow.prev {
+  left: 1rem;
+}
+
+.lf-screenshot-carousel-arrow.next {
+  right: 1rem;
+}
+
+.lf-screenshot-carousel:hover .lf-screenshot-carousel-arrow {
+  opacity: 1;
+  visibility: visible;
+}
+
+.lf-screenshot-carousel-title {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  z-index: 3;
+  background: var(--lf-surface-overlay);
+  color: var(--lf-on-overlay);
+  padding: 0.35rem 0.9rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 15px var(--lf-shadow-raised);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s;
+  white-space: nowrap;
+}
+
+.lf-screenshot-carousel:hover .lf-screenshot-carousel-title {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+.lf-screenshot-carousel-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 0.75rem;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 999px;
+  background: var(--lf-surface-overlay);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 20px var(--lf-shadow-raised);
+  transform: translateX(-50%);
+}
+
+.lf-screenshot-carousel-dot {
+  width: 0.48rem;
+  height: 0.48rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--lf-on-overlay) 55%, transparent);
+  cursor: pointer;
+  transition: width 180ms ease, background-color 180ms ease, opacity 180ms ease;
+}
+
+.lf-screenshot-carousel-dot.is-active {
+  width: 1.25rem;
+  background: var(--lf-on-overlay);
+}
+
+.lf-screenshot-carousel-dot:focus-visible {
+  outline: 2px solid var(--md-primary-fg-color);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lf-screenshot-carousel-item {
+    transition: none !important;
+  }
+  .lf-screenshot-carousel-dot {
+    transition: none !important;
+  }
+}
+
+/* ====================================================================
+   Responsive scaling for remaining landing page elements
+   All use the same proportional approach as .hero-subtitle
+   ==================================================================== */
+
+/* "A Modular Ecosystem" section title (deep-dive block heading) */
+.md-typeset .premium-landing .deep-dive > h2,
+.md-typeset .premium-landing .deep-dive-content h2 {
+    font-size: clamp(1.5rem, 5.5vw, 2.5rem) !important;
+}
+
+/* "Is LibreFolio for you?" section — header paragraph */
+.lf-fit-header p {
+    font-size: clamp(0.9rem, 3.5vw, 1.1rem);
+}
+
+/* Comparison table cell text */
+.lf-fit-cell p,
+.lf-fit-heading-card p {
+    font-size: clamp(0.85rem, 3vw, 1.1rem);
+}
+
+/* Ecosystem section inline-styled <p> (overrides inline font-size) */
+.premium-landing .deep-dive > p {
+    font-size: clamp(0.9rem, 3.5vw, 1.05rem) !important;
+}
+
+/* ── «Stay updated» box: download statistics strip (javascripts/home-stats.js) ──
+   Hidden until its numbers are read; the box's own greens, in both schemes. */
+.lf-dl-stats {
+    --lf-dl-accent: #047857;
+    --lf-dl-bar: #10b981;
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: end;
+    gap: 0.5rem 1.75rem;
+    margin-top: 1.1rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(16, 185, 129, 0.18);
+    animation: lf-dl-in 0.35s ease-out both;
+}
+[data-md-color-scheme="slate"] .lf-dl-stats {
+    --lf-dl-accent: #34d399;
+    --lf-dl-bar: #34d399;
+    border-top-color: rgba(16, 185, 129, 0.28);
+}
+.lf-dl-stats[hidden] {
+    display: none;
+}
+.lf-dl-stats__value {
+    display: block;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--lf-dl-accent);
+    font-variant-numeric: tabular-nums;
+}
+.lf-dl-stats__label {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--md-default-fg-color--light);
+}
+.lf-dl-stats__chart {
+    justify-self: end;
+    width: 100%;
+    max-width: 200px;
+}
+.lf-dl-stats__chart svg {
+    display: block;
+    width: 100%;
+    height: 40px;
+    overflow: visible;
+}
+.lf-dl-stats__chart rect {
+    fill: var(--lf-dl-bar);
+    transform: scaleY(0);
+    transform-box: fill-box;
+    transform-origin: bottom;
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lf-dl-stats.is-drawn .lf-dl-stats__chart rect {
+    transform: scaleY(1);
+}
+.lf-dl-stats__as-of {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 0.68rem;
+    color: var(--md-default-fg-color--lighter);
+}
+.lf-dl-stats__as-of a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+/* Downloads by version: one row per release, newest first; name and release day | bar | count. On a phone the
+ * name, the day and the count share one line and the bar takes the whole line below it. The newest release has the
+ * full accent, the others a lighter mix of it. */
+.lf-dl-versions {
+    grid-column: 1 / -1;
+}
+.lf-dl-versions[hidden] {
+    display: none;
+}
+.lf-dl-versions__title {
+    margin: 0 0 0.4rem;
+    font-size: 0.72rem;
+    color: var(--md-default-fg-color--light);
+}
+/* `.md-typeset` too: Material's list margins would indent the rows away from the title. */
+.md-typeset .lf-dl-versions ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.35rem;
+}
+.md-typeset .lf-dl-versions ol > li {
+    display: grid;
+    grid-template-columns: minmax(5.5rem, auto) 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+}
+.lf-dl-versions__name {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+.lf-dl-versions__name b {
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+}
+.lf-dl-versions__name small {
+    font-size: 0.65rem;
+    white-space: nowrap;
+    color: var(--md-default-fg-color--lighter);
+}
+.lf-dl-versions__track {
+    display: block;
+    height: 0.6rem;
+    border-radius: 999px;
+    background: var(--lf-surface-panel);
+    overflow: hidden;
+}
+.lf-dl-versions__bar {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--lf-dl-bar) 55%, var(--md-default-bg-color));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.lf-dl-versions li.is-newest .lf-dl-versions__bar {
+    background: var(--lf-dl-bar);
+}
+.lf-dl-stats.is-drawn .lf-dl-versions__bar {
+    transform: scaleX(1);
+}
+.lf-dl-versions__count {
+    min-width: 3.5rem;
+    text-align: right;
+    font-size: 0.82rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--lf-dl-accent);
+}
+@keyframes lf-dl-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+@media (max-width: 30em) {
+    .lf-dl-stats {
+        grid-template-columns: 1fr 1fr;
+    }
+    .lf-dl-stats__chart {
+        grid-column: 1 / -1;
+        max-width: none;
+        justify-self: stretch;
+    }
+    .md-typeset .lf-dl-versions ol {
+        gap: 0.65rem;
+    }
+    .md-typeset .lf-dl-versions ol > li {
+        grid-template-columns: 1fr auto;
+        grid-template-areas:
+            'name count'
+            'track track';
+        row-gap: 0.3rem;
+    }
+    .lf-dl-versions__name {
+        grid-area: name;
+        flex-direction: row;
+        align-items: baseline;
+        gap: 0.5rem;
+    }
+    .lf-dl-versions__track {
+        grid-area: track;
+    }
+    .lf-dl-versions__count {
+        grid-area: count;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lf-dl-stats {
+        animation: none;
+    }
+    .lf-dl-stats__chart rect,
+    .lf-dl-versions__bar {
+        transition: none;
+    }
+}

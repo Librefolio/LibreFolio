@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1b4334" />
+    <title>LibreFolio — Offline</title>
+    <link href="/lf-flags.css" rel="stylesheet" />
+    <style>
+        /* === Theme roles: copies of lib/theme/tokens.css. The page is served offline, without the app's stylesheet,
+           so it carries the roles it draws with; themeColorMeta.gate.test.ts checks each --lf-* below against
+           tokens.css, in both themes. === */
+        :root {
+            --lf-surface-page: #f3f5f3;
+            --lf-surface-card: #fafbfa;
+            --lf-surface-hover: #e8ece9;
+            --lf-text-primary: #1c2420;
+            --lf-text-secondary: #4a5550;
+            --lf-border-subtle: #d8e0dc;
+            --lf-border-raised: #d8e0dc;
+            --lf-action: #1b4334;
+            --lf-action-hover: color-mix(in oklab, #1b4334 70%, #236b4d);
+            --lf-on-action: #fafbfa;
+            --lf-focus: #236b4d;
+            --lf-selected: color-mix(in oklab, #236b4d 10%, transparent);
+            --lf-danger: #c82838;
+            --lf-donate: #ae4e00;
+            --lf-donate-hover: #92400e;
+            --lf-shadow-raised: color-mix(in oklab, #0d1110 25%, transparent);
+            --lf-art-hill-1: color-mix(in oklab, #9caf9c 25%, transparent);
+            --lf-art-hill-2: color-mix(in oklab, #9caf9c 18%, transparent);
+            --lf-art-hill-3: color-mix(in oklab, #9caf9c 12%, transparent);
+            --lf-art-line: color-mix(in oklab, #1b4334 30%, transparent);
+        }
+        html.dark {
+            --lf-surface-page: #0d1110;
+            --lf-surface-card: #151b19;
+            --lf-surface-hover: #1b2421;
+            --lf-text-primary: #edf2f0;
+            --lf-text-secondary: #9ba8a2;
+            --lf-border-subtle: #222c28;
+            --lf-border-raised: #2e3b36;
+            --lf-action: #215240;
+            --lf-action-hover: #28634e;
+            --lf-on-action: #edf2f0;
+            --lf-focus: #429e79;
+            --lf-selected: color-mix(in oklab, #429e79 10%, transparent);
+            --lf-danger: #ff7a86;
+            --lf-donate: #f59e0b;
+            --lf-donate-hover: #d97706;
+            --lf-shadow-raised: color-mix(in oklab, #0d1110 50%, transparent);
+            --lf-art-hill-1: #16221d;
+            --lf-art-hill-2: #121c18;
+            --lf-art-hill-3: #0f1714;
+            --lf-art-line: #3b5249;
+        }
+        /* The page's own names, on the roles: the same in both themes */
+        :root {
+            --bg: var(--lf-surface-page);
+            --text: var(--lf-text-primary);
+            --text-muted: var(--lf-text-secondary);
+            --accent: var(--lf-focus);
+            --btn-bg: var(--lf-action);
+            --btn-text: var(--lf-on-action);
+            --card-bg: var(--lf-surface-card);
+            --card-border: var(--lf-border-raised);
+            --card-shadow: 0 25px 50px -12px var(--lf-shadow-raised);
+            --toolbar-bg: color-mix(in oklab, var(--lf-surface-card) 60%, transparent);
+            --toolbar-border: var(--lf-border-subtle);
+            --dropdown-bg: var(--lf-surface-card);
+            --dropdown-border: var(--lf-border-raised);
+            --dropdown-hover: var(--lf-surface-hover);
+            --dropdown-active: var(--lf-selected);
+        }
+
+        /* === Base === */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'LF Flags', 'LF Emoji', Inter, system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            overflow: hidden;
+        }
+        .emoji-flag {
+            font-family: 'LF Flags', 'LF Emoji', Inter, system-ui, sans-serif;
+        }
+
+        /* === Toolbar (top-right) === */
+        .toolbar {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            background: var(--toolbar-bg);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid var(--toolbar-border);
+            border-radius: 10px;
+        }
+        .toolbar button, .toolbar a {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s, color 0.2s;
+            text-decoration: none;
+        }
+        .toolbar button:hover, .toolbar a:hover {
+            background: var(--dropdown-hover);
+            color: var(--text);
+        }
+        .toolbar .coffee-link {
+            color: var(--lf-donate);
+        }
+        .toolbar .coffee-link:hover {
+            color: var(--lf-donate-hover);
+        }
+        .toolbar .sep {
+            width: 1px;
+            height: 20px;
+            background: var(--toolbar-border);
+            margin: 0 2px;
+        }
+
+        /* === Custom Language Dropdown === */
+        .lang-dropdown {
+            position: relative;
+        }
+        .lang-btn {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 6px 8px;
+            border-radius: 8px;
+            transition: background 0.2s;
+            color: var(--text-muted);
+        }
+        .lang-btn:hover { background: var(--dropdown-hover); }
+        .lang-btn .flag { font-size: 1.25rem; line-height: 1; }
+        .lang-btn .chevron {
+            width: 14px;
+            height: 14px;
+            transition: transform 0.2s;
+            color: var(--text-muted);
+        }
+        .lang-btn.open .chevron { transform: rotate(180deg); }
+        .lang-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 8px);
+            width: 160px;
+            background: var(--dropdown-bg);
+            border: 1px solid var(--dropdown-border);
+            border-radius: 10px;
+            box-shadow: 0 10px 25px -5px var(--lf-shadow-raised);
+            overflow: hidden;
+            z-index: 100;
+        }
+        .lang-menu.open { display: block; }
+        .lang-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 10px 14px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            text-align: left;
+            font-size: 0.875rem;
+            color: var(--text);
+            transition: background 0.15s;
+            font-family: 'LF Flags', 'LF Emoji', Inter, system-ui, sans-serif;
+        }
+        .lang-option:hover { background: var(--dropdown-hover); }
+        .lang-option.active { background: var(--dropdown-active); }
+        .lang-option .flag { font-size: 1.2rem; line-height: 1; }
+
+        /* === Animated Background (matching login page) === */
+        .animated-bg {
+            position: fixed;
+            inset: 0;
+            z-index: -10;
+            background-color: var(--bg);
+            overflow: hidden;
+        }
+        .wave {
+            position: absolute;
+            bottom: 0;
+            left: -5%;
+            width: 110%;
+            height: 60%;
+            transform-origin: bottom center;
+        }
+        .wave-1 {
+            background: linear-gradient(to top, var(--lf-art-hill-1), transparent);
+            animation: wave1 12s ease-in-out infinite;
+            clip-path: polygon(0% 100%, 0% 60%, 15% 55%, 30% 65%, 45% 50%, 60% 60%, 75% 45%, 90% 55%, 100% 40%, 100% 100%);
+        }
+        .wave-2 {
+            background: linear-gradient(to top, var(--lf-art-hill-2), transparent);
+            animation: wave2 16s ease-in-out infinite;
+            clip-path: polygon(0% 100%, 0% 70%, 20% 60%, 40% 70%, 60% 55%, 80% 65%, 100% 50%, 100% 100%);
+        }
+        .wave-3 {
+            background: linear-gradient(to top, var(--lf-art-hill-3), transparent);
+            animation: wave3 20s ease-in-out infinite;
+            clip-path: polygon(0% 100%, 0% 55%, 25% 65%, 50% 50%, 75% 60%, 100% 45%, 100% 100%);
+        }
+        @keyframes wave1 {
+            0%, 100% { transform: scaleY(1); }
+            25% { transform: scaleY(1.15); }
+            50% { transform: scaleY(0.9); }
+            75% { transform: scaleY(1.1); }
+        }
+        @keyframes wave2 {
+            0%, 100% { transform: scaleY(1); }
+            33% { transform: scaleY(1.2); }
+            66% { transform: scaleY(0.85); }
+        }
+        @keyframes wave3 {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(1.25); }
+        }
+
+        /* Chart lines */
+        .chart-svg {
+            position: absolute;
+            bottom: 40%;
+            left: 0;
+            width: 100%;
+            height: 30%;
+        }
+        .chart-line {
+            opacity: 0;
+            stroke: var(--lf-art-line);
+            stroke-dasharray: 2000;
+            stroke-dashoffset: 2000;
+        }
+        .line-1 { animation: drawAndFade 12s ease-in-out infinite; }
+        .line-2 { animation: drawAndFade 12s ease-in-out infinite; animation-delay: 4s; }
+        .line-3 { animation: drawAndFade 12s ease-in-out infinite; animation-delay: 8s; }
+        /* The fade only: a line's strength is the alpha of --lf-art-line */
+        @keyframes drawAndFade {
+            0% { stroke-dashoffset: 2000; opacity: 0; }
+            5% { opacity: 1; }
+            30% { stroke-dashoffset: 0; }
+            55% { opacity: 1; }
+            60% { stroke-dashoffset: -2000; opacity: 0; }
+        }
+
+        /* === Card (like the login card) === */
+        .card {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            max-width: 420px;
+            width: 100%;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 40px 32px;
+            box-shadow: var(--card-shadow);
+        }
+
+        /* === Offline icon === */
+        .icon-offline {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 20px;
+            color: var(--accent);
+            animation: pulse 3s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.05); }
+        }
+
+        /* === Typography === */
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+        p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 28px;
+        }
+
+        /* === Button === */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 28px;
+            background: var(--btn-bg);
+            color: var(--btn-text);
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+            font-family: 'LF Flags', 'LF Emoji', Inter, system-ui, sans-serif;
+        }
+        .btn:hover { background: var(--lf-action-hover); }
+        .btn:active { transform: scale(0.97); }
+
+        /* === Status indicator with countdown === */
+        .status {
+            margin-top: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--lf-danger);
+            animation: blink 2s ease-in-out infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .countdown {
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+    <!-- Toolbar: Coffee + Theme + Language + Docs -->
+    <div class="toolbar">
+        <!-- Buy Me a Coffee -->
+        <a href="https://www.buymeacoffee.com/librefolio" target="_blank" rel="noopener noreferrer" title="Buy Me a Coffee" class="coffee-link">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>
+            </svg>
+        </a>
+
+        <div class="sep"></div>
+
+        <!-- Theme Toggle -->
+        <button id="theme-toggle" title="Toggle theme">
+            <svg id="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+            </svg>
+            <svg id="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+        </button>
+
+        <div class="sep"></div>
+
+        <!-- Custom Language Dropdown -->
+        <div class="lang-dropdown" id="lang-dropdown">
+            <button class="lang-btn" id="lang-btn" aria-haspopup="true">
+                <span class="flag emoji-flag" id="lang-flag">🇬🇧</span>
+                <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"/>
+                </svg>
+            </button>
+            <div class="lang-menu" id="lang-menu" role="menu">
+                <button class="lang-option" data-lang="en" role="menuitem">
+                    <span class="flag emoji-flag">🇬🇧</span><span>English</span>
+                </button>
+                <button class="lang-option" data-lang="it" role="menuitem">
+                    <span class="flag emoji-flag">🇮🇹</span><span>Italiano</span>
+                </button>
+                <button class="lang-option" data-lang="fr" role="menuitem">
+                    <span class="flag emoji-flag">🇫🇷</span><span>Français</span>
+                </button>
+                <button class="lang-option" data-lang="es" role="menuitem">
+                    <span class="flag emoji-flag">🇪🇸</span><span>Español</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="sep"></div>
+
+        <!-- Documentation link (online) -->
+        <a href="https://librefolio.github.io/LibreFolio/" target="_blank" rel="noopener noreferrer" title="Documentation">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>
+            </svg>
+        </a>
+    </div>
+
+    <!-- Animated Background (same as login page) -->
+    <div class="animated-bg">
+        <div class="wave wave-1"></div>
+        <div class="wave wave-2"></div>
+        <div class="wave wave-3"></div>
+        <svg class="chart-svg" preserveAspectRatio="none" viewBox="0 0 1200 200">
+            <path class="chart-line line-1" d="M0,150 L100,130 L200,140 L300,100 L400,120 L500,80 L600,90 L700,60 L800,70 L900,40 L1000,55 L1100,30 L1200,45" fill="none" stroke-width="2" />
+            <path class="chart-line line-2" d="M0,120 L100,140 L200,100 L300,130 L400,90 L500,110 L600,70 L700,95 L800,55 L900,80 L1000,45 L1100,65 L1200,35" fill="none" stroke-width="2" />
+            <path class="chart-line line-3" d="M0,140 L100,110 L200,130 L300,85 L400,115 L500,75 L600,100 L700,50 L800,85 L900,60 L1000,75 L1100,40 L1200,55" fill="none" stroke-width="2" />
+        </svg>
+    </div>
+
+    <!-- Card -->
+    <div class="card">
+        <!-- Offline icon (wifi-off) -->
+        <svg class="icon-offline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="2" y1="2" x2="22" y2="22"/>
+            <path d="M8.5 16.5a5 5 0 0 1 7 0"/>
+            <path d="M2 8.82a15 15 0 0 1 4.17-2.65"/>
+            <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/>
+            <path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"/>
+            <path d="M5 12.86a10 10 0 0 1 5.17-2.95"/>
+            <line x1="12" y1="20" x2="12.01" y2="20"/>
+        </svg>
+
+        <h1 id="title">Server Unreachable</h1>
+        <p id="body">LibreFolio cannot connect to the server. Check your network connection or try again later.</p>
+
+        <button class="btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"/>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+            </svg>
+            <span id="retry-text">Retry</span>
+        </button>
+
+        <div class="status">
+            <span class="status-dot"></span>
+            <span id="status-text">Next attempt in</span>
+            <span class="countdown" id="countdown">10s</span>
+        </div>
+    </div>
+
+    <script>
+        // === i18n ===
+        const languages = [
+            { code: 'en', flag: '🇬🇧', name: 'English' },
+            { code: 'it', flag: '🇮🇹', name: 'Italiano' },
+            { code: 'fr', flag: '🇫🇷', name: 'Français' },
+            { code: 'es', flag: '🇪🇸', name: 'Español' }
+        ];
+        const messages = {
+            en: { title: 'Server Unreachable', body: 'LibreFolio cannot connect to the server. Check your network connection or try again later.', retry: 'Retry', status: 'Next attempt in' },
+            it: { title: 'Server non raggiungibile', body: 'LibreFolio non riesce a connettersi al server. Controlla la connessione di rete o riprova più tardi.', retry: 'Riprova', status: 'Prossimo tentativo tra' },
+            fr: { title: 'Serveur inaccessible', body: 'LibreFolio ne peut pas se connecter au serveur. Vérifiez votre connexion réseau ou réessayez plus tard.', retry: 'Réessayer', status: 'Prochaine tentative dans' },
+            es: { title: 'Servidor inaccesible', body: 'LibreFolio no puede conectarse al servidor. Comprueba tu conexión de red o inténtalo más tarde.', retry: 'Reintentar', status: 'Próximo intento en' }
+        };
+
+        let currentLang = (navigator.language || 'en').slice(0, 2);
+        if (!messages[currentLang]) currentLang = 'en';
+
+        function applyLang(lang) {
+            currentLang = lang;
+            const t = messages[lang];
+            document.getElementById('title').textContent = t.title;
+            document.getElementById('body').textContent = t.body;
+            document.getElementById('retry-text').textContent = t.retry;
+            document.getElementById('status-text').textContent = t.status;
+            // Update flag in button
+            const info = languages.find(l => l.code === lang);
+            document.getElementById('lang-flag').textContent = info ? info.flag : '🇬🇧';
+            // Update active state
+            document.querySelectorAll('.lang-option').forEach(el => {
+                el.classList.toggle('active', el.dataset.lang === lang);
+            });
+        }
+
+        // === Custom Language Dropdown ===
+        const langBtn = document.getElementById('lang-btn');
+        const langMenu = document.getElementById('lang-menu');
+        let langOpen = false;
+
+        function toggleLangMenu() {
+            langOpen = !langOpen;
+            langMenu.classList.toggle('open', langOpen);
+            langBtn.classList.toggle('open', langOpen);
+        }
+
+        langBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleLangMenu();
+        });
+
+        document.querySelectorAll('.lang-option').forEach(btn => {
+            btn.addEventListener('click', () => {
+                applyLang(btn.dataset.lang);
+                toggleLangMenu();
+            });
+        });
+
+        // Close on click outside
+        document.addEventListener('click', (e) => {
+            if (langOpen && !document.getElementById('lang-dropdown').contains(e.target)) {
+                langOpen = false;
+                langMenu.classList.remove('open');
+                langBtn.classList.remove('open');
+            }
+        });
+
+        // Init language
+        applyLang(currentLang);
+
+        // === Theme Toggle ===
+        function getPreferredTheme() {
+            const stored = localStorage.getItem('librefolio-theme');
+            if (stored === 'dark' || stored === 'light') return stored;
+            return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+
+        function applyTheme(theme) {
+            document.documentElement.classList.toggle('dark', theme === 'dark');
+            document.getElementById('icon-sun').style.display = theme === 'dark' ? 'none' : 'block';
+            document.getElementById('icon-moon').style.display = theme === 'dark' ? 'block' : 'none';
+            // PWA title bar: the green sidebar's --lf-surface-bar, the same in both themes (N2, D-T17, D-T24); kept a pair, as in app.html
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', theme === 'dark' ? '#1b4334' : '#1b4334');
+        }
+
+        let currentTheme = getPreferredTheme();
+        applyTheme(currentTheme);
+
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            localStorage.setItem('librefolio-theme', currentTheme);
+            applyTheme(currentTheme);
+        });
+
+        // === Retry button ===
+        // A listener, never an inline handler: a Content-Security-Policy allows this script by its hash, no onclick (H-52)
+        document.getElementById('retry-text').closest('button').addEventListener('click', () => location.reload());
+
+        // === Countdown + Auto-retry ===
+        const RETRY_INTERVAL = 10;
+        let countdown = RETRY_INTERVAL;
+        const countdownEl = document.getElementById('countdown');
+
+        function updateCountdown() {
+            countdownEl.textContent = countdown + 's';
+        }
+
+        function tryReconnect() {
+            fetch('/api/v1/system/health', { cache: 'no-store' })
+                .then((r) => { if (r.ok) location.reload(); })
+                .catch(() => {});
+            countdown = RETRY_INTERVAL;
+            updateCountdown();
+        }
+
+        updateCountdown();
+        setInterval(() => {
+            countdown--;
+            if (countdown <= 0) {
+                tryReconnect();
+            } else {
+                updateCountdown();
+            }
+        }, 1000);
+    </script>
+</body>
+</html>

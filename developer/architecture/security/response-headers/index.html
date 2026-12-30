@@ -1,0 +1,1611 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/architecture/security/response-headers/">
+<link rel="prev" href="../logs-and-output/">
+<link rel="next" href="../response-headers-third-party/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/architecture/security/response-headers/" hreflang="en">
+<link rel="icon" href="../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Response Headers - LibreFolio</title>
+<link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../javascripts/search-language.js"></script>
+<script src="../../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../../stylesheets/diagram-zoom.css">
+<script src="../../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Security & Authentication",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/security/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Response Headers",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/security/response-headers/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#response-headers" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Response Headers
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../it/developer/architecture/security/response-headers/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../fr/developer/architecture/security/response-headers/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../es/developer/architecture/security/response-headers/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" checked>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_3" checked>
+<label class="md-nav__link" for="__nav_5_4_3" id="__nav_5_4_3_label" tabindex="0">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_4_3_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_3">
+<span class="md-nav__icon md-icon"></span>
+⚙️ Core Systems
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_3_1" checked>
+<label class="md-nav__link" for="__nav_5_4_3_1" id="__nav_5_4_3_1_label" tabindex="0">
+<span class="md-ellipsis">
+Security &amp; Authentication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_4_3_1_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_3_1">
+<span class="md-nav__icon md-icon"></span>
+Security &amp; Authentication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sign-in/" class="md-nav__link">
+<span class="md-ellipsis">
+Sign-in and the Session Cookie
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sessions/" class="md-nav__link">
+<span class="md-ellipsis">
+Sessions and the Email Address
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../passwords/" class="md-nav__link">
+<span class="md-ellipsis">
+Passwords and the Sign-in Limit
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../account-tokens/" class="md-nav__link">
+<span class="md-ellipsis">
+Single-use Account Tokens
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../account-token-links/" class="md-nav__link">
+<span class="md-ellipsis">
+Links That Carry a Token
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secrets/" class="md-nav__link">
+<span class="md-ellipsis">
+Secrets and the Instance Key
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../configuration-checks/" class="md-nav__link">
+<span class="md-ellipsis">
+Configuration Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../endpoints/" class="md-nav__link">
+<span class="md-ellipsis">
+Endpoint Protection
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../requests-and-errors/" class="md-nav__link">
+<span class="md-ellipsis">
+Requests and Validation
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../error-answers/" class="md-nav__link">
+<span class="md-ellipsis">
+Error Answers
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../instance-block/" class="md-nav__link">
+<span class="md-ellipsis">
+Instance Block and Restore Gates
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secure-backups/" class="md-nav__link">
+<span class="md-ellipsis">
+Secure Backups (.lfbk)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secure-backups-leftovers/" class="md-nav__link">
+<span class="md-ellipsis">
+Backup Leftovers and Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sealed-backups/" class="md-nav__link">
+<span class="md-ellipsis">
+Sealed Backups (.tar)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../restore-check/" class="md-nav__link">
+<span class="md-ellipsis">
+What a Restore Refuses
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../backup-restore/" class="md-nav__link">
+<span class="md-ellipsis">
+Restoring a Backup
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../backup-restore-apply/" class="md-nav__link">
+<span class="md-ellipsis">
+Applying a Restore
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../address-probe/" class="md-nav__link">
+<span class="md-ellipsis">
+Address Probe
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../logs-and-output/" class="md-nav__link">
+<span class="md-ellipsis">
+Logs and Output
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Response Headers
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Response Headers
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#headers-added" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 How the Headers Are Added
+</span>
+</a>
+<nav class="md-nav" aria-label="🧩 How the Headers Are Added">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#headers-on-500" class="md-nav__link">
+<span class="md-ellipsis">
+💥 The 500 of an Unhandled Exception
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#served-types" class="md-nav__link">
+<span class="md-ellipsis">
+📄 A Type for Every File Served
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#managed-headers" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ The Content-Security-Policy and Frame Protection
+</span>
+</a>
+<nav class="md-nav" aria-label="🛡️ The Content-Security-Policy and Frame Protection">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#csp-per-response" class="md-nav__link">
+<span class="md-ellipsis">
+🗂️ The Policy of Each Response
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#csp-directives" class="md-nav__link">
+<span class="md-ellipsis">
+🎯 What Each Directive Is For
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#csp-worker-scripts" class="md-nav__link">
+<span class="md-ellipsis">
+👷 The Policy of a Worker Script
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#csp-build-hashes" class="md-nav__link">
+<span class="md-ellipsis">
+🔄 The Hashes Follow the Build
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#csp-injected-script" class="md-nav__link">
+<span class="md-ellipsis">
+🕵️ A Script Nobody Sent
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#csp-report-only-policy" class="md-nav__link">
+<span class="md-ellipsis">
+📋 The Report-Only Policy
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#csp-address-probe" class="md-nav__link">
+<span class="md-ellipsis">
+📷 The Address Check Is an Image
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#response-headers-tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../response-headers-third-party/" class="md-nav__link">
+<span class="md-ellipsis">
+Third-Party Files
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../deployment/" class="md-nav__link">
+<span class="md-ellipsis">
+HTTPS and Deployment
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../../users_and_brokers/" class="md-nav__link">
+<span class="md-ellipsis">
+Users &amp; Roles
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../access_control/" class="md-nav__link">
+<span class="md-ellipsis">
+🔐 Access Control &amp; User Admin
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../settings/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Settings System
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../settings_cache/" class="md-nav__link">
+<span class="md-ellipsis">
+Cache Registry &amp; Admin
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#headers-added" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 How the Headers Are Added
+</span>
+</a>
+<nav class="md-nav" aria-label="🧩 How the Headers Are Added">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#headers-on-500" class="md-nav__link">
+<span class="md-ellipsis">
+💥 The 500 of an Unhandled Exception
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#served-types" class="md-nav__link">
+<span class="md-ellipsis">
+📄 A Type for Every File Served
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#managed-headers" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ The Content-Security-Policy and Frame Protection
+</span>
+</a>
+<nav class="md-nav" aria-label="🛡️ The Content-Security-Policy and Frame Protection">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#csp-per-response" class="md-nav__link">
+<span class="md-ellipsis">
+🗂️ The Policy of Each Response
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#csp-directives" class="md-nav__link">
+<span class="md-ellipsis">
+🎯 What Each Directive Is For
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#csp-worker-scripts" class="md-nav__link">
+<span class="md-ellipsis">
+👷 The Policy of a Worker Script
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#csp-build-hashes" class="md-nav__link">
+<span class="md-ellipsis">
+🔄 The Hashes Follow the Build
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#csp-injected-script" class="md-nav__link">
+<span class="md-ellipsis">
+🕵️ A Script Nobody Sent
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#csp-report-only-policy" class="md-nav__link">
+<span class="md-ellipsis">
+📋 The Report-Only Policy
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#csp-address-probe" class="md-nav__link">
+<span class="md-ellipsis">
+📷 The Address Check Is an Image
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#response-headers-tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="response-headers">🏷️ Response Headers</h1>
+<p><code>SecurityHeadersMiddleware</code> (<code>backend/app/services/platform/security_headers.py</code>), the <code>security_headers</code> entry of
+<code>MIDDLEWARE_STACK</code> (see <a href="../../overview/startup/#lifecycle-contract">Steps and Middleware: the Contract</a>), adds the security
+headers to every HTTP response of the app: API answers, the web app, the documentation and the files, compressed or
+not, errors included. The module's docstring is the reference.</p>
+<table>
+<thead>
+<tr>
+<th>Header</th>
+<th>Value</th>
+<th>Added to</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>X-Content-Type-Options</code></td>
+<td><code>nosniff</code></td>
+<td>Every response (<code>ALWAYS_HEADERS</code>)</td>
+<td>The browser uses the type the server sends and never guesses another: no file, an upload included, is sniffed into a script or a page</td>
+</tr>
+<tr>
+<td><code>Referrer-Policy</code></td>
+<td><code>strict-origin-when-cross-origin</code></td>
+<td>Every response (<code>ALWAYS_HEADERS</code>)</td>
+<td>Another site learns at most the origin of a page, never its path or query</td>
+</tr>
+<tr>
+<td><code>Content-Security-Policy</code></td>
+<td>Depends on the response</td>
+<td>Every document, every script of the build, every response with frame protection on</td>
+<td>Blocks scripts the app did not send, plugin content, a foreign <code>&lt;base&gt;</code> or form target: <a href="#managed-headers">The Content-Security-Policy</a></td>
+</tr>
+<tr>
+<td><code>X-Frame-Options</code></td>
+<td><code>SAMEORIGIN</code></td>
+<td>Every response, with <code>LIBREFOLIO_FRAME_PROTECTION</code> on</td>
+<td>Only the app's own pages may frame it</td>
+</tr>
+<tr>
+<td><code>Content-Security-Policy-Report-Only</code></td>
+<td><code>CSP_REPORT_ONLY_POLICY</code></td>
+<td>The web app's pages, with <code>LIBREFOLIO_CSP_REPORT_ONLY</code> on</td>
+<td>Lists in the console what the full policy would block: <a href="#csp-report-only-policy">The Report-Only Policy</a></td>
+</tr>
+<tr>
+<td><code>X-Request-Id</code></td>
+<td>The request's id</td>
+<td>Every response, by <code>RequestIdMiddleware</code></td>
+<td>Not a security header: ties a response to its log lines (<a href="../logs-and-output/#request-logs">Request Logs</a>)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="headers-added">🧩 How the Headers Are Added</h2>
+<ul>
+<li><strong>A header the route set is kept.</strong> The middleware adds a header only when the response has none of that name, in
+any case. A route's <code>Referrer-Policy: no-referrer</code> stays. The <code>nosniff</code> that the upload routes
+(<code>backend/app/api/v1/uploads.py</code>: the text preview and <code>serve_file()</code>) and the broker report download
+(<code>backend/app/api/v1/brokers/files.py</code>) set themselves is not repeated.</li>
+<li><strong>Names are compared whole, never by prefix.</strong> <code>content-security-policy</code> is a prefix of
+<code>content-security-policy-report-only</code>: a prefix check would let a route's report-only policy suppress the enforced
+one, or the reverse. A route that sets its own <code>X-Frame-Options</code>, <code>Content-Security-Policy</code> or
+<code>Content-Security-Policy-Report-Only</code> keeps it alone; the middleware still adds the others.</li>
+<li><strong>Other scopes pass untouched</strong>: WebSocket and lifespan.</li>
+<li><strong><code>X-Request-Id</code></strong>: <code>RequestIdMiddleware</code>, the <code>request_id</code> entry right outside this one, adds it, so the 500 this
+middleware sends carries it too. An <code>X-Request-Id</code> the app set itself is kept, never repeated.</li>
+</ul>
+<h3 id="headers-on-500">💥 The 500 of an Unhandled Exception</h3>
+<p>Starlette answers an unhandled exception from <code>ServerErrorMiddleware</code>, which sits outside every middleware of the
+stack, so its 500 would go out without the headers. So, when a request raises before its response has started:</p>
+<ol>
+<li>The middleware sends the 500 itself, with the headers of every response, as JSON:
+<code>{"detail": "Internal Server Error", "request_id": …, "error_type": …}</code>
+(<a href="../error-answers/#error-answers">Error Answers</a>).</li>
+<li>The exception reaches the request's log once: as <em>Unhandled error</em>, unless that log has it already, or as a short
+line when another request's log has it.</li>
+<li>The middleware re-raises it. <code>ServerErrorMiddleware</code> finds the response started and sends nothing, and uvicorn's
+own line for the exception is dropped (<a href="../logs-and-output/#request-logs">Request Logs</a>).</li>
+</ol>
+<hr />
+<h2 id="served-types">📄 A Type for Every File Served</h2>
+<p>With <code>nosniff</code>, a script or a style sheet sent with a type that is not its own is refused, so every file the app
+serves must carry its right type.</p>
+<ul>
+<li><code>FileResponse</code> (the <code>/_app</code> mount, the SPA catch-all, <code>/mkdocs</code>) and the plugin-asset route (<code>/uploads/plugin/…</code>)
+take the type from <code>mimetypes</code>, with <code>application/octet-stream</code> for a name it does not know.</li>
+<li><code>mimetypes</code> reads Python's own table, which has no type for the fonts or <code>.map</code>, then the system's <code>mime.types</code>
+files, which a slim image such as the runtime <code>python:3.13-slim</code> does not have.</li>
+<li><code>register_served_types()</code>, which <code>install_static_site()</code> calls, adds <code>SERVED_TYPES</code> (JavaScript, CSS, JSON and source
+maps, the web manifest, WebAssembly, SVG, the fonts) to <code>mimetypes</code> for the whole process. These extensions get the
+same type on every machine.</li>
+</ul>
+<hr />
+<h2 id="managed-headers">🛡️ The Content-Security-Policy and Frame Protection</h2>
+<p>The Content-Security-Policy is <strong>always enforced</strong>, in every profile, with no switch: each directive is opened only
+where it is truly needed. Two <code>bool</code> switches of <code>Settings</code> add to it, <code>False</code> in the code and <code>True</code> in
+<code>PROFILE_DEFAULTS["managed"]</code> (see <a href="../../settings/">Settings System</a>):</p>
+<table>
+<thead>
+<tr>
+<th>Switch</th>
+<th>Adds</th>
+<th>Managed profile check when off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LIBREFOLIO_FRAME_PROTECTION</code></td>
+<td><code>frame-ancestors 'self'</code> and <code>X-Frame-Options: SAMEORIGIN</code> on every response</td>
+<td><code>platform.frame_protection</code>, a <code>warning</code></td>
+</tr>
+<tr>
+<td><code>LIBREFOLIO_CSP_REPORT_ONLY</code></td>
+<td><a href="#csp-report-only-policy">The report-only policy</a> on the web app's pages</td>
+<td><code>platform.csp_report_only</code>, an <code>info</code></td>
+</tr>
+</tbody>
+</table>
+<p>Each switch can be set on its own, in either profile; a value set in the environment or in <code>.env</code> wins over the
+profile. The checks are <a href="../configuration-checks/#configuration-checks">configuration checks</a>; the enforced policy has
+none, since it cannot be off. For administrators: «The Content-Security-Policy» in
+<a href="../../../../admin/configuration_security/csp/#csp">Configuration</a>.</p>
+<h3 id="csp-per-response">🗂️ The Policy of Each Response</h3>
+<p>One <code>Content-Security-Policy</code> field per response, never two. The middleware picks it at <code>http.response.start</code>, from
+the status, the path and the type:</p>
+<pre class="mermaid"><code>flowchart TD
+    R[Response] --&gt; S{304?}
+    S -- yes --&gt; N[No policy]
+    S -- no --&gt; P{"text/html, outside /mkdocs and /api"}
+    P -- yes --&gt; W[Web app page policy]
+    P -- no --&gt; J{"JavaScript under /_app/"}
+    J -- yes --&gt; K["worker_policy()"]
+    J -- no --&gt; D{"/api/v1/docs or /redoc, text/html"}
+    D -- yes --&gt; A["api_docs_policy()"]
+    D -- no --&gt; X{Document type?}
+    X -- yes --&gt; T[The trio]
+    X -- no --&gt; F[frame-ancestors only, if on]</code></pre>
+<table>
+<thead>
+<tr>
+<th>Response</th>
+<th>Enforced directives</th>
+<th>Constant</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A document (<code>_is_document()</code>), not a PDF</td>
+<td><code>object-src 'none'; base-uri 'self'; form-action 'self'</code> (the trio)</td>
+<td><code>DOCUMENT_DIRECTIVES</code></td>
+</tr>
+<tr>
+<td>A page of the web app (<code>_is_web_app_page()</code>)</td>
+<td>The trio, plus <code>script-src 'self' 'wasm-unsafe-eval' 'report-sample'</code> with the build's hashes; <code>worker-src 'self' blob:</code>; <code>connect-src</code> (below)</td>
+<td><code>WEB_APP_SCRIPT_SRC</code>, <code>WEB_APP_WORKER_SRC</code>, <code>web_app_policy()</code>, <code>connect_sources()</code></td>
+</tr>
+<tr>
+<td>A script of the build (<code>_is_app_script()</code>)</td>
+<td><code>script-src 'self'</code>; <code>connect-src</code> as the pages; <code>worker-src 'self' blob:; object-src 'none'; base-uri 'self'</code> (<a href="#csp-worker-scripts">below</a>)</td>
+<td><code>SCRIPT_MEDIA_TYPES</code>, <code>APP_ASSETS_PREFIX</code>, <code>worker_policy()</code></td>
+</tr>
+<tr>
+<td><a href="../response-headers-third-party/#api-docs-pages">Swagger UI and ReDoc</a>, where they are on</td>
+<td>The trio, plus <code>script-src 'self' https://cdn.jsdelivr.net</code>; <code>worker-src 'self' blob:</code>; <code>connect-src 'self'</code></td>
+<td><code>API_DOCS_PAGES</code>, <code>api_docs_policy()</code>, <code>WEB_APP_WORKER_SRC</code></td>
+</tr>
+<tr>
+<td>Every response, with <code>LIBREFOLIO_FRAME_PROTECTION</code> on</td>
+<td><code>frame-ancestors 'self'</code> first, and the <code>X-Frame-Options: SAMEORIGIN</code> header</td>
+<td><code>FRAME_ANCESTORS</code>, <code>PAGE_POLICY</code></td>
+</tr>
+<tr>
+<td>A non-document, frame protection off</td>
+<td>No policy</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>How the type is read:</p>
+<ul>
+<li><code>_media_type()</code> takes the first <code>content-type</code>, the part before <code>;</code>, stripped and lower case (<code>""</code> when there is
+none).</li>
+<li><code>_is_document()</code> holds when that type is in <code>DOCUMENT_MEDIA_TYPES</code> (<code>text/html</code>, <code>application/xhtml+xml</code>,
+<code>image/svg+xml</code>, <code>application/xml</code>, <code>text/xml</code>) or ends with <code>+xml</code>.</li>
+<li><code>_is_web_app_page()</code> wants exactly <code>text/html</code> and a path outside <code>/mkdocs</code> (bare or <code>/mkdocs/…</code>) and <code>/api</code> (bare
+or <code>/api/…</code>). The middleware is outside GZip, so a compressed page still says <code>text/html</code>.</li>
+<li><code>_is_app_script()</code> wants <code>text/javascript</code> or <code>application/javascript</code> and a path under <code>/_app/</code>.</li>
+<li>The API docs check is by path (<code>API_DOCS_PAGES</code>: <code>/api/v1/docs</code> and <code>/api/v1/redoc</code>, whole) and by type
+(<code>text/html</code> exactly), after the web-app and <code>/_app/</code> checks.</li>
+</ul>
+<p>What gets only the trio (and <code>frame-ancestors</code>), with no <code>script-src</code>: the documentation (<code>/mkdocs</code>), a separate site
+this policy does not describe; the HTML 404 for an unknown API path; any non-HTML document. The start scripts of the
+API docs (<code>text/javascript</code>, outside <code>/_app/</code>) and <code>openapi.json</code> keep the plain headers, with no policy.</p>
+<p>The API's documentation pages and the PDF viewer's fonts, which need files from jsDelivr, are in
+<a href="../response-headers-third-party/">Third-Party Files</a>.</p>
+<p><strong>Never in the enforced header</strong>: <code>default-src</code>, <code>style-src</code>, <code>img-src</code>, <code>font-src</code>, <code>frame-src</code>. Styles, images
+(asset and broker icons are set by URL), fonts and frames stay free. Framing the app (a Home Assistant panel) is a
+legitimate self-hosted use, controlled by frame protection alone.</p>
+<h3 id="csp-directives">🎯 What Each Directive Is For</h3>
+<ul>
+<li><strong>The trio on every document</strong>: no plugin content (<code>&lt;object&gt;</code>, <code>&lt;embed&gt;</code>), no injected <code>&lt;base&gt;</code> sending relative URLs
+elsewhere, no form sending its data to another site. LibreFolio uses none of them.</li>
+<li><strong>Not a PDF.</strong> Chromium shows an inline PDF with a viewer it treats as a plugin, which <code>object-src 'none'</code> on the
+PDF's own answer could stop. A user's SVG or XML never comes inline as a document (an upload of a type outside
+<code>INLINE_SAFE_MEDIA_TYPES</code> is an attachment, its text preview is <code>text/plain</code>): the document types are defence in
+depth.</li>
+<li><strong><code>script-src</code></strong> is the core: only the app's own scripts, and an inline script only by its hash.
+<code>'wasm-unsafe-eval'</code> lets WebAssembly compile, for the PDF viewer (EmbedPDF's PDFium).</li>
+<li><strong><code>'report-sample'</code></strong> puts the first 40 characters of a blocked script or <code>eval</code> in the page's own
+<code>securitypolicyviolation</code> event. There is no report endpoint, so they never leave the browser; if one is ever
+added, they would.</li>
+<li><strong><code>worker-src 'self' blob:</code></strong>: without it workers follow <code>script-src</code>, which has no <code>blob:</code>, and the PDF viewer's
+workers are blocked.</li>
+<li><strong><code>connect-src</code></strong>: the app's origin; the canonical origin of <code>LIBREFOLIO_PUBLIC_URL</code> (<code>canonical_origin()</code>,
+<code>backend/app/utils/runtime/origins.py</code>: <code>scheme://host[:port]</code>, lower case, no default port, the same form as the
+hosting panel's audience); and, in the <code>selfhosted</code> profile only, <code>https://api.github.com</code>.</li>
+<li><strong>GitHub's API</strong> is there for the update check, which runs in the administrator's browser
+(<code>frontend/src/lib/features/update-check/updateCheck.ts</code>). The managed profile never makes it, and gets no GitHub
+source.</li>
+<li><strong>An unusable <code>LIBREFOLIO_PUBLIC_URL</code></strong> (<code>env_url()</code> raises) adds nothing to <code>connect-src</code>, logs one warning when the
+middleware is built, and the server keeps serving.</li>
+<li><strong>Frame protection</strong> (<code>LIBREFOLIO_FRAME_PROTECTION</code>): <code>X-Frame-Options: SAMEORIGIN</code> on every response (a <code>304</code>
+included) and <code>frame-ancestors 'self'</code> in its policy. A hosting panel or a dashboard on another origin is refused by
+the browser.</li>
+<li><strong>No policy on a <code>304</code>.</strong> <code>self.not_modified_headers</code> has no <code>content-security-policy</code>. A browser freshens the
+response it cached with the header fields of a <code>304</code> (RFC 9111 §4.3.4), and Starlette's <code>NotModifiedResponse</code>
+(<code>StaticFiles</code>, the <code>/_app</code> mount) has no <code>Content-Type</code>: a policy on it would replace the cached document's
+(checked in Chromium 149).</li>
+<li><strong>The <code>304</code> keeps the rest</strong>: <code>X-Frame-Options</code>, <code>nosniff</code> and <code>Referrer-Policy</code>. <code>FileResponse</code> (the pages, the
+documentation) never answers <code>304</code>, so the guard is latent there.</li>
+</ul>
+<h3 id="csp-worker-scripts">👷 The Policy of a Worker Script</h3>
+<p>A browser applies the <code>Content-Security-Policy</code> of a <em>script response</em> only to a worker it starts from that URL, and
+ignores it on any other script. So every JavaScript file of the build (<code>/_app/…</code>) carries <code>worker_policy()</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Directive</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>script-src 'self'</code></td>
+<td>The worker loads the build's own modules and nothing else</td>
+</tr>
+<tr>
+<td><code>connect-src</code></td>
+<td>The same sources as the pages</td>
+</tr>
+<tr>
+<td><code>worker-src 'self' blob:</code></td>
+<td>A worker may start workers from the build or a blob</td>
+</tr>
+<tr>
+<td><code>object-src 'none'</code>, <code>base-uri 'self'</code></td>
+<td>As on every document</td>
+</tr>
+<tr>
+<td><code>frame-ancestors 'self'</code></td>
+<td>First, when frame protection is on</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Left out</strong>: <code>default-src</code>, <code>'unsafe-inline'</code>, <code>'unsafe-eval'</code> and <code>'wasm-unsafe-eval'</code>. The only worker started
+from a URL, <code>priceProcessing.worker</code>, compiles no WebAssembly.</li>
+<li><strong>The PDF engine's worker</strong> starts from a <code>blob:</code> URL and keeps the policy of the page that started it.</li>
+<li><strong>Not on</strong> a <code>304</code>, nor on JavaScript outside <code>/_app/</code> (plugin assets, <code>/mkdocs</code>). A header the route set is kept.</li>
+</ul>
+<h3 id="csp-build-hashes">🔄 The Hashes Follow the Build</h3>
+<p><code>spa_inline_script_hashes(build_dir)</code> (<code>backend/app/services/platform/static_site.py</code>) reads every top-level <code>*.html</code>
+of <code>frontend/build/</code> (<code>index.html</code>, <code>200.html</code>, <code>offline.html</code>; never a hidden one). It gives the source expression
+<code>'sha256-&lt;base64&gt;'</code> of every <code>&lt;script&gt;</code> without <code>src</code>, whatever its <code>type</code>: its text with the line ends the HTML parser
+leaves (CR LF and a lone CR become LF), UTF-8, each once, sorted.</p>
+<p>SvelteKit has no <code>csp</code> option here and adds no nonce, and its start script names the build's own chunks, so its hash
+changes with every build. <code>_BuildScriptHashes</code>, a cache of the middleware, keeps the hashes of the build as it is:</p>
+<ul>
+<li><strong>The signature</strong> of the build is <code>(name, st_mtime_ns, st_size)</code> of every <code>*.html</code> directly in
+<code>static_site.FRONTEND_BUILD_DIR</code> whose name does not start with <code>.</code>, sorted. One <code>stat</code> per page, paid by web-app
+HTML responses only (never an asset, an API answer or <code>/mkdocs</code>).</li>
+<li><strong>The same signature</strong> as last time: no page is read again. <code>static_site.spa_inline_script_hashes</code> is looked up as a
+module attribute at each miss, so a test can count its calls.</li>
+<li><strong>A changed signature</strong>: the hashes are recomputed and used from that response on, in the enforced header and in the
+report-only one.</li>
+<li><strong>A page of the last good signature missing</strong> (the build being written): the last good hashes stay, and the next
+web-app response checks again. No build, ever: no hash, just <code>'self'</code>.</li>
+<li><strong>Off the event loop.</strong> The build is read through <code>asyncio.to_thread</code>, one read at a time. When it cannot be hashed,
+the page gets no hash (its inline scripts are blocked, never allowed) and one warning is logged.</li>
+</ul>
+<p>So a new frontend build needs <strong>no restart</strong>. What is read once, when the middleware is built, are the settings: frame
+protection, report-only, the profile and <code>LIBREFOLIO_PUBLIC_URL</code>. Starlette builds the stack lazily at the app's first
+ASGI call; a change of any of them takes a restart.</p>
+<h3 id="csp-injected-script">🕵️ A Script Nobody Sent</h3>
+<p>A proxy that injects a script (Cloudflare's Rocket Loader or automatic Web Analytics, an Nginx <code>sub_filter</code>), a CDN or
+a browser extension is blocked: a <code>script-src-elem</code> violation. It is made visible where an administrator looks, and
+nowhere else (<code>frontend/src/lib/features/security/cspNotice.ts</code>):</p>
+<ol>
+<li><strong>Collected early.</strong> <code>frontend/src/app.html</code> has, after the anti-FOUC script, a second block in its own <code>try</code>. It
+fills <code>window.__lfCspViolations</code> from <code>securitypolicyviolation</code> events with <code>disposition === 'enforce'</code>, before any
+bundle loads.</li>
+<li><strong>Drained.</strong> <code>startCspNotice()</code> drains it, listens for the next ones and, where the browser has one, a
+<code>ReportingObserver</code> with <code>{types: ['csp-violation'], buffered: true}</code>.</li>
+<li><strong>Filtered.</strong> <code>KNOWN_CSP_VIOLATIONS</code> are never reported: cheetah-grid's probe of the global object, <code>script-src</code>,
+<code>eval</code>, sample <code>(function anonymous(\n) {\nreturn this\n})</code> (the same entry as
+<a href="../../../test-walkthrough/e2e/#csp-baseline">the E2E baseline</a>'s <code>cheetah-grid-global-probe</code>).</li>
+<li><strong>Logged.</strong> Anything else enforced gives one <code>console.error</code> per page load, <code>LibreFolio blocked a script it did not
+   send (&lt;origin, inline or eval&gt;): a proxy, a CDN or a browser extension adds it. Guide:
+   &lt;origin&gt;/mkdocs/admin/configuration_security/#csp</code>.</li>
+<li><strong>Stored.</strong> Its source is added once to <code>sessionStorage['librefolio-csp-blocked']</code>, a JSON array of distinct
+strings; storage failures are swallowed.</li>
+<li><strong>Shown.</strong> The Security tab's browser check <code>platform.blockedScript</code> (<code>securityFindings.ts</code>, guide entry in
+<code>checkGuides.json</code>) is a warning while that array holds a source.</li>
+</ol>
+<p>No request of any kind, no report endpoint. The report-only policy's violations (the managed profile's wider policy)
+are not its business.</p>
+<h3 id="csp-report-only-policy">📋 The Report-Only Policy</h3>
+<p><code>LIBREFOLIO_CSP_REPORT_ONLY</code> adds, on the web app's pages only, <code>Content-Security-Policy-Report-Only:
+CSP_REPORT_ONLY_POLICY</code>: the whole policy the app aims at. It blocks nothing: the browser lists each violation in its
+console. There is no <code>report-uri</code>, <code>report-to</code>, <code>Report-To</code> or <code>Reporting-Endpoints</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Directive</th>
+<th>Sources</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>default-src</code></td>
+<td><code>'self'</code></td>
+<td>Every fetch directive the policy does not name falls back to the app's own origin</td>
+</tr>
+<tr>
+<td><code>script-src</code></td>
+<td>As enforced</td>
+<td>Script files from the app's origin, an inline script only by its hash</td>
+</tr>
+<tr>
+<td><code>style-src</code></td>
+<td><code>'self' 'unsafe-inline'</code></td>
+<td>The app's inline styles are allowed</td>
+</tr>
+<tr>
+<td><code>img-src</code></td>
+<td><code>'self' data: blob: https:</code></td>
+<td>Images from any HTTPS address: asset and broker icons are set by URL</td>
+</tr>
+<tr>
+<td><code>font-src</code></td>
+<td><code>'self' data:</code></td>
+<td>Fonts from the app's origin, or inlined as <code>data:</code> URLs</td>
+</tr>
+<tr>
+<td><code>connect-src</code></td>
+<td>As enforced</td>
+<td><code>fetch</code>, XHR and WebSockets</td>
+</tr>
+<tr>
+<td><code>worker-src</code></td>
+<td><code>'self' blob:</code></td>
+<td>Workers, the service worker included</td>
+</tr>
+<tr>
+<td><code>frame-src</code></td>
+<td><code>'self' blob:</code></td>
+<td>The app's frames show its own pages or a <code>blob:</code> URL</td>
+</tr>
+<tr>
+<td><code>object-src</code>, <code>base-uri</code>, <code>form-action</code></td>
+<td>The trio</td>
+<td>As enforced</td>
+</tr>
+<tr>
+<td><code>frame-ancestors</code></td>
+<td><code>'self'</code></td>
+<td>As frame protection</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Same hashes and sources.</strong> <code>report_only_policy()</code> adds the enforced <code>script-src</code> hashes and <code>connect-src</code>
+sources.</li>
+<li><strong>Left out on purpose</strong>: the documentation, Swagger UI and ReDoc, the 404 of an unknown API path, every other
+document, and every response that is not a document.</li>
+</ul>
+<p>The inline scripts of the build's pages are all covered by their hashes:</p>
+<ul>
+<li>the script of <code>frontend/src/app.html</code>: theme before the first paint, the PWA install prompt, the service worker;</li>
+<li>the start script SvelteKit writes into <code>index.html</code> and <code>200.html</code>, a different one in each;</li>
+<li>the script of <code>frontend/static/offline.html</code>, whose retry button listens through <code>addEventListener</code>, not an inline
+<code>onclick</code>: an inline handler falls under <code>script-src-attr</code>, which no hash covers.</li>
+</ul>
+<p>The <a href="../../../test-walkthrough/e2e/#csp-baseline">E2E baseline</a> holds only cheetah-grid's <code>eval</code>: the address check
+is an image (<a href="#csp-address-probe">below</a>) and needs no <code>fetch</code>.</p>
+<hr />
+<h2 id="csp-address-probe">📷 The Address Check Is an Image</h2>
+<p>Under an enforced <code>connect-src</code>, a <code>fetch</code> of the <a href="../address-probe/#address-probe">address check</a> to the address the
+administrator typed would be blocked for any other origin. So the check loads an image: <code>img-src</code> is not enforced,
+and a page reads an image's size from any origin without CORS.</p>
+<ul>
+<li><strong>The route</strong>: <code>GET /api/v1/auth/address-probe.png?nonce=…</code> (<code>answer_address_probe_image</code>,
+<code>backend/app/api/v1/address_probe_image.py</code>, a router of its own, out of <code>auth.py</code>). Public, <code>Cache-Control:
+  no-store</code>.</li>
+<li><strong>The answer</strong>: <code>200</code> <code>image/png</code> either way, <strong>1×1</strong> when <code>verify_probe_nonce()</code> holds and <strong>2×1</strong> otherwise.</li>
+<li><strong>Out of the OpenAPI schema</strong> (<code>include_in_schema=False</code>): an <code>&lt;img&gt;</code> reads it, never the generated client. The JSON
+route stays, for <code>curl</code>.</li>
+<li><strong>On a blocked instance</strong>: neither route is in <code>ALLOWED_WHEN_BLOCKED</code>. The image gets the guard's <code>401</code>, which the
+page reads as <em>unverifiable</em>.</li>
+</ul>
+<hr />
+<h2 id="response-headers-tests">🧪 Tests</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>./dev.py test services managed-headers</code></td>
+<td><code>backend/test_scripts/test_services/test_managed_headers.py</code> (list below)</td>
+</tr>
+<tr>
+<td><code>./dev.py test services security-headers</code></td>
+<td><code>nosniff</code> and <code>Referrer-Policy</code> once on every response, a route's own header kept, the 500 of an exception</td>
+</tr>
+<tr>
+<td><code>./dev.py test api address-probe-image</code></td>
+<td><code>backend/test_scripts/test_api/test_address_probe_image.py</code></td>
+</tr>
+<tr>
+<td><code>./dev.py test utils nosniff-content-types</code></td>
+<td>The type of every extension of <code>frontend/build/</code> and <code>mkdocs_src/site/</code></td>
+</tr>
+<tr>
+<td><code>./dev.py test front-utility csp-collector</code></td>
+<td><code>frontend/e2e/layout/csp-collector.spec.ts</code>: the real app under the enforced policy</td>
+</tr>
+<tr>
+<td><code>./dev.py test front-utility page-policy</code></td>
+<td><code>frontend/e2e/layout/page-policy.spec.ts</code>: the app and the documentation need nothing the trio forbids</td>
+</tr>
+</tbody>
+</table>
+<p><code>test_managed_headers.py</code> covers:</p>
+<ul>
+<li>the enforced header per response type and profile, each directive once, never <code>default-src</code>, <code>style-src</code>,
+<code>img-src</code>, <code>font-src</code> or <code>frame-src</code>;</li>
+<li><code>connect-src</code> with the public origin and GitHub per profile; an invalid public URL adding nothing;</li>
+<li>the report-only policy on the web app's HTML only; a <code>304</code> without a policy; a route's own header kept;</li>
+<li>the hashes per signature: a build changed or being written after the middleware was built, no page read again with
+the same signature, no build, only web-app HTML looking at the build;</li>
+<li>the settings read when the middleware is built, never per request.</li>
+</ul>
+<p>The <strong>CSP collector</strong> spec runs whichever profile the test server has, self-hosted or managed. It checks a web-app page's header against the
+table above, computed from the spec's own reading of the build; a <code>/mkdocs</code> page getting the trio only; and an inline
+script injected by <code>page.route</code> blocked (not run, an enforced <code>script-src-elem</code> violation, and the console line of the
+notice). See <a href="../../../test-walkthrough/front-utility/#csp-collector">CSP Collector</a>.</p>
+<p>The <strong>page-policy</strong> spec runs controls first, each refused: an injected <code>&lt;object&gt;</code> typed <code>application/pdf</code> (an untyped
+image <code>&lt;object&gt;</code> is fetched with no <code>object-src</code> check in Chromium 149), a <code>&lt;base&gt;</code> aimed at another origin, and a form
+posted to another origin.</p>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../javascripts/mathjax.js"></script>
+<script src="../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../javascripts/app-sync.js"></script>
+<script src="../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

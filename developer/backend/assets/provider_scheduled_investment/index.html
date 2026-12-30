@@ -1,0 +1,1611 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/backend/assets/provider_scheduled_investment/">
+<link rel="prev" href="../provider_cssscraper/">
+<link rel="next" href="../provider_borsa_italiana/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/backend/assets/provider_scheduled_investment/" hreflang="en">
+<link rel="icon" href="../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Scheduled Investment Tech - LibreFolio</title>
+<link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../javascripts/search-language.js"></script>
+<script src="../../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../../stylesheets/diagram-zoom.css">
+<script src="../../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Scheduled Investment Tech",
+      "item": "https://librefolio.github.io/LibreFolio/developer/backend/assets/provider_scheduled_investment/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#scheduled-investment-provider-scheduled_investment" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Scheduled Investment Tech
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../it/developer/backend/assets/provider_scheduled_investment/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../fr/developer/backend/assets/provider_scheduled_investment/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../es/developer/backend/assets/provider_scheduled_investment/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_4">
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" checked>
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6_2" checked>
+<label class="md-nav__link" for="__nav_5_6_2" id="__nav_5_6_2_label" tabindex="0">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_6_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_6_2">
+<span class="md-nav__icon md-icon"></span>
+📈 Assets (Pricing)
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../search_link_finder/" class="md-nav__link">
+<span class="md-ellipsis">
+Search &amp; Link-Finder
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6_2_3" checked>
+<label class="md-nav__link" for="__nav_5_6_2_3" id="__nav_5_6_2_3_label" tabindex="0">
+<span class="md-ellipsis">
+🔌 Providers
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_6_2_3_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_6_2_3">
+<span class="md-nav__icon md-icon"></span>
+🔌 Providers
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../system_providers/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview Providers
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../provider_yahoo_finance/" class="md-nav__link">
+<span class="md-ellipsis">
+Yahoo Finance Tech
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../provider_justetf/" class="md-nav__link">
+<span class="md-ellipsis">
+justETF Tech
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../provider_cssscraper/" class="md-nav__link">
+<span class="md-ellipsis">
+CSS Scraper Tech
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Scheduled Investment Tech
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Scheduled Investment Tech
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#configuration-schema" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Configuration Schema
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#interest-rate-period-fainterestrateperiod" class="md-nav__link">
+<span class="md-ellipsis">
+📊 Interest Rate Period (FAInterestRatePeriod)
+</span>
+</a>
+<nav class="md-nav" aria-label="📊 Interest Rate Period (FAInterestRatePeriod)">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#bounds" class="md-nav__link">
+<span class="md-ellipsis">
+🚧 Bounds
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#calculation-engine" class="md-nav__link">
+<span class="md-ellipsis">
+📐 Calculation Engine
+</span>
+</a>
+<nav class="md-nav" aria-label="📐 Calculation Engine">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#accrual-walk" class="md-nav__link">
+<span class="md-ellipsis">
+👣 The Accrual Walk
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#internal-state-variables" class="md-nav__link">
+<span class="md-ellipsis">
+🔧 Internal State Variables
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#auto-generated-events-generate_interest" class="md-nav__link">
+<span class="md-ellipsis">
+🔄 Auto-Generated Events (generate_interest)
+</span>
+</a>
+<nav class="md-nav" aria-label="🔄 Auto-Generated Events (generate_interest)">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#maturity_settlement-event" class="md-nav__link">
+<span class="md-ellipsis">
+🏁 MATURITY_SETTLEMENT Event
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#late-interest" class="md-nav__link">
+<span class="md-ellipsis">
+⏰ Late Interest (FALateInterestConfig)
+</span>
+</a>
+<nav class="md-nav" aria-label="⏰ Late Interest (FALateInterestConfig)">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#late-closed-form" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Closed form per date
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#one-value-per-date" class="md-nav__link">
+<span class="md-ellipsis">
+📏 One value per date
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#caching" class="md-nav__link">
+<span class="md-ellipsis">
+⚡ Caching &amp; Invalidation
+</span>
+</a>
+<nav class="md-nav" aria-label="⚡ Caching &amp; Invalidation">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#measured-times" class="md-nav__link">
+<span class="md-ellipsis">
+⏱️ Measured times
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#use-cases" class="md-nav__link">
+<span class="md-ellipsis">
+📋 Use Cases
+</span>
+</a>
+<nav class="md-nav" aria-label="📋 Use Cases">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#example" class="md-nav__link">
+<span class="md-ellipsis">
+📐 Example
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#technical-notes" class="md-nav__link">
+<span class="md-ellipsis">
+🔧 Technical Notes
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#related-documentation" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 Related Documentation
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../provider_borsa_italiana/" class="md-nav__link">
+<span class="md-ellipsis">
+Borsa Italiana Tech
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../provider_coingecko/" class="md-nav__link">
+<span class="md-ellipsis">
+CoinGecko Tech
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../events/" class="md-nav__link">
+<span class="md-ellipsis">
+Events
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#configuration-schema" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Configuration Schema
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#interest-rate-period-fainterestrateperiod" class="md-nav__link">
+<span class="md-ellipsis">
+📊 Interest Rate Period (FAInterestRatePeriod)
+</span>
+</a>
+<nav class="md-nav" aria-label="📊 Interest Rate Period (FAInterestRatePeriod)">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#bounds" class="md-nav__link">
+<span class="md-ellipsis">
+🚧 Bounds
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#calculation-engine" class="md-nav__link">
+<span class="md-ellipsis">
+📐 Calculation Engine
+</span>
+</a>
+<nav class="md-nav" aria-label="📐 Calculation Engine">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#accrual-walk" class="md-nav__link">
+<span class="md-ellipsis">
+👣 The Accrual Walk
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#internal-state-variables" class="md-nav__link">
+<span class="md-ellipsis">
+🔧 Internal State Variables
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#auto-generated-events-generate_interest" class="md-nav__link">
+<span class="md-ellipsis">
+🔄 Auto-Generated Events (generate_interest)
+</span>
+</a>
+<nav class="md-nav" aria-label="🔄 Auto-Generated Events (generate_interest)">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#maturity_settlement-event" class="md-nav__link">
+<span class="md-ellipsis">
+🏁 MATURITY_SETTLEMENT Event
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#late-interest" class="md-nav__link">
+<span class="md-ellipsis">
+⏰ Late Interest (FALateInterestConfig)
+</span>
+</a>
+<nav class="md-nav" aria-label="⏰ Late Interest (FALateInterestConfig)">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#late-closed-form" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Closed form per date
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#one-value-per-date" class="md-nav__link">
+<span class="md-ellipsis">
+📏 One value per date
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#caching" class="md-nav__link">
+<span class="md-ellipsis">
+⚡ Caching &amp; Invalidation
+</span>
+</a>
+<nav class="md-nav" aria-label="⚡ Caching &amp; Invalidation">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#measured-times" class="md-nav__link">
+<span class="md-ellipsis">
+⏱️ Measured times
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#use-cases" class="md-nav__link">
+<span class="md-ellipsis">
+📋 Use Cases
+</span>
+</a>
+<nav class="md-nav" aria-label="📋 Use Cases">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#example" class="md-nav__link">
+<span class="md-ellipsis">
+📐 Example
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#technical-notes" class="md-nav__link">
+<span class="md-ellipsis">
+🔧 Technical Notes
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#related-documentation" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 Related Documentation
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="scheduled-investment-provider-scheduled_investment">📅 Scheduled Investment Provider (<code>scheduled_investment</code>)</h1>
+<p>A synthetic, deterministic provider: it computes an asset's value from a predefined interest schedule. It makes <strong>no
+external calls</strong> and needs <strong>no DB access</strong> to compute. It is one of the <a href="../system_providers/">Asset Providers</a>.</p>
+<p>📖 <strong>User Guide</strong>: <a href="../../../../user/assets/providers/scheduled-investment/">Scheduled Investment — User Manual</a></p>
+<hr />
+<h2 id="configuration-schema">⚙️ Configuration Schema</h2>
+<p>The asset's value comes entirely from <code>provider_params</code>, which follow the <code>FAScheduledInvestmentSchedule</code> schema:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>initial_value</code></td>
+<td><code>Currency</code></td>
+<td>✅</td>
+<td>Principal / face value (e.g., <code>{"code": "EUR", "amount": 10000}</code>)</td>
+</tr>
+<tr>
+<td><code>interest_type</code></td>
+<td><code>SIMPLE \| COMPOUND</code></td>
+<td>—</td>
+<td>Global interest method (default: <code>SIMPLE</code>)</td>
+</tr>
+<tr>
+<td><code>day_count</code></td>
+<td><code>ACT/365 \| ACT/360 \| ACT/ACT \| 30/360</code></td>
+<td>—</td>
+<td>Day count convention (default: <code>ACT/365</code>)</td>
+</tr>
+<tr>
+<td><code>schedule</code></td>
+<td><code>FAInterestRatePeriod[]</code></td>
+<td>✅</td>
+<td>List of interest rate periods (non-overlapping, contiguous)</td>
+</tr>
+<tr>
+<td><code>late_interest</code></td>
+<td><code>FALateInterestConfig</code></td>
+<td>—</td>
+<td>Optional penalty rate after maturity</td>
+</tr>
+<tr>
+<td><code>asset_events</code></td>
+<td><code>FAAssetEventPoint[]</code></td>
+<td>—</td>
+<td>Manually defined asset events</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>ScheduledInvestmentEditor</code> shows these fields with the labels below:</p>
+<table>
+<thead>
+<tr>
+<th>Editor</th>
+<th>Field</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Initial Value</strong> / <strong>Currency</strong>, <strong>Interest Type</strong>, <strong>Day Count</strong></td>
+<td>the top-level fields</td>
+</tr>
+<tr>
+<td><strong>Period</strong>, <strong>Rate %</strong> (<code>annual_rate</code> × 100), <strong>Frequency</strong>, <strong>Generate Coupon</strong></td>
+<td>one period row: dates, rate, <code>maturation_frequency</code>, <code>generate_interest</code></td>
+</tr>
+<tr>
+<td><strong>⚡ Late Interest</strong> switch, Simple/Compound select</td>
+<td>adds the late row; its Period cell sets the grace days</td>
+</tr>
+<tr>
+<td><strong>Add Event</strong> (<strong>Interest</strong>, <strong>Price Adjustment</strong>, <strong>Maturity Settlement</strong>)</td>
+<td><code>asset_events</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="interest-rate-period-fainterestrateperiod">📊 Interest Rate Period (<code>FAInterestRatePeriod</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>start_date</code></td>
+<td><code>date</code></td>
+<td>—</td>
+<td>Period start (inclusive)</td>
+</tr>
+<tr>
+<td><code>end_date</code></td>
+<td><code>date</code></td>
+<td>—</td>
+<td>Period end (inclusive)</td>
+</tr>
+<tr>
+<td><code>annual_rate</code></td>
+<td><code>Decimal</code></td>
+<td>—</td>
+<td>Annual rate as decimal (e.g., <code>0.05</code> for 5%)</td>
+</tr>
+<tr>
+<td><code>maturation_frequency</code></td>
+<td><code>MaturationFrequency</code></td>
+<td><code>DAILY</code></td>
+<td>Emission granularity: DAILY, WEEKLY, MONTHLY, QUARTERLY, SEMIANNUAL, ANNUAL</td>
+</tr>
+<tr>
+<td><code>generate_interest</code></td>
+<td><code>bool</code></td>
+<td><code>false</code></td>
+<td>Auto-generate INTEREST events at each maturation date</td>
+</tr>
+</tbody>
+</table>
+<h3 id="bounds">🚧 Bounds</h3>
+<p>The schedule is walked day by day (<a href="#accrual-walk">the accrual walk</a>), so its span sets a computation's work and
+memory. The schema (<code>backend/app/schemas/assets/scheduled_investment.py</code>) refuses a schedule outside these limits:</p>
+<table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Value</th>
+<th>Checked in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Every period's <code>start_date</code> and <code>end_date</code></td>
+<td>1900-01-01 … 2200-12-31 (<code>SCHEDULE_MIN_DATE</code>, <code>SCHEDULE_MAX_DATE</code>)</td>
+<td><code>FAInterestRatePeriod.validate_date_bounds</code></td>
+</tr>
+<tr>
+<td>Span, from the first period's start to the last period's end</td>
+<td>at most 36 525 days, 100 years (<code>SCHEDULE_MAX_SPAN_DAYS</code>)</td>
+<td><code>FAScheduledInvestmentSchedule.validate_schedule_continuity</code></td>
+</tr>
+<tr>
+<td>Number of periods</td>
+<td>at most 1 200 (<code>SCHEDULE_MAX_PERIODS</code>)</td>
+<td><code>FAScheduledInvestmentSchedule.validate_schedule_continuity</code></td>
+</tr>
+<tr>
+<td>Manual events (<code>asset_events</code>)</td>
+<td>at most 10 000 (<code>SCHEDULE_MAX_EVENTS</code>)</td>
+<td>the field's <code>max_length</code></td>
+</tr>
+<tr>
+<td>Late interest <code>grace_period_days</code></td>
+<td>0 … 36 525 (<code>LATE_INTEREST_MAX_GRACE_DAYS</code>)</td>
+<td><code>FALateInterestConfig.validate_grace_period</code></td>
+</tr>
+</tbody>
+</table>
+<p>100 years cover any dated security and the model of a perpetual; dates outside 1900–2200 are not a live security's.</p>
+<p><strong>Where a violation surfaces.</strong> The <code>ValueError</code> reaches <code>validate_params()</code>, which raises <code>AssetSourceError</code> with
+<code>error_code="INVALID_PARAMS"</code>. The provider probe (<strong>Test Configuration</strong>, a dry run) reports it on its current-price
+and history operations. A sync fails the asset before any computation, with <em>Invalid provider params</em>: <code>refresh.py</code>
+validates the parameters first.</p>
+<p>The plugin adds two limits of its own: late interest is valued up to <code>SCHEDULE_MAX_DATE</code> at most (see
+<a href="#late-interest">Late Interest</a>), and a large result is never cached (see <a href="#caching">Caching &amp; Invalidation</a>).</p>
+<div class="admonition info">
+<p class="admonition-title">Why the bounds</p>
+<p>Without them, a dry-run probe of a DAILY schedule from year 1 to year 9999 walks millions of days, in provider
+threads the probe's 15 s timeout does not stop, and caches about 0.7 GB. Any signed-in user can run a probe, and the
+same schedule saved on a shared asset blocks its sync too.</p>
+</div>
+<p><strong>Tests:</strong></p>
+<ul>
+<li><code>./dev.py test schemas scheduled-investment-bounds</code>: each limit, its boundary value, <code>validate_params()</code> →
+<code>INVALID_PARAMS</code>.</li>
+<li><code>./dev.py test services scheduled-investment-cost-bounds</code>: the COMPOUND late closed form against a day-by-day walk,
+each late history point equal to the value on its date whatever the read window, a late-history cost linear in its
+days, the cache cap, the late horizon, the late settlement.</li>
+</ul>
+<hr />
+<h2 id="calculation-engine">📐 Calculation Engine</h2>
+<p><strong>Price formula</strong>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>price(d) = initial_value + accrued_interest - Σ(INTEREST events) + Σ(PRICE_ADJUSTMENT events)
+</code></pre></div>
+<p>The three terms run from the first period's start, or from the last auto-coupon, which resets them; the events in the
+formula are the manual ones.</p>
+<ul>
+<li><strong>SIMPLE</strong>: <code>I = P₀ × r × Δt</code> — interest always on the initial principal.</li>
+<li><strong>COMPOUND</strong>: <code>I_day = (P₀ + accrued_interest) × r × Δt</code> — interest on the principal plus the interest accrued so
+far; the manual events do not enter the base.</li>
+</ul>
+<p><strong>Emission.</strong> Price points are emitted only at maturation dates, as <code>maturation_frequency</code> sets them, not every day.
+The start and end dates of each period always produce a point. A maturation date's point is the day's value before its
+coupon.</p>
+<p><strong>History range.</strong> <code>get_history_value(start_date, end_date)</code> returns the points and events dated in the range. A start
+before the schedule's first value adds an <code>initial_value</code> anchor point on that start.</p>
+<p><strong><code>start_date="min"</code></strong> (<code>AssetHistoryStartDate</code>, «from the earliest available point») is the earliest of the
+schedule's first value date and its first manual event's date, or <code>end_date</code> with neither. The history is the one an
+explicit start on that date returns, so a manual event before the schedule's start brings the anchor on its date.</p>
+<p>The refresh asks for <code>"min"</code> on an asset's first sync, when it has no stored price yet. Test:
+<code>./dev.py test services scheduled-investment-min-start</code>.</p>
+<h3 id="accrual-walk">👣 The Accrual Walk</h3>
+<p>One generator, <code>_accrual_days(schedule, until)</code>, walks the schedule day by day from the first period's start to
+<code>until</code>; every value of the scheduled range comes from it. Each day, in this order:</p>
+<ol>
+<li><strong>Interest</strong>: the day's interest at the rate of the period that covers the day, on the base of the interest type
+above. <code>calculate_simple_interest(base, annual_rate, Δt)</code>, with <code>Δt = calculate_day_count_fraction(day − 1, day,
+   day_count)</code>, both from <code>financial_math/interest.py</code>. No interest on the first day, nor on a day no period covers.</li>
+<li><strong>Manual events</strong> of the day: an INTEREST lowers the value, a PRICE_ADJUSTMENT moves it by its signed amount.</li>
+<li><strong>Value</strong>: <code>initial_value + accrued interest + manual adjustments</code>, yielded as an <code>_AccrualDay</code> with the day's
+coupon, if any.</li>
+<li><strong>Auto-coupon</strong>: on a maturation date of a <code>generate_interest</code> period, when the value is above <code>initial_value</code>, the
+coupon pays everything above it. The accrual restarts from <code>initial_value</code> the next day.</li>
+</ol>
+<p>So the value of a maturation date is the one before its coupon: the peak the chart shows on the day the coupon is paid.
+Emitted after the reset, a <code>generate_interest</code> + DAILY schedule would draw a flat <code>initial_value</code> line.</p>
+<p>Two readers share the walk, so they cannot disagree:</p>
+<pre class="mermaid"><code>flowchart LR
+    H[get_history_value] --&gt; G[_generate_schedule_values]
+    C[get_current_value] --&gt; V[_compute_value_at]
+    G --&gt; W[_accrual_days]
+    V --&gt; W
+    H -- after maturity --&gt; L[_compute_late_interest_value]
+    C -- after maturity --&gt; L</code></pre>
+<ul>
+<li><code>_generate_schedule_values()</code> walks to the last period's end, keeps the value of every maturation date and turns
+each coupon into an INTEREST event. Its result is cached (see <a href="#caching">Caching &amp; Invalidation</a>).</li>
+<li><code>_compute_value_at(schedule, target_date)</code> walks to <code>target_date</code> and returns that day's value, pre-coupon on a
+maturation date. <code>get_current_value()</code> calls it between two maturation dates, where the last cached point would miss
+the days since, or be the pre-coupon peak after a coupon.</li>
+</ul>
+<p><strong>Golden test.</strong> <code>backend/test_scripts/test_services/test_synthetic_yield.py</code> pins, digit for digit, what
+<code>_generate_schedule_values()</code>, <code>_compute_value_at()</code> and <code>_compute_late_interest_value()</code> return on 33 schedules: four
+shapes under the four day counts and both interest types, plus the empty schedule. The expected numbers are in
+<code>backend/test_scripts/fixtures/scheduled_investment/accrual_golden.json</code>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Host terminal, repository root</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>./dev.py<span class="w"> </span><span class="nb">test</span><span class="w"> </span>services<span class="w"> </span>synthetic-yield<span class="w"> </span>accrual_golden
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># Regenerate only for a reviewed, intended change of the numbers</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nv">LIBREFOLIO_TEST_REGEN_SI_ACCRUAL_GOLDEN</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>./dev.py<span class="w"> </span><span class="nb">test</span><span class="w"> </span>services<span class="w"> </span>synthetic-yield<span class="w"> </span>accrual_golden
+</code></pre></div>
+<h3 id="internal-state-variables">🔧 Internal State Variables</h3>
+<p>The walk tracks these variables per day. They are not persisted: they exist only during the computation.</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Reset behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>total_interest</code></td>
+<td>Cumulative accrued interest since last coupon/start</td>
+<td>Reset to 0 after an auto-coupon</td>
+</tr>
+<tr>
+<td><code>event_adjustment</code></td>
+<td>Net sum of the manual events since last coupon/start: − INTEREST, + PRICE_ADJUSTMENT</td>
+<td>Reset to 0 after an auto-coupon</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td><code>initial_value + total_interest + event_adjustment</code></td>
+<td>Computed per day; yielded in an <code>_AccrualDay</code> (<code>day</code>, <code>value</code>, <code>is_maturation</code>, <code>coupon</code>)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="auto-generated-events-generate_interest">🔄 Auto-Generated Events (<code>generate_interest</code>)</h2>
+<p>With <code>generate_interest = True</code> on a period, step 4 of <a href="#accrual-walk">the accrual walk</a> pays a coupon at each
+maturation date where the value is above <code>initial_value</code>. It becomes a <strong>💵 INTEREST event</strong> dated that day, worth
+<code>current_value - initial_value</code>: the accrued interest plus the manual adjustments since the last coupon. The running
+value goes back to the principal; with no gain, no coupon is paid and nothing resets.</p>
+<h3 id="maturity_settlement-event">🏁 <code>MATURITY_SETTLEMENT</code> Event</h3>
+<p>Auto-generated when:</p>
+<ul>
+<li>the last schedule period has <code>generate_interest = True</code> <strong>and</strong> no <code>late_interest</code> is configured;</li>
+<li><strong>or</strong> <code>late_interest</code> has <code>generate_interest = True</code> (settlement at the last late maturation date).</li>
+</ul>
+<p>Without late interest, the settlement is worth what the last day leaves after its coupon. That is the principal when
+the final coupon is paid that day, as the INTEREST event of the same date, or the day's value when no coupon is paid.
+<code>values[last_end]</code>, the chart's last point, stays the pre-coupon peak. The settlement does not read it, so the final
+coupon is not counted twice (<code>_generate_schedule_values</code> in <code>plugin.py</code>).</p>
+<p>After settlement the engine is off: <code>get_current_value()</code> returns the settlement value for all later dates.</p>
+<p>See <a href="../events/">Asset Events</a> for the full event type reference.</p>
+<hr />
+<h2 id="late-interest">⏰ Late Interest (<code>FALateInterestConfig</code>)</h2>
+<p>Applied after the asset's maturity date (the last period's <code>end_date</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>annual_rate</code></td>
+<td><code>Decimal</code></td>
+<td>—</td>
+<td>Annual late interest rate</td>
+</tr>
+<tr>
+<td><code>grace_period_days</code></td>
+<td><code>int</code></td>
+<td><code>0</code></td>
+<td>Days after maturity before late interest starts</td>
+</tr>
+<tr>
+<td><code>interest_type</code></td>
+<td><code>SIMPLE \| COMPOUND</code></td>
+<td><code>COMPOUND</code></td>
+<td>Late interest compounds by default (penalties grow)</td>
+</tr>
+<tr>
+<td><code>maturation_frequency</code></td>
+<td><code>MaturationFrequency</code></td>
+<td><code>DAILY</code></td>
+<td>Emission frequency for late period</td>
+</tr>
+<tr>
+<td><code>generate_interest</code></td>
+<td><code>bool</code></td>
+<td><code>false</code></td>
+<td>Auto-generate INTEREST + MATURITY_SETTLEMENT events</td>
+</tr>
+</tbody>
+</table>
+<p>During the grace period, from the day after maturity through <code>maturity + grace_period_days</code>, interest keeps accruing at
+the <strong>last schedule period's</strong> <code>annual_rate</code>. After it, the late <code>annual_rate</code> applies. Both segments start from the
+value at maturity and use the late <code>interest_type</code> and the global <code>day_count</code> (<code>_compute_late_interest_value</code>).</p>
+<h3 id="late-closed-form">🧮 Closed form per date</h3>
+<p>Both interest types are closed-form, one segment per rate. With <code>m</code> the maturity date, <code>V_m</code> the value on it,
+<code>g = m + grace_period_days</code> and <code>Δt</code> from <code>calculate_day_count_fraction()</code>:</p>
+<ul>
+<li><strong>SIMPLE</strong>: <code>V(t) = V_m + P₀ × r_last × Δt(m, min(t, g)) + P₀ × r_late × Δt(g, t)</code>, the last term only once <code>t &gt; g</code>.</li>
+<li><strong>COMPOUND</strong>: <code>V(t) = V_m × compound_growth(m, min(t, g), r_last) × compound_growth(g, t, r_late)</code>
+(<code>_late_compound_growth</code>).</li>
+</ul>
+<p><code>compound_growth(a, b, r)</code>, from <code>financial_math/interest.py</code>, is <code>Π (1 + r × Δt(d − 1, d))</code> over the days <code>d</code> in
+<code>(a, b]</code>, and 1 for an empty or reversed span. It is the daily step <code>V += V × r × Δt</code> in closed form, at a cost that
+does not grow with the span (see <a href="#technical-notes">Technical Notes</a>). Its memo computes the grace-period factor once
+for every date after the grace period.</p>
+<p>A date therefore costs the same however far it is from maturity, and a history costs in proportion to the dates it
+values. The closed form is also more exact than rounding at every step: it differs from a day-by-day walk only in the
+last digits of the 28-digit <code>Decimal</code>, far below the 12 decimals a stored price keeps.</p>
+<h3 id="one-value-per-date">📏 One value per date</h3>
+<p>Every reader values a late date with <code>_compute_late_interest_value()</code>:</p>
+<ul>
+<li><code>get_history_value()</code> builds the late maturation grid, from the day after maturity to the end of the late range. It
+values only the dates of the requested range plus the last date of the grid (<code>_late_interest_values</code>), SIMPLE and
+COMPOUND alike.</li>
+<li><code>get_current_value()</code> values today's date.</li>
+<li>With <code>generate_interest</code>, the late MATURITY_SETTLEMENT is dated on the last date of the grid and carries that date's
+late price, the value the chart draws on it.</li>
+</ul>
+<p>So a day has the same digits in the history, the current value and the settlement, whatever window it is read in.</p>
+<p><strong>Horizon.</strong> Late interest is valued up to <code>SCHEDULE_MAX_DATE</code> (2200-12-31) at most: <code>get_history_value()</code> ends the
+late range, and its grid, at <code>min(end_date, SCHEDULE_MAX_DATE)</code>. A schedule with late interest that matures on that very
+day emits nothing after maturity; the flat line drawn after the maturity of a schedule without late interest does not
+apply.</p>
+<hr />
+<h2 id="caching">⚡ Caching &amp; Invalidation</h2>
+<p>The engine caches the full schedule computation as a <code>tuple[dict, list[FAAssetEventPoint]]</code> in a module-level TTL
+cache: <code>get_ttl_cache("scheduled_investment")</code>, 256 entries, 48 h TTL, in memory and per process. It survives across
+sync calls and is cleared on server restart.</p>
+<ul>
+<li><strong>Key</strong>: MD5 of the canonical JSON of the validated schedule (<code>_cache_key</code>), so new <code>provider_params</code> miss it.</li>
+<li><strong>Hit</strong>: <code>get_history_value()</code> slices the pre-computed dict to the requested range, O(1) per point.</li>
+<li><strong>Miss</strong>: full recomputation from <code>initial_value</code> through all periods; deterministic, no I/O.</li>
+<li><strong>Size cap</strong>: a result over 3 660 points (<code>_CACHE_MAX_POINTS</code>, ten years of DAILY points, about 1 MB) is never
+stored and is computed again on every call. The 256 entries stay bounded by about 256 MB (see <a href="#bounds">Bounds</a>).</li>
+</ul>
+<p><strong>Stored data.</strong> Saving new <code>provider_params</code>, or another provider, deletes the asset's prices and the events the plan
+generated (<code>bulk_assign_providers()</code> in <code>provider_management.py</code>). With new parameters the next sync regenerates them;
+the asset form starts one after the save.</p>
+<p>The change is refused, with nothing written, while a <code>SPLIT</code> the plan generated has linked incoming adjustments without
+a purchase cost. Such a split is listed in <code>asset_events</code> and comes through the API, since the editor offers none. See
+<a href="../events/provider_change/#parametric-provider-change">Parametric Provider Change</a>.</p>
+<h3 id="measured-times">⏱️ Measured times</h3>
+<p>Rounded, one process at nice 10, on a loaded machine: indicative, not a benchmark.</p>
+<table>
+<thead>
+<tr>
+<th>Schedule</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Typical: 5 years, MONTHLY</td>
+<td>~13 ms the first time, then ~0 ms from the cache</td>
+</tr>
+<tr>
+<td>The bounds' worst case: 100 years, DAILY, SIMPLE or COMPOUND (over the cap, never cached)</td>
+<td>~130 ms for the current value, ~250 ms for the full history</td>
+</tr>
+<tr>
+<td>Matured in 1900, DAILY COMPOUND late interest: a 7-day history</td>
+<td>~40–130 ms</td>
+</tr>
+<tr>
+<td>The same, full history to 2200-12-31 (≈ 110 000 points)</td>
+<td>~1.9 s under ACT/365, ~2.9 s under ACT/ACT, ~3.9 s under 30/360, within the 55 s timeout of the sync's history call</td>
+</tr>
+<tr>
+<td>The same, current value</td>
+<td>~1–2 ms</td>
+</tr>
+<tr>
+<td>A DAILY schedule from year 1 to year 9999</td>
+<td>refused in &lt; 1 ms (<code>INVALID_PARAMS</code>)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="use-cases">📋 Use Cases</h2>
+<ul>
+<li><strong>P2P/Crowdfunding Loans</strong>: a loan with a fixed interest rate and periodic coupon payouts.</li>
+<li><strong>Fixed-Rate Bonds</strong>: bond value including accrued interest and coupon payments.</li>
+<li><strong>Any asset with predictable, deterministic cash flows</strong>.</li>
+</ul>
+<h3 id="example">📐 Example</h3>
+<div class="admonition example">
+<p class="admonition-title">A P2P loan with monthly coupons</p>
+<p>A loan of €10,000 at 5% simple annual interest (ACT/365), one period from 1 January, monthly coupons
+(<code>generate_interest: true</code>). Maturation dates fall on the start date and then every month after it.</p>
+<ul>
+<li><strong>1 January → 1 February</strong>: the value grows from €10,000 to ≈ €10,042.47 (31 days × 10,000 × 5% / 365).</li>
+<li><strong>1 February</strong>: the price point is ≈ €10,042.47; a 💵 INTEREST event of ≈ €42.47 pays everything above the
+principal, and the value restarts from €10,000 on 2 February.</li>
+<li><strong>Maturity</strong>: a 🏁 MATURITY_SETTLEMENT event, and the engine stops.</li>
+</ul>
+</div>
+<hr />
+<h2 id="technical-notes">🔧 Technical Notes</h2>
+<ul>
+<li><strong>Interest math in the financial math layer.</strong> <code>calculate_day_count_fraction()</code> and <code>calculate_simple_interest()</code> live
+in <code>backend/app/services/financial_math/interest.py</code>, and the plugin imports them. The day count implements ACT/365,
+ACT/360, ACT/ACT and 30/360 through three helpers. The <a href="../../financial_math/guards_and_tests/#layer-guard">layer guard</a>
+fails if one of these primitives is defined anywhere else in <code>backend/app</code>.</li>
+<li><strong>ACT/ACT is ISDA</strong>: a span is cut at each 1 January it crosses, each piece over its own year's length, the pieces
+summed in calendar order.</li>
+<li><strong><code>_compute_maturation_dates()</code></strong> stays in <code>scheduled_investment/plugin.py</code>: it reads the domain's
+<code>MaturationFrequency</code>.</li>
+<li><strong><code>compound_growth()</code></strong>, also in <code>interest.py</code>, is the closed form of daily compounding that COMPOUND late interest
+uses. Its cost does not grow with the span:<ul>
+<li>ACT/365 and ACT/360: one power;</li>
+<li>ACT/ACT: the first year's days, one power for the whole common years and one for the whole leap years in
+between, then the last year's days;</li>
+<li>30/360: one power per step size (0, 1, 2 or 3 days over 360). The step counts are differences of closed-form
+counts up to each date: a whole year has 7 steps of 0 (onto the 31sts), one of 3 (common year) or 2 (leap year)
+onto 1 March, the rest of 1, then month by month in the last year. Integers, so exact.</li>
+</ul>
+</li>
+<li><strong>The memo of <code>compound_growth</code></strong> (<code>_compound_growth</code>, an LRU cache of 4 096 entries) is keyed on the span, the rate
+as written (<code>0.05</code> and <code>0.050</code> are equal <code>Decimal</code>s with other digits), the convention, and the caller's <code>Decimal</code>
+precision and rounding.</li>
+<li><strong>The ACT/ACT year prefix.</strong> <code>_act_act_years_before(start, end_year, …)</code> memoizes the pieces from the start to
+1 January of the end year, with the same precision-and-rounding key, in an LRU cache of 4 096 entries. A long run of
+dates from one start, such as a SIMPLE late-interest history, sums the years once per end year, with the same digits
+as the plain per-year sum.</li>
+<li><strong><code>identifier_type</code></strong>: always <code>AUTO_GENERATED</code>, a UUID the engine generates.</li>
+<li><strong><code>params_schema</code></strong>: a single <code>ui_component</code> field (<code>key: "_ui_component"</code>, <code>default: "scheduled_investment"</code>) tells
+the frontend to render the dedicated <code>ScheduledInvestmentEditor</code> instead of generic fields.</li>
+<li><strong>Events</strong>: there is no <code>supports_events</code> flag. <code>get_history_value()</code> returns price points and events together, in
+<code>FAHistoricalData.events</code> (auto-generated and manual, filtered to the requested range).</li>
+</ul>
+<hr />
+<h2 id="related-documentation">🔗 Related Documentation</h2>
+<ul>
+<li>📖 <a href="../../../../user/assets/providers/scheduled-investment/">Scheduled Investment — User Guide</a> — End-user configuration guide</li>
+<li>📅 <a href="../events/">Asset Events</a> — Event types, dedup strategy, MATURITY_SETTLEMENT</li>
+<li>📐 <a href="../../../../financial-theory/fundamentals/day-count/">Day Count Conventions</a> — ACT/365, ACT/360, 30/360, ACT/ACT</li>
+<li>📊 <a href="../../../../financial-theory/instruments/asset-types/">Asset Types</a> — CROWDFUND, BOND, etc.</li>
+<li>💰 <a href="../architecture/">Asset Architecture</a> — Sync pipeline and event persistence</li>
+<li>📦 <a href="../system_providers/">Providers Overview</a> — All available providers</li>
+</ul>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../javascripts/mathjax.js"></script>
+<script src="../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../javascripts/app-sync.js"></script>
+<script src="../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

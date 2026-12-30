@@ -1,0 +1,1051 @@
+
+<!doctype html>
+<html lang="it" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/it/financial-theory/technical-analysis/risk-metrics/return-shape/">
+<link rel="prev" href="../worst-realization/">
+<link rel="next" href="../omega-ratio/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/financial-theory/technical-analysis/risk-metrics/return-shape/" hreflang="en">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/it/financial-theory/technical-analysis/risk-metrics/return-shape/" hreflang="it">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/fr/financial-theory/technical-analysis/risk-metrics/return-shape/" hreflang="fr">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/es/financial-theory/technical-analysis/risk-metrics/return-shape/" hreflang="es">
+<link rel="icon" href="../../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>La Forma dei Giorni - LibreFolio</title>
+<link rel="stylesheet" href="../../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../../javascripts/search-language.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "📚 Teoria Finanziaria",
+      "item": "https://librefolio.github.io/LibreFolio/it/financial-theory/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "📉 Analisi Tecnica",
+      "item": "https://librefolio.github.io/LibreFolio/it/financial-theory/technical-analysis/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "⚠️ Metriche di Rischio",
+      "item": "https://librefolio.github.io/LibreFolio/it/financial-theory/technical-analysis/risk-metrics/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 5,
+      "name": "La Forma dei Giorni",
+      "item": "https://librefolio.github.io/LibreFolio/it/financial-theory/technical-analysis/risk-metrics/return-shape/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#la-forma-dei-giorni" class="md-skip">
+Vai al contenuto
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Intestazione">
+<a href="../../../../" title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+La Forma dei Giorni
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Seleziona la lingua">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="../../../../../financial-theory/technical-analysis/risk-metrics/return-shape/" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="./" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../fr/financial-theory/technical-analysis/risk-metrics/return-shape/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../es/financial-theory/technical-analysis/risk-metrics/return-shape/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Cerca" placeholder="Cerca" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Cerca">
+<button type="reset" class="md-search__icon md-icon" title="Cancella" aria-label="Cancella" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Inizializza la ricerca
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Apri repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../../" class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../user/" class="md-tabs__link">
+📘 Manuale Utente
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../admin/" class="md-tabs__link">
+🛠️ Manuale Admin
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../" class="md-tabs__link">
+📚 Teoria Finanziaria
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../developer/" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../gallery/" class="md-tabs__link">
+🖼️ Galleria
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../community/faq/" class="md-tabs__link">
+❤️ Comunità
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigazione" data-md-level="0" data-lf-nav="it" data-lf-root="../../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../../" title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Apri repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../" class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 Manuale Utente
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Manuale Admin
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+<label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+<span class="md-ellipsis">
+📚 Teoria Finanziaria
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_4">
+<span class="md-nav__icon md-icon"></span>
+📚 Teoria Finanziaria
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+Panoramica
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4_2">
+<label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="">
+<span class="md-ellipsis">
+🗃️ Strumenti
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_4_2">
+<span class="md-nav__icon md-icon"></span>
+🗃️ Strumenti
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../instruments/" class="md-nav__link">
+<span class="md-ellipsis">
+Panoramica
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../instruments/transaction-types/" class="md-nav__link">
+<span class="md-ellipsis">
+🔄 Tipi di Transazione
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../instruments/asset-types/" class="md-nav__link">
+<span class="md-ellipsis">
+🏷️ Tipi di Asset
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../instruments/asset-events/" class="md-nav__link">
+<span class="md-ellipsis">
+📅 Eventi Asset
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" checked>
+<label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+<span class="md-ellipsis">
+📉 Analisi Tecnica
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_4_3">
+<span class="md-nav__icon md-icon"></span>
+📉 Analisi Tecnica
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../" class="md-nav__link">
+<span class="md-ellipsis">
+Panoramica
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../indicators/" class="md-nav__link">
+<span class="md-ellipsis">
+📐 Indicatori
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../synthetic-benchmarks/" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Benchmark Sintetici
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../performance-metrics/" class="md-nav__link">
+<span class="md-ellipsis">
+⚡ Motore di Calcolo
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3_5" checked>
+<label class="md-nav__link" for="__nav_4_3_5" id="__nav_4_3_5_label" tabindex="0">
+<span class="md-ellipsis">
+⚠️ Metriche di Rischio
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_3_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_4_3_5">
+<span class="md-nav__icon md-icon"></span>
+⚠️ Metriche di Rischio
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Panoramica
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../max-drawdown/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Quanto Può Fare Male?
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3_5_3" checked>
+<label class="md-nav__link" for="__nav_4_3_5_3" id="__nav_4_3_5_3_label" tabindex="0">
+<span class="md-ellipsis">
+📈 Come si Muove?
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_4_3_5_3_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_4_3_5_3">
+<span class="md-nav__icon md-icon"></span>
+📈 Come si Muove?
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+La Forma dei Giorni
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+La Forma dei Giorni
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Indice">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Indice
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#where-the-figures-come-from" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Da dove provengono le cifre
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#best-day" class="md-nav__link">
+<span class="md-ellipsis">
+☀️ Il giorno migliore
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#best-30-days" class="md-nav__link">
+<span class="md-ellipsis">
+📆 I migliori 30 giorni
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#largest-rally" class="md-nav__link">
+<span class="md-ellipsis">
+🚀 Il più grande rialzo
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#positive-days" class="md-nav__link">
+<span class="md-ellipsis">
+➕ Giorni positivi
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#average-day" class="md-nav__link">
+<span class="md-ellipsis">
+⚖️ La media del giorno in rialzo e del giorno in ribasso
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#positive-streak" class="md-nav__link">
+<span class="md-ellipsis">
+🔁 La più lunga sequenza positiva
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#average-drawdown" class="md-nav__link">
+<span class="md-ellipsis">
+🌊 Sotto il picco, in media
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#semi-deviation" class="md-nav__link">
+<span class="md-ellipsis">
+📉 La semi-deviazione
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#omega" class="md-nav__link">
+<span class="md-ellipsis">
+➗ Guadagni contro perdite
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#extreme-days" class="md-nav__link">
+<span class="md-ellipsis">
+🎲 Giorni estremi
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#when-blank" class="md-nav__link">
+<span class="md-ellipsis">
+➖ Quando una cifra è vuota
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#limitations" class="md-nav__link">
+<span class="md-ellipsis">
+⚠️ Limiti
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#related" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 Correlati
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../omega-ratio/" class="md-nav__link">
+<span class="md-ellipsis">
+Guadagni contro Perdite (Omega)
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../correlation/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Sono Diversificato?
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../volatility/" class="md-nav__link">
+<span class="md-ellipsis">
+⚖️ Sono Pagato per il Rischio?
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../historical-replay/" class="md-nav__link">
+<span class="md-ellipsis">
+🎲 Cosa Succede Se…?
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../observed-annualization/" class="md-nav__link">
+<span class="md-ellipsis">
+🔧 Metodo
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4_4">
+<label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+<span class="md-ellipsis">
+📖 Fondamenti
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_4_4">
+<span class="md-nav__icon md-icon"></span>
+📖 Fondamenti
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../fundamentals/" class="md-nav__link">
+<span class="md-ellipsis">
+Panoramica
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../fundamentals/day-count/" class="md-nav__link">
+<span class="md-ellipsis">
+Convenzioni di Conteggio Giorni
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../fundamentals/returns/" class="md-nav__link">
+<span class="md-ellipsis">
+Rendimenti &amp; Tassi di Crescita
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../fundamentals/taxation/" class="md-nav__link">
+<span class="md-ellipsis">
+Tassazione &amp; Efficienza Fiscale
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4_5">
+<label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="">
+<span class="md-ellipsis">
+🧮 Teoria del Portafoglio
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_4_5">
+<span class="md-nav__icon md-icon"></span>
+🧮 Teoria del Portafoglio
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../portfolio-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+Panoramica
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../portfolio-theory/diversification/" class="md-nav__link">
+<span class="md-ellipsis">
+Diversificazione
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../portfolio-theory/asset-allocation/" class="md-nav__link">
+<span class="md-ellipsis">
+Allocazione degli Asset
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../developer/" class="md-nav__link">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Galleria
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Comunità
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../../javascripts/nav/nav.it.7fa1cce45b.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Indice">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Indice
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#where-the-figures-come-from" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Da dove provengono le cifre
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#best-day" class="md-nav__link">
+<span class="md-ellipsis">
+☀️ Il giorno migliore
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#best-30-days" class="md-nav__link">
+<span class="md-ellipsis">
+📆 I migliori 30 giorni
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#largest-rally" class="md-nav__link">
+<span class="md-ellipsis">
+🚀 Il più grande rialzo
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#positive-days" class="md-nav__link">
+<span class="md-ellipsis">
+➕ Giorni positivi
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#average-day" class="md-nav__link">
+<span class="md-ellipsis">
+⚖️ La media del giorno in rialzo e del giorno in ribasso
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#positive-streak" class="md-nav__link">
+<span class="md-ellipsis">
+🔁 La più lunga sequenza positiva
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#average-drawdown" class="md-nav__link">
+<span class="md-ellipsis">
+🌊 Sotto il picco, in media
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#semi-deviation" class="md-nav__link">
+<span class="md-ellipsis">
+📉 La semi-deviazione
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#omega" class="md-nav__link">
+<span class="md-ellipsis">
+➗ Guadagni contro perdite
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#extreme-days" class="md-nav__link">
+<span class="md-ellipsis">
+🎲 Giorni estremi
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#when-blank" class="md-nav__link">
+<span class="md-ellipsis">
+➖ Quando una cifra è vuota
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#limitations" class="md-nav__link">
+<span class="md-ellipsis">
+⚠️ Limiti
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#related" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 Correlati
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="la-forma-dei-giorni">🌗 La forma dei giorni</h1>
+<p>Le misure di «Come si muove?» sono l'altro lato di «Quanto può fare male?». Dove le misure di perdita leggono la coda sinistra di una serie — il suo giorno peggiore, il suo mese peggiore, la sua caduta più profonda — queste leggono il resto: i momenti migliori del periodo e com'era un giorno ordinario.</p>
+<p>Ognuna è calcolata dal backend a partire dalla stessa serie di rendimenti, sugli stessi giorni, su cui si basano le misure di perdita che le affiancano. Le funzioni condivise si trovano in <code>backend/app/services/risk/metrics.py</code> (<code>return_shape()</code> e i suoi helper, <code>largest_rally()</code>, <code>best_horizon_window()</code>) e in <code>backend/app/services/risk/acquired.py</code> (<code>best_realization()</code>, <code>average_drawdown()</code>).</p>
+<hr />
+<h2 id="where-the-figures-come-from">🧭 Da dove provengono le cifre</h2>
+<p>Nessuna analisi dedicata le calcola. Sono campi delle risposte di cui le misure di perdita hanno già bisogno:</p>
+<table>
+<thead>
+<tr>
+<th>Risposta</th>
+<th>Una serie (scheda Rischio)</th>
+<th>Una riga per asset (scheda Correlazione)</th>
+<th>Campi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KPI storici</td>
+<td><code>historical_kpi</code></td>
+<td><code>asset_set_kpi</code></td>
+<td><code>best_realization</code> (+ data), <code>positive_observation_share</code>, <code>mean_positive_return</code>, <code>mean_negative_return</code>, <code>longest_positive_run_*</code>, <code>omega_ratio</code>, <code>downside_deviation</code>, <code>extreme_day_ratio</code></td>
+</tr>
+<tr>
+<td>Drawdown</td>
+<td><code>drawdown_summary</code></td>
+<td><code>asset_set_drawdown</code></td>
+<td><code>largest_rally</code> (+ date e durata), <code>average_drawdown</code></td>
+</tr>
+<tr>
+<td>Value at Risk a 30 giorni</td>
+<td><code>historical_var</code></td>
+<td><code>asset_set_var</code></td>
+<td><code>best_horizon</code></td>
+</tr>
+</tbody>
+</table>
+<p>Nella scheda Rischio la serie è quella dell'ambito: il rendimento ponderato per il tempo su un portafoglio o un broker, i rendimenti di prezzo su un asset. Nella scheda Correlazione ogni asset è misurato sui propri rendimenti di prezzo, sul calendario condiviso dalla selezione.</p>
+<div class="admonition info">
+<p class="admonition-title">Due punti di riferimento</p>
+<ul>
+<li><strong>Intorno allo zero</strong>: le misure basate sul conteggio dei giorni — il giorno migliore, la quota di giorni positivi, la media dei giorni in rialzo e in ribasso,
+la sequenza positiva. Un guadagno è un rendimento superiore a <span class="arithmatex">\(0\)</span>.</li>
+<li><strong>Intorno al tasso privo di rischio del lettore</strong>: guadagni contro perdite (Omega) e la semi-deviazione, come ogni misura di «eccesso»
+— vedi <a href="../sharpe-ratio/#risk-free-rate">Il tasso privo di rischio</a>.</li>
+</ul>
+<p>Al tasso predefinito dello 0% i due punti di riferimento coincidono.</p>
+</div>
+<p>In tutta la pagina, <span class="arithmatex">\(r_1, \dots, r_N\)</span> sono i rendimenti del periodo e <span class="arithmatex">\(W_0 = 1,\ W_t = \prod_{s \le t}(1 + r_s)\)</span> è l'indice di crescita composta che il <a href="../max-drawdown/">drawdown massimo</a> percorre.</p>
+<hr />
+<h2 id="best-day">☀️ Il giorno migliore</h2>
+<div class="arithmatex">\[
+r_{best} = \max_{i} r_i
+\]</div>
+<p>Il singolo miglior rendimento del periodo, con la sua data. A parità di rendimento viene riportato quello che si verifica prima. È il gemello della <a href="../worst-realization/">peggior realizzazione</a>: un fatto osservato, non una stima.</p>
+<p><strong>Vuota</strong> («—») quando nessuna osservazione ha guadagnato: <span class="arithmatex">\(r_{best} \le 0\)</span> non è un «giorno migliore» nel senso indicato dalla scheda, e riportarlo indicherebbe un giorno che ha perso o è rimasto fermo. L'avviso è <code>best_realization_undefined</code>, che rende vuote anche la media dei giorni in rialzo e la sequenza positiva.</p>
+<hr />
+<h2 id="best-30-days">📆 I migliori 30 giorni</h2>
+<div class="arithmatex">\[
+R^{(n)}_{best} = \max_{k} \prod_{i=k}^{k+n-1} (1 + r_i) - 1
+\]</div>
+<p>La migliore finestra composta di 30 giorni di calendario che la serie ha effettivamente attraversato, con la prima e l'ultima data. Si legge dalle finestre del <a href="../value-at-risk/">Value at Risk</a> a 30 giorni (<code>best_horizon</code>, il gemello del suo <code>worst_horizon</code>).</p>
+<p>I 30 giorni vengono convertiti in <span class="arithmatex">\(n = \max(1, \operatorname{round}(30 f / 365))\)</span> osservazioni secondo il <a href="../observed-annualization/">fattore di annualizzazione osservato</a> <span class="arithmatex">\(f\)</span> della serie — 21 su una serie quotata nei giorni di negoziazione, 30 su una quotata ogni giorno di calendario — e ogni finestra di <span class="arithmatex">\(n\)</span> rendimenti consecutivi viene composta. A parità di finestre viene riportata quella che inizia prima.</p>
+<p><strong>Non è troncato a zero</strong>: in un periodo in cui ogni finestra di 30 giorni ha perso, anche la migliore ha perso, e la cifra è negativa. È la verità del periodo, non un valore mancante.</p>
+<p><strong>Vuota</strong> quando il Value at Risk a 30 giorni stesso non è disponibile — meno di 20 finestre composte, cioè <span class="arithmatex">\(N &lt; n + 19\)</span> rendimenti. Non ha un codice di avviso proprio: la risposta che dovrebbe contenere la finestra è quella che segnala uno storico insufficiente.</p>
+<p>Le finestre si sovrappongono, quindi vale anche qui l'avvertenza della <a href="../value-at-risk/#limitations">pagina del Value at Risk</a>.</p>
+<hr />
+<h2 id="largest-rally">🚀 Il più grande rialzo</h2>
+<div class="arithmatex">\[
+\text{Rally} = \max_{t} \left( \frac{W_t}{\min_{s &lt; t} W_s} - 1 \right)
+\]</div>
+<p>Il maggiore rialzo da un minimo a un massimo <strong>successivo</strong>, misurato sullo stesso indice composto del <a href="../max-drawdown/">drawdown massimo</a> — il gemello della caduta peggiore.</p>
+<p>Il risultato riporta la data del minimo, la data del massimo e i giorni di calendario tra di essi; a parità di rialzi viene riportato quello che si verifica prima. Il minimo può essere il punto di partenza dell'indice, il giorno precedente al primo rendimento.</p>
+<p>Poiché è misurato sui rendimenti, un deposito non è un rialzo: su un portafoglio l'indice è il rendimento ponderato per il tempo, che i movimenti di denaro in entrata e in uscita non fanno salire.</p>
+<p><strong>Mai vuota.</strong> Una serie che non è mai risalita da alcun minimo riporta un rialzo esattamente pari a <span class="arithmatex">\(0\)</span>, senza date e con durata zero: uno zero misurato, non una cifra mancante. Un valore pari a zero (una perdita totale) non può essere il minimo da cui parte un rialzo.</p>
+<hr />
+<h2 id="positive-days">➕ Giorni positivi</h2>
+<div class="arithmatex">\[
+p = \frac{\#\{\, i : r_i &gt; 0 \,\}}{N}
+\]</div>
+<p>La quota di osservazioni con un guadagno. Un giorno a <strong>zero esatto</strong> non conta come positivo — su uno strumento poco movimentato, o laddove un prezzo è invariato rispetto all'osservazione precedente, tali giorni possono essere numerosi, e contarli gonfierebbe la quota.</p>
+<p><strong>Mai vuota</strong>: una serie senza alcun giorno in guadagno ha una quota di <span class="arithmatex">\(0\)</span>.</p>
+<hr />
+<h2 id="average-day">⚖️ La media del giorno in rialzo e del giorno in ribasso</h2>
+<div class="arithmatex">\[
+\bar r_{+} = \frac{1}{N_{+}} \sum_{r_i &gt; 0} r_i,
+\qquad
+\bar r_{-} = \frac{1}{N_{-}} \sum_{r_i &lt; 0} r_i
+\]</div>
+<p>dove <span class="arithmatex">\(N_{+}\)</span> e <span class="arithmatex">\(N_{-}\)</span> sono i numeri delle osservazioni in guadagno e in perdita. Ciascuna è la media solo dei propri giorni; i giorni a zero esatto non entrano in nessuna delle due. Lette insieme alla quota di giorni positivi, distinguono una serie che vince spesso e poco da una che vince raramente e molto.</p>
+<p><strong>Vuota</strong> quando il suo lato è vuoto: senza giorni in guadagno <span class="arithmatex">\(\bar r_{+}\)</span> resta vuota (avviso <code>best_realization_undefined</code>), senza giorni in perdita <span class="arithmatex">\(\bar r_{-}\)</span> resta vuota (avviso <code>average_loss_undefined</code>).</p>
+<hr />
+<h2 id="positive-streak">🔁 La più lunga sequenza positiva</h2>
+<p>La più lunga sequenza di osservazioni <strong>consecutive</strong> con un guadagno, con la sua prima e ultima data. Un giorno a zero esatto interrompe la sequenza; a parità di sequenze viene riportata quella che si verifica prima.</p>
+<p>La lunghezza è contata in osservazioni della serie: su una serie quotata nei giorni di negoziazione, il fine settimana tra venerdì e lunedì non interrompe una sequenza, perché non contiene osservazioni.</p>
+<p><strong>Vuota</strong> in assenza totale di osservazioni in guadagno (avviso <code>best_realization_undefined</code>).</p>
+<hr />
+<h2 id="average-drawdown">🌊 Sotto il picco, in media</h2>
+<div class="arithmatex">\[
+ADD = \frac{1}{N} \sum_{t=1}^{N} DD_t,
+\qquad
+DD_t = \frac{W_t - \max_{\tau \le t} W_\tau}{\max_{\tau \le t} W_\tau}
+\]</div>
+<p>Il drawdown medio: la media della curva sotto il picco, sullo stesso indice composto su cui si basano il <a href="../max-drawdown/">drawdown massimo</a>, l'<a href="../ulcer-index/">indice di Ulcer</a> e i quantili di drawdown. Dove il massimo riporta il singolo punto più profondo, questo calcola la media di <strong>ogni</strong> giorno — la misura di un periodo trascorso sotto il picco, non di una sola brutta caduta.</p>
+<p>È un numero non positivo. La somma comprende anche il punto di partenza dell'indice, dove il drawdown è zero, ma è divisa per il numero di rendimenti <span class="arithmatex">\(N\)</span> — lo stesso divisore usato dall'indice di Ulcer.</p>
+<p><strong>Mai vuota</strong>: una serie che non è mai scesa sotto un picco precedente riporta <span class="arithmatex">\(0\)</span>.</p>
+<hr />
+<h2 id="semi-deviation">📉 La semi-deviazione</h2>
+<p>La volatilità delle osservazioni <strong>sotto il tasso privo di rischio</strong>, annualizzata: il denominatore dell'indice di Sortino, che viene pubblicato separatamente. La sua formula e la scelta della convenzione (intorno a una soglia, su <span class="arithmatex">\(N\)</span>) sono nella pagina dell'indice di Sortino — vedi <a href="../sortino-ratio/#downside-deviation">Deviazione al ribasso</a>.</p>
+<p>L'app la scrive accanto alla volatilità della stessa serie — <em>9,8% al ribasso · su un'oscillazione del 13,9%</em> — perché il confronto è la lettura: quando i rendimenti sono simmetrici intorno alla soglia, la semi-deviazione è circa <span class="arithmatex">\(1/\sqrt{2} \approx 71\%\)</span> della volatilità; ben sotto tale valore, le cadute sono state più leggere dei rialzi; sopra, più pesanti.</p>
+<p><strong>Mai vuota</strong>: senza nulla sotto la soglia è <span class="arithmatex">\(0\)</span> — che è proprio il caso che lascia indefiniti l'indice di Sortino e l'Omega.</p>
+<hr />
+<h2 id="omega">➗ Guadagni contro perdite</h2>
+<p>La misura di spicco del blocco: la somma dei guadagni sopra il tasso privo di rischio divisa per la somma delle carenze sotto di esso, confrontata con <strong>1×</strong>. Ha una pagina propria — vedi <a href="../omega-ratio/">Guadagni contro perdite (Omega)</a>.</p>
+<p><strong>Vuota</strong> quando nessuna osservazione è scesa sotto la soglia (avviso <code>omega_undefined</code>).</p>
+<hr />
+<h2 id="extreme-days">🎲 Giorni estremi</h2>
+<div class="arithmatex">\[
+\text{Extreme days} = \frac{K}{3},
+\qquad
+K = \frac{m_4}{m_2^{2}},
+\qquad
+m_k = \frac{1}{N} \sum_{i=1}^{N} (r_i - \bar r)^k
+\]</div>
+<p><span class="arithmatex">\(K\)</span> è la <strong>curtosi di Pearson</strong> dei rendimenti, calcolata dai momenti della popolazione — il valore che SciPy restituisce come <code>kurtosis(x, fisher=False)</code> con il suo stimatore distorto predefinito, non la curtosi in eccesso <span class="arithmatex">\(K - 3\)</span>. Una distribuzione normale ha <span class="arithmatex">\(K = 3\)</span>, quindi la cifra è <strong>1×</strong> su una curva a campana. La calcola <code>extreme_day_ratio()</code>.</p>
+<p>L'app interpreta la cifra come <em>quanto più spesso si siano verificati giorni molto grandi, in rialzo o in ribasso, rispetto a quanto darebbe una curva a campana</em>.</p>
+<p>Questa è l'intuizione, e la direzione è corretta, ma non è un rapporto letterale di conteggi: la curtosi è il peso della quarta potenza degli scostamenti rispetto alla varianza al quadrato, quindi misura quanta parte della dispersione si trova nelle <strong>code</strong> anziché vicino alla media.</p>
+<ul>
+<li><strong>1×</strong> — code come una distribuzione normale della stessa volatilità</li>
+<li><strong>sopra 1×</strong> — code più grasse: i grandi movimenti, in entrambe le direzioni, trasportano più varianza di quanto consentirebbe una curva a campana; i rendimenti azionari giornalieri si collocano tipicamente ben sopra 1</li>
+<li><strong>sotto 1×</strong> — code più sottili di una curva a campana, ad es. <span class="arithmatex">\(0.6\times\)</span> per rendimenti distribuiti uniformemente su un intervallo, <span class="arithmatex">\(\approx 0.33\times\)</span> per una serie che alterna soltanto due valori</li>
+</ul>
+<p>La cifra è simmetrica: non dice se i giorni estremi siano stati guadagni o perdite. Per sapere da quale parte sono caduti, confronta il giorno migliore con la <a href="../worst-realization/">peggior realizzazione</a>.</p>
+<p><strong>Vuota</strong> quando la serie non si muove — meno di due osservazioni, o una deviazione standard campionaria indistinguibile da zero, lo stesso test che lascia indefinito l'indice di Sharpe (avviso <code>extreme_day_ratio_undefined</code>).</p>
+<hr />
+<h2 id="when-blank">➖ Quando una cifra è vuota</h2>
+<p>Una cifra vuota non è mai uno zero. L'app mostra «—» con il motivo, ricavato dall'avviso che la risposta porta; nessuno di questi avvisi contrassegna il risultato come parziale, perché una serie che non ha mai guadagnato, non ha mai perso o non si è mai mossa è completa — solo resa tale.</p>
+<table>
+<thead>
+<tr>
+<th>Avviso</th>
+<th>Rende vuota</th>
+<th>Condizione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>best_realization_undefined</code></td>
+<td>Giorno migliore, media dei giorni in rialzo, sequenza positiva</td>
+<td>Nessuna osservazione sopra zero</td>
+</tr>
+<tr>
+<td><code>average_loss_undefined</code></td>
+<td>Media dei giorni in ribasso</td>
+<td>Nessuna osservazione sotto zero</td>
+</tr>
+<tr>
+<td><code>omega_undefined</code></td>
+<td>Guadagni contro perdite</td>
+<td>Nessuna osservazione sotto il tasso privo di rischio</td>
+</tr>
+<tr>
+<td><code>extreme_day_ratio_undefined</code></td>
+<td>Giorni estremi</td>
+<td>La serie non si muove</td>
+</tr>
+</tbody>
+</table>
+<p>Nella tabella della scheda Correlazione ciascuno di questi è un avviso che nomina gli asset a cui si riferisce. I migliori 30 giorni non hanno un codice proprio (sono vuoti quando il Value at Risk a 30 giorni non è disponibile); la quota di giorni positivi, la semi-deviazione, il più grande rialzo e il drawdown medio sono sempre definiti.</p>
+<hr />
+<h2 id="limitations">⚠️ Limiti</h2>
+<div class="admonition warning">
+<p class="admonition-title">Fatti di un solo periodo, non proprietà dell'asset</p>
+<p>Il giorno migliore, i migliori 30 giorni e il più grande rialzo sono singoli episodi osservati. Un periodo diverso ne mostrerebbe altri, e un periodo breve potrebbe semplicemente non contenere il tipo di giorno di cui si chiede conto.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Non additivi tra orizzonti diversi</p>
+<p>Un giorno, 30 giorni e l'intero periodo sono orizzonti diversi: il giorno migliore, i migliori 30 giorni e il più grande rialzo non vanno sommati né confrontati tra loro, ma solo tra soggetti misurati sullo stesso periodo.</p>
+</div>
+<hr />
+<h2 id="related">🔗 Correlati</h2>
+<ul>
+<li>➗ <strong><a href="../omega-ratio/">Guadagni contro perdite (Omega)</a></strong> — la misura di spicco del blocco</li>
+<li>📊 <strong><a href="../sortino-ratio/">Indice di Sortino</a></strong> — la semi-deviazione e la sua convenzione</li>
+<li>📉 <strong><a href="../max-drawdown/">Drawdown massimo</a></strong> — la curva percorsa dal rialzo e dal drawdown medio</li>
+<li>🔻 <strong><a href="../worst-realization/">Peggior realizzazione</a></strong> — la gemella del giorno migliore</li>
+<li>📉 <strong><a href="../value-at-risk/">Value at Risk</a></strong> — le finestre a 30 giorni da cui si leggono i migliori 30 giorni</li>
+</ul>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Torna su
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiato", "clipboard.copy": "Copia", "search.result.more.one": "1 altro in questa pagina", "search.result.more.other": "# altri in questa pagina", "search.result.none": "Nessun documento trovato", "search.result.one": "1 documento trovato", "search.result.other": "# documenti trovati", "search.result.placeholder": "Scrivi per iniziare a cercare", "search.result.term.missing": "Non presente", "select.version": "Seleziona la versione"}, "version": null}</script>
+<script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../../javascripts/mathjax.js"></script>
+<script src="../../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../../javascripts/app-sync.js"></script>
+<script src="../../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

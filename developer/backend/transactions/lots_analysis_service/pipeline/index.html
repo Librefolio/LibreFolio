@@ -1,0 +1,1196 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/backend/transactions/lots_analysis_service/pipeline/">
+<link rel="prev" href="../api/">
+<link rel="next" href="../transfers/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/backend/transactions/lots_analysis_service/pipeline/" hreflang="en">
+<link rel="icon" href="../../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Processing Pipeline - LibreFolio</title>
+<link rel="stylesheet" href="../../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../../javascripts/search-language.js"></script>
+<script src="../../../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../../../stylesheets/diagram-zoom.css">
+<script src="../../../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Lots Analysis Service",
+      "item": "https://librefolio.github.io/LibreFolio/developer/backend/transactions/lots_analysis_service/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Processing Pipeline",
+      "item": "https://librefolio.github.io/LibreFolio/developer/backend/transactions/lots_analysis_service/pipeline/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#processing-pipeline" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Processing Pipeline
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../it/developer/backend/transactions/lots_analysis_service/pipeline/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../fr/developer/backend/transactions/lots_analysis_service/pipeline/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../es/developer/backend/transactions/lots_analysis_service/pipeline/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_4">
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" checked>
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6_1" checked>
+<label class="md-nav__link" for="__nav_5_6_1" id="__nav_5_6_1_label" tabindex="0">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_6_1_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_6_1">
+<span class="md-nav__icon md-icon"></span>
+💸 Transactions (User Data)
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../service/" class="md-nav__link">
+<span class="md-ellipsis">
+Service Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../linked_charges/" class="md-nav__link">
+<span class="md-ellipsis">
+Linked Charges
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../wac/" class="md-nav__link">
+<span class="md-ellipsis">
+WAC &amp; Cost Basis
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../fifo_lot_engine/" class="md-nav__link">
+<span class="md-ellipsis">
+FIFO Lot Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6_1_5" checked>
+<label class="md-nav__link" for="__nav_5_6_1_5" id="__nav_5_6_1_5_label" tabindex="0">
+<span class="md-ellipsis">
+Lots Analysis Service
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_6_1_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_6_1_5">
+<span class="md-nav__icon md-icon"></span>
+Lots Analysis Service
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../api/" class="md-nav__link">
+<span class="md-ellipsis">
+API Contract
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Processing Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Processing Pipeline
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#load-inputs" class="md-nav__link">
+<span class="md-ellipsis">
+📥 Load: _load_inputs()
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#derive" class="md-nav__link">
+<span class="md-ellipsis">
+🔁 Derive: _derive()
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#two-methods" class="md-nav__link">
+<span class="md-ellipsis">
+🔀 Two Methods, One Load
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#owner-share" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 At the owner's share
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#failed-reconstruction" class="md-nav__link">
+<span class="md-ellipsis">
+🛑 A Failed Reconstruction
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#tests-of-the-two-methods" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests of the two methods
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../transfers/" class="md-nav__link">
+<span class="md-ellipsis">
+Transfers
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../fx-conversion/" class="md-nav__link">
+<span class="md-ellipsis">
+FX Conversion
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../prices/" class="md-nav__link">
+<span class="md-ellipsis">
+Unified Price Resolver
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../estimated-at-cost/" class="md-nav__link">
+<span class="md-ellipsis">
+Estimated-at-Cost Fallback
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../economics/" class="md-nav__link">
+<span class="md-ellipsis">
+Economic Stage
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../histories/" class="md-nav__link">
+<span class="md-ellipsis">
+History Builders
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../change-days/" class="md-nav__link">
+<span class="md-ellipsis">
+Change Days
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../../price_resolver/" class="md-nav__link">
+<span class="md-ellipsis">
+Price Resolver
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../split_promote/" class="md-nav__link">
+<span class="md-ellipsis">
+Split &amp; Promote
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../balance_validation/" class="md-nav__link">
+<span class="md-ellipsis">
+Balance Validation
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../brim/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📥 Import (BRIM)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#load-inputs" class="md-nav__link">
+<span class="md-ellipsis">
+📥 Load: _load_inputs()
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#derive" class="md-nav__link">
+<span class="md-ellipsis">
+🔁 Derive: _derive()
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#two-methods" class="md-nav__link">
+<span class="md-ellipsis">
+🔀 Two Methods, One Load
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#owner-share" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 At the owner's share
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#failed-reconstruction" class="md-nav__link">
+<span class="md-ellipsis">
+🛑 A Failed Reconstruction
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#tests-of-the-two-methods" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests of the two methods
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="processing-pipeline">⚙️ Processing Pipeline</h1>
+<p>The service entry:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_lots_analysis_methods</span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">asset_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">broker_ids</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">date_from</span><span class="p">:</span> <span class="n">date_type</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">date_to</span><span class="p">:</span> <span class="n">date_type</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">target_currency</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">selected_lot_ids</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">requested_analyses</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span> <span class="o">|</span> <span class="n">LotAnalysisType</span><span class="p">],</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">matching_methods</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">LotMatchingMethod</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">LotMatchingMethod</span><span class="o">.</span><span class="n">FIFO</span><span class="p">,),</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">reward_allocation</span><span class="p">:</span> <span class="n">RewardAllocation</span> <span class="o">=</span> <span class="n">RewardAllocation</span><span class="o">.</span><span class="n">OWN_LOT</span><span class="p">,</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">apply_ownership_share</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LotsAnalysisMethodsResponse</span><span class="p">:</span>
+</code></pre></div>
+<p>It works in two steps: <code>_load_inputs()</code> reads once what no matching method changes and returns <code>LotsAnalysisInputs</code>;
+<code>_derive()</code> replays the lots once per method and builds the answer.</p>
+<hr />
+<h2 id="load-inputs">📥 Load: <code>_load_inputs()</code></h2>
+<ol>
+<li><strong>Scope.</strong> The report currency (the user's base by default), <code>actual_to</code> (see
+<a href="../estimated-at-cost/">Estimated-at-Cost Fallback</a>), the asset, and the brokers in scope (<code>_get_scope_broker_ids()</code>).
+No broker or no transaction answers at once with the empty response, one empty block per method.</li>
+<li><strong>Rows.</strong> The scope's transactions up to <code>actual_to</code>, the split ratios, the broker shorting flags, and the
+<code>price_history</code> rows (<code>_load_prices()</code>) from the first transaction's date.</li>
+<li><strong>Price series.</strong> One series, <code>build_asset_price_series()</code>, from the price rows and the loaded transactions (see
+<a href="../prices/">Unified Price Resolver</a>). It comes before the engine, which reads it for reference prices.</li>
+<li><strong>Edges.</strong> The transfer legs that cross the scope's edge (<code>_read_at_scope_boundary()</code>); every later step reads the
+list it returns. Then the partners of legs still in transit after <code>actual_to</code> (<code>_load_late_transfer_legs()</code>; see
+<a href="../transfers/">Transfers</a>).</li>
+<li><strong>Income and costs.</strong> The income and FEE / TAX rows. In <code>OWN_LOT</code>, the scope's <code>REWARD</code> rows join the income as
+income in kind. <code>reference_price_lookup()</code> is built over the series (see <a href="../prices/#reference-price">Reference Price</a>).</li>
+<li><strong>Economic inputs</strong>, when an analysis reads income, fees or taxes (<code>LOT_SUMMARY</code>, <code>VALUE_HISTORY</code>,
+<code>RETURN_HISTORY</code>, <code>INCOME_EVENTS</code>). The rates of the income, the costs and the <code>BUY</code> / <code>SELL</code> amounts that weight
+the FEE / TAX split are loaded once. Then <code>build_income_economic_events()</code>, <code>build_cost_economic_events()</code> (with
+the linked parents) and <code>build_engine_transactions()</code>.</li>
+<li><strong>Average-cost lines</strong>, when a WAC analysis is requested: one <code>compute_average_costs()</code> call (see
+<a href="../histories/#wac-lines">WAC Lines</a>).</li>
+<li><strong>Performance scope.</strong> For <code>PERFORMANCE_HISTORY</code> with a broker filter, the rows of every broker the user can see,
+with their own edge and late legs.</li>
+<li><strong>Shares</strong>, with <code>apply_ownership_share</code> (see <a href="#owner-share">At the owner's share</a>).</li>
+</ol>
+<p><strong>Broker scope.</strong> Every broker the user can access, in any role, intersected with <code>broker_ids</code> when that list is not
+empty. By default no owner share applies: quantities, values and P&amp;L are each broker's full figures, unlike the
+portfolio summary. The lot modal says so next to its quantities (<code>brokers.lots.modal.absoluteQuantityTooltip</code>).</p>
+<p><strong>Unusable split ratio.</strong> A split whose ratio fails <code>is_valid_split_ratio()</code> stays in the ratio map: its row is still
+split-linked, and the WAC lines still treat it as a split. The engine skips it: no lot is rescaled, <code>lot_events</code> has no
+<code>SPLIT</code> row for it, and the analysis reports no issue.</p>
+<hr />
+<h2 id="derive">🔁 Derive: <code>_derive()</code></h2>
+<ol>
+<li><strong>Days valued at cost.</strong> <code>at_cost_until = last_day_without_observation(price_series, calendar)</code>, before any replay
+(see <a href="../estimated-at-cost/">Estimated-at-Cost Fallback</a>).</li>
+<li><strong>Replays.</strong> <code>_replay()</code> per method: <code>run_fifo_lot_engine(...)</code>, the owner's share, the selected lots, the withheld
+economics, the performance re-run, and the economic outputs (<code>extract_income_outputs()</code>, <code>extract_cost_outputs()</code>).
+The allocation itself happens inside the engine.</li>
+<li><strong>One rate load.</strong> Each replay registers its needs (<code>_collect_fx_needs()</code>: <code>collect_fx_needs()</code> and
+<code>collect_performance_fx_needs()</code>), then <strong>one</strong> <code>FxRateResolver.load()</code> reads them all.</li>
+<li><strong>Candidate days.</strong> The event dates of every replay, unioned, and <code>price_candidate_days()</code> (see
+<a href="../change-days/">Change Days</a>).</li>
+<li><strong>Valuation maps.</strong> The marks of the candidate days converted into <code>market_prices</code> and <code>estimated_market_prices</code>,
+once, on the base resolver. A <code>LOT_SUMMARY</code> without a daily history reads the last day only.</li>
+<li><strong>Change days.</strong> <code>lot_change_days()</code>: the days a daily series can change on.</li>
+<li><strong>Common parts.</strong> The market price and WAC histories through <code>history_steps()</code>, and <code>stale_fx_pairs</code>.</li>
+<li><strong>Blocks.</strong> <code>_method_analysis()</code> builds each method's sections through its read-only copy of the resolver. Then
+<code>_report_gaps()</code> adds the WAC lines' gaps and every conversion the copy could not make to its <code>data_quality</code>. The
+configured FX pairs it classifies them with are read at most once per request (<code>_ConfiguredFxPairs</code>).</li>
+</ol>
+<hr />
+<h2 id="two-methods">🔀 Two Methods, One Load</h2>
+<p>One request, and the backend never runs the same query twice for the second method.</p>
+<pre class="mermaid"><code>flowchart LR
+  L[_load_inputs&lt;br/&gt;once] --&gt; R1[_replay FIFO]
+  L --&gt; R2[_replay LIFO]
+  R1 &amp; R2 --&gt; N[needs of both&lt;br/&gt;on one resolver]
+  N --&gt; O[one load]
+  O --&gt; C[common parts&lt;br/&gt;market price maps,&lt;br/&gt;change days, WAC]
+  C --&gt; M1[FIFO block&lt;br/&gt;its read-only copy]
+  C --&gt; M2[LIFO block&lt;br/&gt;its read-only copy]</code></pre>
+<ul>
+<li><strong>What is common.</strong> The <code>_REPLAY_FREE_ANALYSES</code> (market price line, average-cost lines) come once; everything that
+reads <code>engine_result</code> goes in the method's block.</li>
+<li><strong>One grid of days.</strong> It is drawn once, on the event dates of every replay together (<code>_event_dates()</code>). The two sets
+are the same: every date a replay derives is the date of a row the analysis reads anyway (pinned by
+<code>test_the_event_dates_are_the_same_in_both_methods</code>).</li>
+<li><strong>Price maps follow what the replays show.</strong> A <code>FAILED</code> replay shows only the replay-free analyses, so it asks and
+reports nothing for the others.</li>
+<li><strong>One load of rates</strong> on the union of what the methods ask. <code>need_days()</code> skips a window already asked whole: the
+market series asks the same window in every method.</li>
+<li><strong>FAILED is the same in both methods.</strong> The four codes that fail a replay read a broker's quantity, which no
+matching method changes; the status still stays per method.</li>
+</ul>
+<p><strong>Gaps per method.</strong> After the load each method converts through <code>fx_resolver.read_only_copy()</code>:</p>
+<ul>
+<li>the copy reads the rates loaded and the windows asked, shared and read-only;</li>
+<li>it starts with a copy of the gaps recorded so far (the load step's and the price maps') and keeps its own;</li>
+<li><code>need</code>, <code>need_days</code> and <code>load</code> raise on a copy, and a copy is refused while a rate asked is not loaded yet.</li>
+</ul>
+<p>So a rate only one method asks degrades that method alone. With stored rates this shows only before a pair's first row
+(a stored rate is carried forward), and then both methods are <code>DEGRADED</code>.</p>
+<p><strong><code>stale_fx_pairs</code></strong> is read on the base resolver, on every currency either method asked. The union may list in one
+block a pair the other method read on the last day; only a hand-made call meets this (lots in two currencies, a
+movement on the last day, no market-series analysis).</p>
+<hr />
+<h2 id="owner-share">🧮 At the owner's share</h2>
+<p><code>get_lots_analysis(..., apply_ownership_share=True)</code> (default <code>False</code>) reads the lots at the share each broker counts for
+the user, as the positions do: an OWNER its <code>share_percentage</code>, any other role the whole broker
+(<code>native_cash.broker_shares</code>). The AI Export asks for it outside the broker page, so its lots and its positions say the
+same quantities. The broker page and the lots page read every broker whole.</p>
+<p>The engine replays the whole quantities — scaling the rows first would break a transfer between brokers owned at
+different shares. <code>financial_math/lots/ownership.py</code> then reads the result piece by piece (<code>shared_engine_result()</code>,
+<code>shared_economic_events()</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Share</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An open fragment</td>
+<td>The broker that holds it; in transit, the broker it left (as the positions value it)</td>
+</tr>
+<tr>
+<td>A closure</td>
+<td>The broker of the fragment it closed</td>
+</tr>
+<tr>
+<td>The lot's base (original quantity and cost; a short's opening proceeds)</td>
+<td>The lot's effective share: its scaled pieces over its whole ones</td>
+</tr>
+<tr>
+<td>An income, fee or tax event</td>
+<td>The broker that paid or charged it, before the allocation (its pools are per broker)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Across two shares the base follows the pieces, so the lot's market and realized P&amp;L are the positions'. The gap a
+transfer between two shares opens stays where the positions report it (<code>ShareMismatch</code>).</li>
+<li>A lot owned at 0 % leaves the answer.</li>
+<li>Only the lot summary (and the replay-free analyses) read the share. Asked with another analysis that reads the
+replay — histories, Gantt, custody, events — the call is refused with <code>ValueError</code>.</li>
+</ul>
+<div class="admonition example">
+<p class="admonition-title">A lot at a co-owned broker</p>
+<p>The user owns 50 % of broker A. A lot of 10 units at A, cost 1,000.00, reads 5 units and 500.00 at the owner's
+share. A sale of 4 at A reads as 2 units sold.</p>
+</div>
+<hr />
+<h2 id="failed-reconstruction">🛑 A Failed Reconstruction</h2>
+<p>A replay that hits a quantitative failure is <code>FAILED</code>. The codes of <code>_QUANTITATIVE_FAILURE_CODES</code> are:</p>
+<ul>
+<li><code>FIFO_SOURCE_QUANTITY_MISSING</code>: a sale or a transfer beyond the quantity held;</li>
+<li><code>SHORT_TRANSFER_NOT_SUPPORTED</code>, <code>SHORT_ADJUSTMENT_NOT_SUPPORTED</code>: a transfer or an adjustment out of SHORT inventory;</li>
+<li><code>TRANSFER_PAIR_MISSING</code>: a transfer leg without its partner.</li>
+</ul>
+<p>The lots it leaves do not match what the account holds, and every later event consumes the wrong ones. Missing data is
+declared, never shown wrong: right after the engine, the service keeps only the analyses that do not read the lots,
+<code>_REPLAY_FREE_ANALYSES</code> — the two average-cost lines and the market price series.</p>
+<ul>
+<li><strong>Withheld.</strong> Every section that reads the lots is <code>None</code>, requested or not: <code>lots</code>, <code>gantt_segments</code>,
+<code>custody_history</code>, <code>lot_events</code>, <code>value_history</code>, <code>return_history</code>, <code>price_history</code>, <code>performance_history</code>,
+<code>income_events</code>, <code>economic_allocation_groups</code>, and the three orphan totals. No rate is registered for them and no lot
+is valued.</li>
+<li><strong>Kept.</strong> The WAC lines come from the transactions, the market price series from the asset's price series (its quotes
+and its <code>BUY</code> / <code>SELL</code> marks): both are built as usual, with their gaps. So are <code>quote_base_quantity</code>,
+<code>calculation_metadata</code> (its <code>requested_analyses</code> are those asked) and <code>data_quality</code>.</li>
+</ul>
+<p><strong>The issues.</strong> <code>data_quality</code> holds the issues that fail the replay and the gaps of what is kept (<code>_report_gaps()</code>):</p>
+<ul>
+<li>the missing rates of the WAC lines and of the market price series, each pair in <code>missing_fx_pairs</code> with its
+<code>MISSING_FX_MARKET</code> / <code>MISSING_FX_RATES</code> issue;</li>
+<li>the WAC lines' <code>MISSING_COST_BASIS</code>.</li>
+</ul>
+<p>The issues about what is withheld are left out: <code>REFERENCE_PRICE_FALLBACK</code> / <code>REFERENCE_PRICE_UNAVAILABLE</code>,
+<code>ASSET_INCOME_NO_ELIGIBLE_LOTS</code> / <code>ASSET_COST_NO_ELIGIBLE_LOTS</code>, the linked charges'
+<code>ASSET_COST_LINKED_PARENT_AFTER_RANGE</code> / <code>ASSET_COST_LINKED_INCOME_NO_ELIGIBLE_LOTS</code>, <code>CURRENT_PRICE_ASSUMED_AT_COST</code>
+(the market price series values nothing at cost), and the rates of the lot figures. One exception: the economic inputs
+are converted before the replay (load step 6), and a rate missing there is still reported.</p>
+<p><strong>The row to fix.</strong> <code>_build_data_quality_report()</code> gives each issue that fails the replay (<code>fails_the_replay()</code>,
+<code>financial_math/fifo/models.py</code>) two more <code>message_params</code>:</p>
+<ul>
+<li><code>transaction_date</code>, the ISO date of its <code>transaction_id</code>;</li>
+<li><code>fails_analysis: true</code>, so a reader needs no list of codes.</li>
+</ul>
+<p><code>transaction_id</code> is always a row of the scope: for a transfer, the giving leg (see
+<a href="../../fifo_lot_engine/splits-and-transfers/#depart">Depart</a>); a copy read at the scope's edge or still in transit keeps
+the id of its row. <code>related_transaction_id</code> is the partner, never the row to fix.</p>
+<p><code>analysis_failure_codes(response)</code> reads them back: the sorted unique codes of the issues that carry <code>fails_analysis</code>.
+The AI Export declares a <code>FAILED</code> asset with them instead of exporting its lots (see
+<a href="../../../../architecture/patterns/ai_export_composition/snapshot_tables/#snapshot-data-tables">Snapshot Data Tables</a>).
+A <code>DEGRADED</code> analysis keeps its figures: its gaps are isolable.</p>
+<hr />
+<h2 id="tests-of-the-two-methods">🧪 Tests of the two methods</h2>
+<ul>
+<li><code>test_lots_analysis_pure.py</code> (<code>./dev.py test services lots-analysis-pure</code>): <code>TestFxRateResolverReadOnlyCopy</code> (an
+identical window read once, a copy's own gaps, a copy that asks and loads nothing, no copy before the load) and
+<code>TestBothMatchingMethods</code> (a rate only one method asks degrades that method only, with a rate reader that has a hole;
+the empty scope answers every method; the flat reading is the common parts and one block).</li>
+<li><code>test_financial/test_lots_analysis_service.py</code> (<code>services roi-fifo-utils</code>): a method alone answers as the same method
+beside the other, in both orders; the event dates are the same in both methods; two methods read what one method
+reads, with and without conversion gaps, the FX actions kept on each block's issues.</li>
+<li><code>test_financial/test_lifo_lot_engine.py</code>: a failed replay fails in both methods with the same codes.</li>
+<li><code>test_api/test_portfolio_api.py</code> (<code>api portfolio</code>): the default, the order of <code>methods</code>, the 422s.</li>
+</ul>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../../javascripts/mathjax.js"></script>
+<script src="../../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../../javascripts/app-sync.js"></script>
+<script src="../../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

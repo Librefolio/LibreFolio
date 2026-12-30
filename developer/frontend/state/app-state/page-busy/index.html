@@ -1,0 +1,1272 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/frontend/state/app-state/page-busy/">
+<link rel="prev" href="../privacy-masking/">
+<link rel="next" href="../../reference-state/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/frontend/state/app-state/page-busy/" hreflang="en">
+<link rel="icon" href="../../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Page Busy - LibreFolio</title>
+<link rel="stylesheet" href="../../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../../javascripts/search-language.js"></script>
+<script src="../../../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../../../stylesheets/diagram-zoom.css">
+<script src="../../../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "🎨 Frontend Development",
+      "item": "https://librefolio.github.io/LibreFolio/developer/frontend/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "🗃️ Store Client System",
+      "item": "https://librefolio.github.io/LibreFolio/developer/frontend/state/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 5,
+      "name": "Page Busy",
+      "item": "https://librefolio.github.io/LibreFolio/developer/frontend/state/app-state/page-busy/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#page-busy" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Page Busy
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../it/developer/frontend/state/app-state/page-busy/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../fr/developer/frontend/state/app-state/page-busy/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../es/developer/frontend/state/app-state/page-busy/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_4">
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" checked>
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_2" checked>
+<label class="md-nav__link" for="__nav_5_7_2" id="__nav_5_7_2_label" tabindex="0">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_7_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_7_2">
+<span class="md-nav__icon md-icon"></span>
+🧠 Core Architecture &amp; State
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_2_1" checked>
+<label class="md-nav__link" for="__nav_5_7_2_1" id="__nav_5_7_2_1_label" tabindex="0">
+<span class="md-ellipsis">
+🗃️ Store Client System
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_7_2_1_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_7_2_1">
+<span class="md-nav__icon md-icon"></span>
+🗃️ Store Client System
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_2_1_2" checked>
+<label class="md-nav__link" for="__nav_5_7_2_1_2" id="__nav_5_7_2_1_2_label" tabindex="0">
+<span class="md-ellipsis">
+App &amp; UI State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="5" aria-labelledby="__nav_5_7_2_1_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_7_2_1_2">
+<span class="md-nav__icon md-icon"></span>
+App &amp; UI State
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../instance-config/" class="md-nav__link">
+<span class="md-ellipsis">
+Instance Configuration
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../instance-notices/" class="md-nav__link">
+<span class="md-ellipsis">
+Instance Notices
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../instance-block/" class="md-nav__link">
+<span class="md-ellipsis">
+Instance Block
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../privacy-masking/" class="md-nav__link">
+<span class="md-ellipsis">
+Privacy Masking
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Page Busy
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Page Busy
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#page-busy-api" class="md-nav__link">
+<span class="md-ellipsis">
+🧰 The API
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#page-busy-triggers" class="md-nav__link">
+<span class="md-ellipsis">
+📍 Where track and join go
+</span>
+</a>
+<nav class="md-nav" aria-label="📍 Where track and join go">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#page-busy-never" class="md-nav__link">
+<span class="md-ellipsis">
+🚫 Never a token
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#page-busy-join" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 join: loads that follow the page
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#page-busy-scope" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Page scope and timeout
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#page-busy-button" class="md-nav__link">
+<span class="md-ellipsis">
+🔘 The button contract
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#page-busy-tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Testing it
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../../reference-state/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference State
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../domain-state/" class="md-nav__link">
+<span class="md-ellipsis">
+Domain State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../transaction-draft/" class="md-nav__link">
+<span class="md-ellipsis">
+Transaction Staging
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../registries/" class="md-nav__link">
+<span class="md-ellipsis">
+Registries &amp; Caches
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../core-infrastructure/" class="md-nav__link">
+<span class="md-ellipsis">
+Core Infrastructure
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../../../fx-chain-algorithm/" class="md-nav__link">
+<span class="md-ellipsis">
+FX Chain Algorithm
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#page-busy-api" class="md-nav__link">
+<span class="md-ellipsis">
+🧰 The API
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#page-busy-triggers" class="md-nav__link">
+<span class="md-ellipsis">
+📍 Where track and join go
+</span>
+</a>
+<nav class="md-nav" aria-label="📍 Where track and join go">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#page-busy-never" class="md-nav__link">
+<span class="md-ellipsis">
+🚫 Never a token
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#page-busy-join" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 join: loads that follow the page
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#page-busy-scope" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Page scope and timeout
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#page-busy-button" class="md-nav__link">
+<span class="md-ellipsis">
+🔘 The button contract
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#page-busy-tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Testing it
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="page-busy">⏳ Page busy: the Refresh button</h1>
+<p>Each page has one <strong>Refresh</strong> button in its own top bar. It spins, greyed and disabled, while the page's «big»
+requests are in flight (the ones the page decided to make to (re)build what it shows) and <strong>never for a reload the
+user did not ask for</strong>. <code>lib/stores/app/pageBusy.svelte.ts</code> (Svelte 5 runes) holds those requests as tokens; its
+header comment is the contract. Paths are relative to <code>frontend/src/</code> unless they start with <code>frontend/</code>.</p>
+<pre class="mermaid"><code>flowchart LR
+    Trigger["user trigger&lt;br&gt;(first load, Refresh, period…)"] --&gt;|"pageBusy.track()"| Store["pageBusy&lt;br&gt;tokens"]
+    Panel["panel's own load"] --&gt;|"pageBusy.join()"| Store
+    BG["background reload&lt;br&gt;(price catch-up, sync)"] -.-&gt;|"no token"| Load["loadAll()"]
+    Store --&gt;|"busy"| Button["Refresh button"]</code></pre>
+<hr />
+<h2 id="page-busy-api">🧰 The API</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Member</th>
+<th style="text-align: left;">Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>track(label, work, options?)</code></td>
+<td style="text-align: left;">Holds a token while <code>work()</code> runs, resolves with its value, and ends the token in <code>finally</code>, on a rejection or a synchronous throw too. What the pages call.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>begin(label, options?)</code>, <code>end(token)</code></td>
+<td style="text-align: left;">The same by hand. <code>end</code> goes by token, not by label, and is idempotent: an unknown, expired or pre-<code>reset()</code> token touches nothing, since ids start at 1 and only grow.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>join(label, work, options?)</code></td>
+<td style="text-align: left;">A load that completes what the page is already doing: <code>track</code> while a token is pending, <code>work()</code> alone on an idle page. Decided at the call.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>reset()</code></td>
+<td style="text-align: left;">Drops every token and clears its timer.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>busy</code></td>
+<td style="text-align: left;">Reactive: at least one token is pending. What the buttons read.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>labels</code></td>
+<td style="text-align: left;">The pending labels, in begin order: diagnostics and tests.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>PAGE_BUSY_TIMEOUT_MS</code></td>
+<td style="text-align: left;"><code>120_000</code>, the default timeout of a token.</td>
+</tr>
+</tbody>
+</table>
+<p>The pending list is a <code>$state.raw</code> replaced on every change, and the writers read it with <code>untrack</code>: <code>track</code> and
+<code>join</code> are called from <code>$effect</code>s, and an effect that depended on the list would run again at every token, or loop
+when it begins one on each run.</p>
+<hr />
+<h2 id="page-busy-triggers">📍 Where <code>track</code> and <code>join</code> go</h2>
+<p><strong>On the trigger, never inside a load function.</strong> The same <code>loadAll()</code> (shared by the Dashboard and the broker detail,
+in <code>lib/features/portfolio-view/PortfolioView.svelte</code>) also reloads the page in background, after a price catch-up or
+for a cache a portfolio mutation marked stale, and that reload must not spin the button. So the token wraps the call
+where the user's request arrives.</p>
+<p><code>PortfolioView</code> builds its labels with <code>busy(name)</code>, which prefixes <code>dashboard-</code> or <code>broker-</code>: <code>busy('period')</code> is
+<code>dashboard-period</code> or <code>broker-period</code>, and so on (<code>dashboard-refresh</code>, <code>broker-pnl-candles</code>, <code>dashboard-contribution</code>…).</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Trigger</th>
+<th style="text-align: left;">Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">The first load, in <code>onMount</code></td>
+<td style="text-align: left;"><code>dashboard-first-load</code> and <code>broker-first-load</code> (<code>busy('first-load')</code>); <code>asset-first-load</code> in <code>routes/(app)/assets/[id]/+page.svelte</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">The Refresh handler</td>
+<td style="text-align: left;"><code>handleSync()</code> of <code>PortfolioView</code> → <code>busy('refresh')</code>. On an asset's page the token sits on the button's <code>onrefresh</code>, <code>asset-refresh</code> around <code>handleUserRefresh()</code>, because <code>handleRefresh()</code> also runs after a sync</td>
+</tr>
+<tr>
+<td style="text-align: left;">A change of period, currency, scope, filter or tab</td>
+<td style="text-align: left;"><code>createDateRangeController(() =&gt; void pageBusy.track(busy('period'), () =&gt; loadAll()))</code>, <code>busy('currency')</code>. On an asset's page <code>asset-period</code>, <code>asset-currency</code>, and the chart's view and calendar window, <code>asset-mode</code> and <code>asset-calendar-window</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">The broker filter</td>
+<td style="text-align: left;"><code>createScopeReloadDebounce()</code> (<code>lib/features/portfolio-view/scopeReloadDebounce.ts</code>): a <code>busy('scope-pending')</code> token spans the 2-second quiet period after the last click, then <code>busy('scope')</code> holds the reload, begun before the wait's token ends, so the page is never idle in between</td>
+</tr>
+<tr>
+<td style="text-align: left;">A reload after a save in a window</td>
+<td style="text-align: left;"><code>assets-reload</code> after a create, an edit or a merge on the Assets list; <code>asset-reload</code> after an edit, a new FX pair or the data editor's save on an asset's page: the page rebuilds what the user just changed</td>
+</tr>
+<tr>
+<td style="text-align: left;">A panel that opens, changes its inputs, or follows the page's Refresh</td>
+<td style="text-align: left;"><code>lib/features/brokers/lots/LotsAnalysisPanel.svelte</code> (<code>lots-panel-load</code>, <code>lots-selection-load</code>, and <code>lots-*-refresh</code> on <code>refreshVersion</code>); <code>lib/features/risk/riskPanelController.svelte.ts</code> (<code>risk-load</code> in <code>applyBaseSignature()</code>, <code>risk-refresh</code> on <code>refreshVersion</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;">The Correlation tab of the Assets list</td>
+<td style="text-align: left;"><code>AssetSetRiskPanel.reload()</code> (<code>lib/features/risk/AssetSetRiskPanel.svelte</code>) hands each section a new <code>refreshVersion</code>, so «Reload All» waits for their <code>risk-refresh</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">A load that completes what the page is doing: <code>join</code></td>
+<td style="text-align: left;">The lazy loads a panel asks by itself: <code>busy('pnl-candles')</code> and <code>busy('contribution')</code>. The Δ over the range on an asset's or an FX pair's page, from an <code>$effect</code>: <code>asset-detail-range-delta</code>, <code>fx-detail-range-delta</code> (<code>routes/(app)/fx/[pair]/+page.svelte</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The other pages follow the same pattern with their own prefixes: <code>brokers-*</code>, <code>fx-*</code>, <code>tx-*</code>, <code>files-*</code>, <code>tools-*</code>,
+<code>tool-*</code>.</p>
+<p>Inside an <code>$effect</code>, read the inputs tracked and start the load untracked, as the lots panel does:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nx">$effect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="p">(</span><span class="nx">open</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">assetId</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">ready</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">currentAssetId</span><span class="p">,</span><span class="w"> </span><span class="nx">currentBrokerIds</span><span class="p">,</span><span class="w"> </span><span class="nx">currentCurrency</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nx">assetId</span><span class="p">,</span><span class="w"> </span><span class="nx">brokerIds</span><span class="p">,</span><span class="w"> </span><span class="nx">currency</span><span class="p">];</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="nx">untrack</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ow">void</span><span class="w"> </span><span class="nx">pageBusy</span><span class="p">.</span><span class="nx">track</span><span class="p">(</span><span class="s1">'lots-panel-load'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">loadMain</span><span class="p">(</span><span class="nx">currentAssetId</span><span class="p">,</span><span class="w"> </span><span class="nx">currentBrokerIds</span><span class="p">,</span><span class="w"> </span><span class="nx">currentCurrency</span><span class="p">)));</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">});</span>
+</code></pre></div>
+<h3 id="page-busy-never">🚫 Never a token</h3>
+<ul>
+<li>the live-price poller;</li>
+<li>an action with an indicator of its own: price and FX sync, the PAC's «Calcola», the import wizard, a save in a
+modal;</li>
+<li>per-card and per-row refreshes, and the small background reads;</li>
+<li>a background reload: on <code>{kind: 'prices'}</code> from the portfolio bus (the end of a price catch-up),
+<code>reloadAfterPriceCatchUp()</code> of <code>PortfolioView</code> calls <code>loadAll()</code> without a token;</li>
+<li>the other views on screen (the risk controller, the lots panel, the Assets and FX pages), which reload the same way
+through <code>onPricesCaughtUp()</code>, and the risk controller's own sync, <code>handleSynced()</code>. See
+<a href="../../domain-state/page-cache/#how-a-page-uses-the-cache">How a page uses the cache</a>;</li>
+<li>the reload after a sync on an asset's page: <code>handlePageSyncComplete()</code> and <code>handleFxPairCreationSynced()</code> call
+<code>handleRefresh()</code> without a token.</li>
+</ul>
+<p>A sync can still make the button wait for a panel: the banner syncs of the Dashboard and the broker detail bump
+<code>refreshVersion</code> (<code>onDataChanged</code> in <code>PortfolioView.svelte</code>), and the asset page's <code>handleRefresh()</code> bumps
+<code>riskRefreshVersion</code>, so an open lots panel or Risk tab reloads under its own token. The risk panels have no refresh
+button of their own: the page's Refresh bumps <code>refreshVersion</code>, and the risk controller and the lots panel reload with
+<code>force</code> under their own tokens.</p>
+<h3 id="page-busy-join">🔗 <code>join</code>: loads that follow the page</h3>
+<p>A new report drops the P&amp;L candles of the growth chart and the contribution of the positions panel, and a panel left
+on that view asks for them again at once.</p>
+<ul>
+<li>After the user's period, currency, scope or Refresh the page is busy, so that load takes a token of its own and the
+button waits for it too.</li>
+<li>After a background reload the page is idle: the load runs without a token, and the button stays still.</li>
+<li>A retry after a failed load (<a href="../../domain-state/lazy-retry/#lazy-report-retry">Lazy sections after a failure</a>) calls the same
+<code>join</code> seconds after the failure, on a page normally idle by then: no token.</li>
+<li>The Δ over the range on an asset's or an FX pair's page joins too. It waits under the user's Refresh, a change of
+period and, on an asset's page, a change of asset or the first load; after a sync it runs without a token.</li>
+</ul>
+<details class="info">
+<summary>Limit: three loads that start before their trigger's token</summary>
+<p>In a flush, the Δ's <code>$effect</code> runs before the effect that begins <code>asset-currency</code> on an asset's page, before
+<code>onMount</code>'s <code>fx-detail-first-load</code> on an FX pair's page and, on a change of pair, before the one that begins
+<code>fx-detail-orientation</code>. Those three loads find the page idle and run without a token: the button may stop a
+moment before the figure lands.</p>
+</details>
+<hr />
+<h2 id="page-busy-scope">🧭 Page scope and timeout</h2>
+<ul>
+<li><strong>Scoped to the page.</strong> <code>routes/(app)/+layout.svelte</code> calls <code>pageBusy.reset()</code> in <code>onNavigate</code> when the route id
+changes, before the new page mounts; a change of parameter on the same route (one asset to another) keeps the
+tokens.</li>
+<li><code>reset</code> is also a client-session reset (<code>registerClientSessionReset('pageBusy', reset)</code>): signing out or switching
+account drops every token. A request of the old page that lands later ends a token that is gone: nothing happens.</li>
+<li><strong>Timeout.</strong> A token that never ends is dropped after <code>PAGE_BUSY_TIMEOUT_MS</code> or its own <code>timeoutMs</code> (a positive,
+finite number; anything else falls back to the default, <code>timeoutOf()</code>), with one <code>console.warn</code> naming its label.
+The request is not cancelled: only the button stops waiting for it.</li>
+</ul>
+<hr />
+<h2 id="page-busy-button">🔘 The button contract</h2>
+<p>Every Refresh button publishes <code>data-busy</code> from <code>pageBusy.busy</code> and is off while it is true:</p>
+<ul>
+<li>The Dashboard's and the broker detail's (<code>lib/features/portfolio-view/PortfolioToolbar.svelte</code>) is a hand-written
+<code>&lt;button&gt;</code> that reads it three times: <code>disabled</code>, <code>data-busy</code>, and the spin of its icon.</li>
+<li>The others are the standard <code>Button</code> with <code>busy={pageBusy.busy}</code> (<code>aria-busy</code>, <code>aria-disabled</code>, the spinner) and
+<code>data-busy</code>.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>&lt;button onclick={handleSync} disabled={pageBusy.busy} data-busy={pageBusy.busy ? 'true' : 'false'} data-testid="sync-button"&gt;
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    &lt;RefreshCw size={14} class={pageBusy.busy ? 'animate-spin' : ''} /&gt;
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>&lt;/button&gt;
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Page</th>
+<th style="text-align: left;">Test id</th>
+<th style="text-align: left;">Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Dashboard</td>
+<td style="text-align: left;"><code>sync-button</code></td>
+<td style="text-align: left;"><code>lib/features/portfolio-view/PortfolioToolbar.svelte</code>, id from <code>DASHBOARD_TESTIDS</code> (<code>portfolioScopeProfile.ts</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Broker detail</td>
+<td style="text-align: left;"><code>broker-refresh</code></td>
+<td style="text-align: left;"><code>lib/features/portfolio-view/PortfolioToolbar.svelte</code>, id from <code>BROKER_TESTIDS</code> (<code>portfolioScopeProfile.ts</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Brokers list</td>
+<td style="text-align: left;"><code>brokers-refresh</code></td>
+<td style="text-align: left;"><code>routes/(app)/brokers/+page.svelte</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Transactions</td>
+<td style="text-align: left;"><code>tx-refresh-button</code></td>
+<td style="text-align: left;"><code>routes/(app)/transactions/+page.svelte</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Files</td>
+<td style="text-align: left;"><code>files-refresh-button</code></td>
+<td style="text-align: left;"><code>routes/(app)/files/+page.svelte</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">FX list</td>
+<td style="text-align: left;"><code>fx-refresh-all-button</code></td>
+<td style="text-align: left;"><code>routes/(app)/fx/+page.svelte</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">FX detail</td>
+<td style="text-align: left;"><code>fx-detail-refresh-btn</code></td>
+<td style="text-align: left;"><code>routes/(app)/fx/[pair]/+page.svelte</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Asset detail</td>
+<td style="text-align: left;"><code>asset-detail-refresh-btn</code></td>
+<td style="text-align: left;"><code>lib/features/assets/detail/AssetDetailToolbarActions.svelte</code>, with <code>busy={pageBusy.busy}</code> from <code>routes/(app)/assets/[id]/+page.svelte</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Assets list</td>
+<td style="text-align: left;"><code>assets-refresh-button</code></td>
+<td style="text-align: left;"><code>routes/(app)/assets/+page.svelte</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Assets list, Correlation tab</td>
+<td style="text-align: left;"><code>risk-reload-button</code> («Reload All»)</td>
+<td style="text-align: left;"><code>routes/(app)/assets/+page.svelte</code>, in place of the list's button on that tab</td>
+</tr>
+<tr>
+<td style="text-align: left;">Tools hub</td>
+<td style="text-align: left;"><code>tools-hub-refresh</code></td>
+<td style="text-align: left;"><code>lib/features/tools/ToolsHub.svelte</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Tool page</td>
+<td style="text-align: left;"><code>tool-host-refresh</code></td>
+<td style="text-align: left;"><code>lib/features/tools/ToolHost.svelte</code></td>
+</tr>
+</tbody>
+</table>
+<p>The two Tools buttons are also disabled while their own load runs or the user is signed out.</p>
+<p><strong>The page root</strong> keeps its own <code>data-busy</code> (<code>dashboard-page</code>, <code>broker-detail-page</code>, <code>brokers-page</code>, <code>files-page</code>, …):
+it follows the page's own loading flags, not the tokens, and it is what <code>waitForSettled()</code>
+(<code>frontend/e2e/fixtures/app-events.ts</code>) waits on. After a price catch-up both stay <code>false</code>: the button because the
+reload holds no token, the root because the shared view runs it as <code>loadAll(false, false, {background: true})</code>
+(step 5 of <a href="../../domain-state/page-cache/#how-a-page-uses-the-cache">How a page uses the cache</a>). The Dashboard and the broker
+detail share the root of <code>PortfolioView</code>.</p>
+<hr />
+<h2 id="page-busy-tests">🧪 Testing it</h2>
+<p><strong>The store</strong>: <code>lib/stores/app/pageBusy.test.ts</code> (Vitest, <code>./dev.py test front-portfolio store-unit</code>) pins the
+tokens, the timeout under fake timers with its single warning, <code>track</code> on a rejection and on a synchronous throw,
+<code>busy</code> re-read by an effect, <code>join</code> on an idle and on a busy page, and that no writer called from an <code>$effect</code> makes
+that effect depend on the store. Its <code>// @vitest-environment jsdom</code> docblock is load-bearing: under <code>node</code>, <code>$effect</code>
+never runs and the «does not run again» cases would pass vacuously.</p>
+<p><strong>The pages</strong>: <code>frontend/e2e/portfolio/page-busy.spec.ts</code> (<code>./dev.py test front-portfolio page-busy</code>). A localhost
+answer lands before an assertion can look, so each case owns the busy state by holding the request that causes it:</p>
+<ol>
+<li><code>hold()</code> parks, through <code>page.route</code>, the request the trigger sends (picked by method, path and body) and lets
+every other one through. <code>heldRequest()</code> fails by name when the trigger never reaches the network. <code>release()</code> lets
+the request go with <code>route.fallback()</code>, not <code>continue()</code>, so it still crosses the page's other routes; <code>dispose()</code>
+runs in <code>finally</code>.</li>
+<li><code>expectBusy()</code> and <code>expectIdle()</code> read only <code>data-busy</code> and <code>disabled</code>: never the spin class, a colour or a text.</li>
+<li>For a request the button must <strong>not</strong> wait for, <code>recordBusy()</code> keeps every value the button's <code>data-busy</code> takes,
+through a <code>MutationObserver</code> in the page, so «it never waited» means never, not «not when the test looked».
+<code>simulateCatchUp()</code> stubs the catch-up status so the tracker sends <code>{kind: 'prices'}</code>.</li>
+<li>Then the <strong>control</strong>, in the same page under the same recording: a period change (the 6M preset) must make the
+button wait, and the record must now contain <code>true</code>. Without it, the silence of step 3 proves nothing.</li>
+<li>The <code>join</code> cases also hold the cascaded P&amp;L candles or contribution: after a background reload the button stays
+idle while they are held; after a period change it waits for them once the period's own report is back.</li>
+<li>The asset pages' cases: an asset's Refresh and a period change hold the chart's price query; the reload after the
+page's own Sync (answered in the browser, nothing written) must leave the button idle, with a period change as its
+control; on the Correlation tab, «Reload All» holds the sections' base wave.</li>
+</ol>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../../javascripts/mathjax.js"></script>
+<script src="../../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../../javascripts/app-sync.js"></script>
+<script src="../../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

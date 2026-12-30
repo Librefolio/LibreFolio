@@ -1,0 +1,1052 @@
+
+<!doctype html>
+<html lang="fr" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/fr/admin/filesystem/">
+<link rel="prev" href="../backup_moving/">
+<link rel="next" href="../../financial-theory/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/admin/filesystem/" hreflang="en">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/it/admin/filesystem/" hreflang="it">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/fr/admin/filesystem/" hreflang="fr">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/es/admin/filesystem/" hreflang="es">
+<link rel="icon" href="../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Structure du Système de Fichiers - LibreFolio</title>
+<link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../static/extra.css">
+<link rel="stylesheet" href="../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../javascripts/search-language.js"></script>
+<script src="../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../stylesheets/diagram-zoom.css">
+<script src="../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "🛠️ Manuel Admin",
+      "item": "https://librefolio.github.io/LibreFolio/fr/admin/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Structure du Système de Fichiers",
+      "item": "https://librefolio.github.io/LibreFolio/fr/admin/filesystem/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#structure-du-systeme-de-fichiers" class="md-skip">
+Aller au contenu
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="En-tête">
+<a href="../../" title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Structure du Système de Fichiers
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Sélectionner la langue">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="../../../admin/filesystem/" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../it/admin/filesystem/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="./" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../es/admin/filesystem/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Rechercher" placeholder="Rechercher" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Recherche">
+<button type="reset" class="md-search__icon md-icon" title="Effacer" aria-label="Effacer" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initialisation de la recherche
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Aller au dépôt" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../" class="md-tabs__link">
+Accueil
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../user/" class="md-tabs__link">
+📘 Manuel Utilisateur
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../" class="md-tabs__link">
+🛠️ Manuel Admin
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../financial-theory/" class="md-tabs__link">
+📚 Théorie Financière
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../developer/" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../gallery/" class="md-tabs__link">
+🖼️ Galerie
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../community/faq/" class="md-tabs__link">
+❤️ Communauté
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="fr" data-lf-root="../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../" title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Aller au dépôt" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../" class="md-nav__link">
+<span class="md-ellipsis">
+Accueil
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 Manuel Utilisateur
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+<label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+<span class="md-ellipsis">
+🛠️ Manuel Admin
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_3">
+<span class="md-nav__icon md-icon"></span>
+🛠️ Manuel Admin
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Vue d'ensemble
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3_2">
+<label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+<span class="md-ellipsis">
+🐳 Installation et exposition
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_3_2">
+<span class="md-nav__icon md-icon"></span>
+🐳 Installation et exposition
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../host_installation/" class="md-nav__link">
+<span class="md-ellipsis">
+Installation sur l'Hôte
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../docker_advanced/" class="md-nav__link">
+<span class="md-ellipsis">
+Docker Avancé
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../service_exposure/" class="md-nav__link">
+<span class="md-ellipsis">
+Exposer en Sécurité
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../connection_checks/" class="md-nav__link">
+<span class="md-ellipsis">
+Vérifier la Sécurité de la Connexion
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3_3">
+<label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="">
+<span class="md-ellipsis">
+⚙️ Configuration du système
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_3_3">
+<span class="md-nav__icon md-icon"></span>
+⚙️ Configuration du système
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../configuration/" class="md-nav__link">
+<span class="md-ellipsis">
+Variables d'environnement
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../email/" class="md-nav__link">
+<span class="md-ellipsis">
+E-mail
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../settings/" class="md-nav__link">
+<span class="md-ellipsis">
+Paramètres Globaux
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../users/" class="md-nav__link">
+<span class="md-ellipsis">
+Utilisateurs et invitations
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" checked>
+<label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="">
+<span class="md-ellipsis">
+🧹 Maintenance et opérations
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_3_4">
+<span class="md-nav__icon md-icon"></span>
+🧹 Maintenance et opérations
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../cli_tools/" class="md-nav__link">
+<span class="md-ellipsis">
+Outils CLI d'administration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../backup_restore/" class="md-nav__link">
+<span class="md-ellipsis">
+Sauvegarde, restauration et déménagement
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Structure du Système de Fichiers
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Structure du Système de Fichiers
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table des matières
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#arborescence-des-repertoires" class="md-nav__link">
+<span class="md-ellipsis">
+🗂️ Arborescence des répertoires
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#contenu-de-chaque-repertoire" class="md-nav__link">
+<span class="md-ellipsis">
+📖 Contenu de chaque répertoire
+</span>
+</a>
+<nav class="md-nav" aria-label="📖 Contenu de chaque répertoire">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#sqlite" class="md-nav__link">
+<span class="md-ellipsis">
+🗃️ sqlite/
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#custom-uploads" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ custom-uploads/
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#broker_reports" class="md-nav__link">
+<span class="md-ellipsis">
+📊 broker_reports/
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#logs" class="md-nav__link">
+<span class="md-ellipsis">
+📝 logs/
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#restore" class="md-nav__link">
+<span class="md-ellipsis">
+♻️ .restore/
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#panel_ticketssqlite3" class="md-nav__link">
+<span class="md-ellipsis">
+🎫 panel_tickets.sqlite3
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#cache" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ cache/
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#secrets" class="md-nav__link">
+<span class="md-ellipsis">
+🔐 secrets/
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#variables-denvironnement" class="md-nav__link">
+<span class="md-ellipsis">
+🌍 Variables d'environnement
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#backup" class="md-nav__link">
+<span class="md-ellipsis">
+💾 Sauvegarde
+</span>
+</a>
+<nav class="md-nav" aria-label="💾 Sauvegarde">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#copy-by-hand" class="md-nav__link">
+<span class="md-ellipsis">
+📦 Copie à la main
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#sauvegarde-docker" class="md-nav__link">
+<span class="md-ellipsis">
+🐳 Sauvegarde Docker
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#what-to-back-up" class="md-nav__link">
+<span class="md-ellipsis">
+✅ Ce qu'il faut sauvegarder
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Théorie Financière
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../developer/" class="md-nav__link">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Galerie
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Communauté
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../javascripts/nav/nav.fr.7cc7d3a9ae.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table des matières
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#arborescence-des-repertoires" class="md-nav__link">
+<span class="md-ellipsis">
+🗂️ Arborescence des répertoires
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#contenu-de-chaque-repertoire" class="md-nav__link">
+<span class="md-ellipsis">
+📖 Contenu de chaque répertoire
+</span>
+</a>
+<nav class="md-nav" aria-label="📖 Contenu de chaque répertoire">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#sqlite" class="md-nav__link">
+<span class="md-ellipsis">
+🗃️ sqlite/
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#custom-uploads" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ custom-uploads/
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#broker_reports" class="md-nav__link">
+<span class="md-ellipsis">
+📊 broker_reports/
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#logs" class="md-nav__link">
+<span class="md-ellipsis">
+📝 logs/
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#restore" class="md-nav__link">
+<span class="md-ellipsis">
+♻️ .restore/
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#panel_ticketssqlite3" class="md-nav__link">
+<span class="md-ellipsis">
+🎫 panel_tickets.sqlite3
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#cache" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ cache/
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#secrets" class="md-nav__link">
+<span class="md-ellipsis">
+🔐 secrets/
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#variables-denvironnement" class="md-nav__link">
+<span class="md-ellipsis">
+🌍 Variables d'environnement
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#backup" class="md-nav__link">
+<span class="md-ellipsis">
+💾 Sauvegarde
+</span>
+</a>
+<nav class="md-nav" aria-label="💾 Sauvegarde">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#copy-by-hand" class="md-nav__link">
+<span class="md-ellipsis">
+📦 Copie à la main
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#sauvegarde-docker" class="md-nav__link">
+<span class="md-ellipsis">
+🐳 Sauvegarde Docker
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#what-to-back-up" class="md-nav__link">
+<span class="md-ellipsis">
+✅ Ce qu'il faut sauvegarder
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="structure-du-systeme-de-fichiers">📂 Structure du système de fichiers</h1>
+<p>Tout ce que LibreFolio stocke réside dans un seul <strong>répertoire de données</strong> : base de données, fichiers téléversés, rapports de courtier, journaux et clé d'instance.
+Le connaître suffit pour les sauvegardes et la maintenance.</p>
+<p><strong>Où se trouve-t-il.</strong> Dans la suite de la page, <code>&lt;data&gt;</code> désigne ce dossier :</p>
+<table>
+<thead>
+<tr>
+<th>Installation</th>
+<th><code>&lt;data&gt;</code> sur l'hôte</th>
+<th><code>&lt;data&gt;</code> dans le conteneur</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hôte (Pipenv)</td>
+<td><code>backend/data/prod/</code> dans le dossier du projet, ou le chemin indiqué dans <code>LIBREFOLIO_DATA_DIR</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>Docker Compose</td>
+<td><code>LibreFolio-data/</code> à côté de <code>docker-compose.yml</code></td>
+<td><code>/app/backend/data/prod-docker</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="arborescence-des-repertoires">🗂️ Arborescence des répertoires</h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>backend/data/
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── 📂 prod/                          # Production data (default)
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>│   ├── 🗃️ sqlite/
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>│   │   └── 📄 app.db                 # Main SQLite database (WAL mode)
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>│   ├── 🖼️ custom-uploads/            # Files uploaded in the app
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>│   ├── 📊 broker_reports/
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>│   │   ├── 📥 uploaded/              # Reports waiting to be read
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>│   │   ├── ✅ parsed/                # Reports read successfully
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>│   │   └── ❌ failed/                # Reports that could not be read
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>│   ├── 📝 logs/                      # Application log files
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>│   ├── 💾 backups/                   # Backups kept by LibreFolio, one folder each
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>│   ├── ♻️ .restore/                  # Created by a restore check, not part of any backup
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>│   ├── 🎭 scenario_catalog/          # Optional: your own stress scenarios
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>│   ├── 🗄️ cache/                     # Safe to delete: PDF preview fonts, fetched again
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>│   ├── 🔐 secrets/                   # Created when LibreFolio first needs the key
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>│   │   └── 🔑 instance.key           # The instance key: back it up, never change it
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>│   ├── 📋 scheduler_state.json       # Scheduled syncs: last run, pending retry
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>│   └── 🎫 panel_tickets.sqlite3      # Only with a hosting panel: tickets already used
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>│
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>└── 🧪 test/                          # Test data (completely isolated)
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>    ├── 🗃️ sqlite/app.db
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>    ├── 🖼️ custom-uploads/
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>    ├── 📊 broker_reports/
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>    └── 📝 logs/
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Dossier</th>
+<th>Ce qu'il contient</th>
+<th>Qui l'écrit ou le lit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🗃️ <code>sqlite/</code></td>
+<td><code>app.db</code> : utilisateurs, courtiers, transactions, actifs, prix, taux de change, paramètres</td>
+<td>Le serveur</td>
+</tr>
+<tr>
+<td>🖼️ <code>custom-uploads/</code></td>
+<td>Fichiers téléversés dans l'application (comme ceux de la page <strong>Fichiers</strong>) et avatars par défaut</td>
+<td>L'application</td>
+</tr>
+<tr>
+<td>📊 <code>broker_reports/</code></td>
+<td>Les rapports de courtier téléversés, triés par statut puis par courtier</td>
+<td>L'import</td>
+</tr>
+<tr>
+<td>📝 <code>logs/</code></td>
+<td><code>librefolio.log</code> et ses archives hebdomadaires</td>
+<td>Le serveur écrit, vous lisez</td>
+</tr>
+<tr>
+<td>💾 <code>backups/</code></td>
+<td>Les sauvegardes conservées sur le serveur, un dossier par sauvegarde</td>
+<td>Sauvegarde et restauration</td>
+</tr>
+<tr>
+<td>🎭 <code>scenario_catalog/</code></td>
+<td>Vos propres scénarios de stress, si vous en avez ajouté</td>
+<td>Vous</td>
+</tr>
+<tr>
+<td>🗄️ <code>cache/</code></td>
+<td>Copies pouvant être téléchargées à nouveau (<code>pdf-fonts/</code>)</td>
+<td>L'aperçu PDF</td>
+</tr>
+<tr>
+<td>🔐 <code>secrets/</code></td>
+<td><code>instance.key</code>, la clé d'instance</td>
+<td>LibreFolio, la première fois qu'il a besoin de la clé</td>
+</tr>
+<tr>
+<td>♻️ <code>.restore/</code></td>
+<td>Les archives téléversées pour une restauration et leurs copies ouvertes, la restauration en attente du prochain démarrage</td>
+<td>Restauration</td>
+</tr>
+<tr>
+<td>📋 <code>scheduler_state.json</code></td>
+<td>Dernière exécution et nouvelle tentative en attente des synchronisations planifiées</td>
+<td>Les synchronisations planifiées</td>
+</tr>
+<tr>
+<td>🎫 <code>panel_tickets.sqlite3</code></td>
+<td>Le registre des tickets qu'un panneau d'hébergement a déjà acceptés (petit fichier SQLite, <code>0600</code>)</td>
+<td>Le serveur, à la première utilisation d'un ticket de panneau</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="contenu-de-chaque-repertoire">📖 Contenu de chaque répertoire</h2>
+<h3 id="sqlite">🗃️ <code>sqlite/</code></h3>
+<ul>
+<li>📎 <code>app.db-wal</code> et <code>app.db-shm</code> : fichiers de travail de SQLite (mode WAL), présents pendant que le serveur tourne. Ne copiez jamais <code>app.db</code> seul lorsque le serveur est démarré.</li>
+<li>🔒 <code>app.db.post-migration.lock</code> : fichier vide utilisé au démarrage, laissez-le en place.</li>
+<li>🗑️ <code>app.db.pre-&lt;fix&gt;-&lt;UTC time&gt;.bak</code> : copie conservée après l'échec d'une <a href="../cli_tools/post_migration_fixes/#post-migration-fixes">correction post-migration</a>. Supprimez-la dès que vous n'en avez plus besoin.</li>
+</ul>
+<h3 id="custom-uploads">🖼️ <code>custom-uploads/</code></h3>
+<p>Chaque fichier a un nom aléatoire et un <code>.json</code> à côté qui le décrit : gardez les paires ensemble.</p>
+<h3 id="broker_reports">📊 <code>broker_reports/</code></h3>
+<p>Un rapport passe de <code>uploaded/</code> à <code>parsed/</code> ou <code>failed/</code> : l'original se trouve toujours dans l'un des trois. À l'intérieur de chacun d'eux se trouve un dossier <code>broker_&lt;id&gt;/</code> par courtier, contenant le rapport sous la forme <code>&lt;uuid&gt;.&lt;ext&gt;</code> avec un <code>&lt;uuid&gt;.json</code> à côté.</p>
+<ul>
+<li><strong>📥 <code>uploaded/</code></strong> — en attente de lecture</li>
+<li><strong>✅ <code>parsed/</code></strong> — lu avec succès</li>
+<li><strong>❌ <code>failed/</code></strong> — n'a pas pu être lu, conservé pour que vous puissiez vérifier pourquoi</li>
+</ul>
+<h3 id="logs">📝 <code>logs/</code></h3>
+<ul>
+<li>📄 <code>librefolio.log</code> : un enregistrement JSON par ligne ; le serveur affiche aussi le journal dans la console.</li>
+<li>🗓️ Chaque lundi (UTC), le fichier est archivé et compressé (<code>.gz</code>) ; les 52 dernières archives, soit un an, sont conservées.</li>
+</ul>
+<p><strong>Quelle quantité écrire.</strong> Dans le fichier <strong><code>.env</code></strong> de LibreFolio (valeur par défaut <code>INFO</code>) :</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>LOG_LEVEL=INFO
+</code></pre></div>
+<details class="info">
+<summary>📶 Niveaux de journalisation — ce que chacun enregistre</summary>
+<p>Chaque niveau enregistre également tous les niveaux plus graves.</p>
+<table>
+<thead>
+<tr>
+<th>Niveau</th>
+<th>Ce qu'il capture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🔬 <code>TRACE</code></td>
+<td>Données granulaires à haute fréquence : taux de change individuels analysés, points de prix par actif</td>
+</tr>
+<tr>
+<td>🐛 <code>DEBUG</code></td>
+<td>Détails internes opérationnels : quel fournisseur a été utilisé, résultats intermédiaires, décisions algorithmiques</td>
+</tr>
+<tr>
+<td>ℹ️ <code>INFO</code> <em>(par défaut)</em></td>
+<td>Opérations utilisateur significatives : synchronisation terminée, import, connexion, ressource créée/supprimée</td>
+</tr>
+<tr>
+<td>⚠️ <code>WARNING</code></td>
+<td>Anomalies récupérables : fallback activé, données optionnelles manquantes, mode dégradé</td>
+</tr>
+<tr>
+<td>❌ <code>ERROR</code></td>
+<td>Erreurs gérées : opérations échouées, corruption de données, fournisseur injoignable</td>
+</tr>
+<tr>
+<td>💀 <code>CRITICAL</code></td>
+<td>Erreurs fatales qui arrêtent le processus</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Production</strong> : <code>LOG_LEVEL=INFO</code> — signal propre, sans bruit</li>
+<li><strong>Dépannage</strong> : <code>LOG_LEVEL=DEBUG</code> — voyez ce que le système décide</li>
+<li><strong>Débogage approfondi FX/prix</strong> : <code>LOG_LEVEL=TRACE</code> — voyez chaque point de données individuel</li>
+</ul>
+</details>
+<p><strong>Lire le journal.</strong> Chaque ligne est un objet JSON : message dans <code>event</code>, niveau dans <code>level</code>, heure (UTC) dans <code>timestamp</code>, trace d'exception dans <code>exception</code>.</p>
+<p>Une ligne écrite pendant une requête porte son <code>request_id</code> ; quand quelque chose échoue, le même identifiant parvient au navigateur : en-tête <code>X-Request-Id</code> de la réponse, corps de l'erreur du serveur, ligne <code>[API]</code> dans la console du navigateur (outils de développement, <strong>Console</strong>).</p>
+<ol>
+<li><strong>Demandez l'identifiant</strong> à l'utilisateur qui signale l'erreur.</li>
+<li>
+<p><strong>Dans le dossier <code>&lt;data&gt;/logs/</code></strong>, lisez ses lignes avec <a href="https://jqlang.org/">jq</a> :</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Every line of one request</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>jq<span class="w"> </span>-cR<span class="w"> </span><span class="s1">'fromjson? | select(.request_id == "3f2a9c0d41b7e865")'</span><span class="w"> </span>librefolio.log
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># The errors, each followed by its traceback</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>jq<span class="w"> </span>-rR<span class="w"> </span><span class="s1">'fromjson? | select(.level == "ERROR" or .level == "CRITICAL") | "\(.timestamp) \(.request_id // "-") \(.event)", (.exception // empty)'</span><span class="w"> </span>librefolio.log
+</code></pre></div>
+<p>Une ligne de requête échouée nomme la méthode et le chemin, jamais la chaîne de requête, les en-têtes ou le corps.</p>
+</li>
+<li>
+<p><code>fromjson?</code> ignore les lignes qui ne sont pas du JSON, comme celles des bibliothèques utilisées par LibreFolio.</p>
+</li>
+<li>Semaine archivée : <code>gzip -dc librefolio.log.2026-10-12.gz | jq -cR …</code>.</li>
+</ol>
+<h3 id="restore">♻️ <code>.restore/</code></h3>
+<p>Créé la première fois qu'une archive est vérifiée pour une restauration, avec les droits <code>0700</code>. Il contient les archives téléversées, leurs copies ouvertes et la restauration confirmée pour le prochain démarrage. Il ne fait jamais partie d'une <a href="../backup_restore/">sauvegarde</a> : n'y touchez pas.</p>
+<h3 id="panel_ticketssqlite3">🎫 <code>panel_tickets.sqlite3</code></h3>
+<p>Présent uniquement lorsqu'un panneau d'hébergement ouvre votre instance. Il n'est pas inclus dans une <a href="../backup_restore/">sauvegarde</a> et une restauration n'y touche pas ; il peut être omis d'une copie manuelle.</p>
+<h3 id="cache">🗄️ <code>cache/</code></h3>
+<p><code>pdf-fonts/</code> : les polices chinoises, japonaises et coréennes que l'aperçu PDF télécharge à la première utilisation lorsque le PDF les utilise, voir <a href="../configuration_security/csp/#csp">La Content-Security-Policy</a>.
+La suppression de ce dossier ne fait perdre aucune donnée ; il ne fait pas partie d'une <a href="../backup_restore/">sauvegarde</a>.</p>
+<h3 id="secrets">🔐 <code>secrets/</code></h3>
+<ul>
+<li>🔑 <code>instance.key</code> est la <a href="../configuration_secrets/instance_key/#instance-key">clé d'instance</a>, à partir de laquelle LibreFolio dérive ses clés de chiffrement. Si elle est absente, LibreFolio la traite comme une première utilisation : il crée une nouvelle clé et ce qui a été chiffré avec l'ancienne ne peut plus être lu.</li>
+<li>🔒 Dossier en <code>0700</code>, fichier en <code>0600</code>, appartenant à l'utilisateur qui exécute LibreFolio. Sinon, le <a href="../configuration_security/startup_checks/#startup-checks">journal de démarrage</a> contient un avertissement, ou une erreur si LibreFolio lui-même ne peut pas les ouvrir.</li>
+<li>⛔ Ne modifiez, ne remplacez ni ne supprimez jamais le fichier <code>instance.key</code> en cours d'utilisation. Si elle est endommagée, ou si LibreFolio a déjà remplacé une clé perdue par une nouvelle : arrêtez LibreFolio et remettez votre copie en place avant que quiconque ne saisisse à nouveau un secret de plugin, voir <a href="../configuration_secrets/instance_key/#instance-key">La clé d'instance</a>.</li>
+<li>♻️ Quand vous restaurez le répertoire de données, remettez <code>secrets/</code> avec lui avant de démarrer LibreFolio. Ne démarrez jamais LibreFolio sur des données restaurées sans leur <code>secrets/</code>.</li>
+<li>⚙️ Avec la clé dans <code>LIBREFOLIO_INSTANCE_KEY</code> ou <code>LIBREFOLIO_INSTANCE_KEY_FILE</code>, LibreFolio n'utilise pas ce dossier.</li>
+</ul>
+<p>🔗 Pour les développeurs : <a href="../../../developer/architecture/database/data_directory/#data-directory">Le répertoire de données sur le disque</a> — chaque fichier, son format et le code qui l'écrit, <code>scenario_catalog/</code> inclus.</p>
+<hr />
+<h2 id="variables-denvironnement">🌍 Variables d'environnement</h2>
+<p><strong>Hôte, dans le fichier <code>.env</code> de LibreFolio</strong>. Un chemin relatif part du dossier du projet :</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>LIBREFOLIO_DATA_DIR=/path/to/data        # production data directory
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>LIBREFOLIO_TEST_DATA_DIR=/path/to/test   # test data directory
+</code></pre></div>
+<p><strong>Docker Compose, dans <code>docker-compose.yml</code>.</strong> Le chemin à l'intérieur du conteneur est fixe : pour conserver les données ailleurs sur l'hôte, modifiez la partie gauche du volume.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./LibreFolio-data:/app/backend/data/prod-docker</span>
+</code></pre></div>
+<p>Les autres variables et le fichier <code>.env</code> : <a href="../configuration/">Configuration</a>.</p>
+<hr />
+<h2 id="backup">💾 Sauvegarde</h2>
+<p>La méthode recommandée est une archive de sauvegarde, réalisée pendant que LibreFolio continue de fonctionner : <a href="../backup_restore/">Sauvegarde, restauration et déplacement de votre instance</a>.</p>
+<pre class="mermaid"><code>flowchart LR
+    subgraph A [Dans chaque archive de sauvegarde]
+        DB["sqlite/app.db"]
+        UP["custom-uploads/"]
+        BR["broker_reports/"]
+        SC["scenario_catalog/"]
+    end
+    subgraph S [Uniquement dans une archive sécurisée]
+        K["secrets/instance.key"]
+    end
+    subgraph N [Jamais dans une archive]
+        L["logs/"]
+        C["cache/"]
+        B["backups/"]
+        R[".restore/"]
+        T["scheduler_state.json&lt;br/&gt;panel_tickets.sqlite3"]
+    end</code></pre>
+<p>Une archive contient ce que vous ne pourriez pas récupérer ; le reste est reconstruit, ou n'appartient qu'à ce serveur. La clé d'instance ne va que dans une archive sécurisée, chiffrée avec son mot de passe.</p>
+<ul>
+<li><strong>En ligne de commande</strong>, <code>./dev.py backup create</code> : un zip de la base de données, des fichiers téléversés, des rapports de courtier et des scénarios de stress, par défaut dans un dossier qui lui est propre dans <code>&lt;data&gt;/backups/</code>. Voir <a href="../cli_backup/#backup">Sauvegarder l'instance</a> et, pour la commande dans le conteneur, <a href="../cli_backup/docker/#backup-docker">Sauvegarder avec Docker</a>.</li>
+<li>L'archive <strong>exclut <code>secrets/</code></strong>, que vous sauvegardez séparément (<a href="#what-to-back-up">Ce qu'il faut sauvegarder</a>), sauf si vous la rendez <a href="../backup_restore/secure/#secure">sécurisée</a> avec <code>--encrypt</code> : une archive sécurisée contient la clé d'instance générée par LibreFolio.</li>
+<li>L'alternative consiste à copier le répertoire de données à la main, comme ci-dessous.</li>
+</ul>
+<h3 id="copy-by-hand">📦 Copie à la main</h3>
+<ol>
+<li><strong>Arrêtez le serveur</strong>, pour la cohérence de la base de données.</li>
+<li>
+<p><strong>Depuis le dossier du projet</strong>, copiez tout le répertoire de données :</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Stop the server first (to ensure database consistency)</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>cp<span class="w"> </span>-r<span class="w"> </span>backend/data/prod/<span class="w"> </span>/path/to/backup/librefolio-<span class="k">$(</span>date<span class="w"> </span>+%Y%m%d<span class="k">)</span>/
+</code></pre></div>
+<p>Résultat : une copie complète et datée de <code>&lt;data&gt;</code>.</p>
+</li>
+</ol>
+<p>Cette copie, comme celle de Docker ci-dessous, inclut aussi <code>backups/</code>, avec toutes les sauvegardes que LibreFolio y conserve (<a href="../backup_restore/kept/#kept-backups">Sauvegardes conservées sur le serveur</a>) : supprimez d'abord celles dont vous n'avez plus besoin, configurez le <a href="../backup_restore/kept/#backup-cleanup">nettoyage automatique</a>, ou excluez le dossier.</p>
+<h3 id="sauvegarde-docker">🐳 Sauvegarde Docker</h3>
+<p>Le répertoire de données est le dossier <code>LibreFolio-data/</code> sur l'hôte : aucune commande de copie Docker.</p>
+<ol>
+<li>
+<p><strong>Depuis le dossier de <code>docker-compose.yml</code></strong>, arrêtez le conteneur, copiez, redémarrez :</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>stop<span class="w"> </span>librefolio
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>cp<span class="w"> </span>-r<span class="w"> </span>./LibreFolio-data/<span class="w"> </span>/path/to/backup/librefolio-<span class="k">$(</span>date<span class="w"> </span>+%Y%m%d<span class="k">)</span>/
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>docker<span class="w"> </span>compose<span class="w"> </span>start<span class="w"> </span>librefolio
+</code></pre></div>
+<p>Résultat : une copie cohérente ; le serveur ne reste arrêté que pendant la durée de la copie.</p>
+</li>
+</ol>
+<details class="tip">
+<summary>🔄 Sauvegarder la base de données sans arrêter le serveur</summary>
+<p>La sauvegarde en ligne de SQLite réalise une copie cohérente pendant que le serveur tourne. Elle nécessite l'outil <code>sqlite3</code> :</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>sqlite3<span class="w"> </span>backend/data/prod/sqlite/app.db<span class="w"> </span><span class="s2">".backup '/path/to/backup/app.db'"</span>
+</code></pre></div>
+<p>Avec Docker, la base de données est <code>./LibreFolio-data/sqlite/app.db</code>. Cette commande ne copie que la base de données : copiez les dossiers listés ci-dessous comme d'habitude.</p>
+</details>
+<h3 id="what-to-back-up">✅ Ce qu'il faut sauvegarder</h3>
+<p>Au minimum, sauvegardez :</p>
+<ol>
+<li><strong><code>sqlite/app.db</code></strong> — Toutes vos données (utilisateurs, transactions, paramètres, taux de change)</li>
+<li><strong><code>custom-uploads/</code></strong> — Fichiers téléversés par l'utilisateur (avatars, documents)</li>
+<li><strong><code>broker_reports/</code></strong> — Les rapports de courtier originaux, au cas où vous auriez besoin de les importer à nouveau</li>
+<li><strong><code>scenario_catalog/</code></strong> — Vos propres scénarios de stress, si vous en avez ajouté</li>
+<li><strong><code>secrets/</code></strong> — La clé d'instance, si LibreFolio l'a créée</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">🔑 Conservez <code>secrets/</code> avec les données, et gardez-le privé</p>
+<p>Sauvegardez <code>secrets/</code> avec la base de données et gardez les copies aussi privées que la base de données. Ne modifiez ni ne supprimez jamais la clé d'instance en cours d'utilisation : ce qui est chiffré avec elle ne peut plus être lu. Lors d'une restauration, remettez <code>secrets/</code> avec les données avant de démarrer LibreFolio.</p>
+<p>Seul l'utilisateur qui exécute LibreFolio peut ouvrir <code>secrets/</code>. Il en va de même pour <code>backups/</code>, créé à la première sauvegarde, et <code>.restore/</code>, créé la première fois qu'une archive est vérifiée pour une restauration : LibreFolio crée les deux avec les droits <code>0700</code>, et les archives dans <code>backups/</code> avec les droits <code>0600</code>.</p>
+<p>Si <code>cp</code> signale <code>Permission denied</code> dans l'un d'eux, par exemple avec Docker lorsque votre utilisateur hôte n'est pas celui du conteneur, copiez en tant que root et conservez les permissions : <code>sudo cp -a</code>. La suppression d'une ancienne archive de <code>backups/</code> échoue de la même manière : utilisez <code>sudo rm</code>.</p>
+</div>
+<p>Si l'espace de stockage est limité, conservez au moins <code>sqlite/app.db</code>, qui contient toutes les données structurées, et le petit dossier <code>secrets/</code> : les fichiers et les rapports peuvent être téléversés à nouveau si vous les avez encore.</p>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Retour en haut de la page
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
+<script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../javascripts/mathjax.js"></script>
+<script src="../../../javascripts/lib-loader.js"></script>
+<script src="../../../javascripts/dashboard-check.js"></script>
+<script src="../../../javascripts/app-sync.js"></script>
+<script src="../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../javascripts/moved-anchors.js"></script>
+<script src="../../../javascripts/bmc-widget.js"></script>
+<script src="../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../javascripts/home-stats.js"></script>
+</body>
+</html>

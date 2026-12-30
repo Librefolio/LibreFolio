@@ -1,0 +1,36 @@
+{
+  "libraries": {
+    "lf-emoji": {
+      "versions": [
+        {
+          "hash": "4e14e1c13821e097",
+          "built_at": "2026-12-22T14:54:46.419869+00:00",
+          "emoji_count": 348,
+          "size": 352724
+        },
+        {
+          "hash": "78bdb9954a597092",
+          "built_at": "2026-12-29T01:26:39.347347+00:00",
+          "emoji_count": 349,
+          "size": 353432
+        },
+        {
+          "hash": "61faaa1c71395431",
+          "built_at": "2026-12-29T21:46:59.845392+00:00",
+          "emoji_count": 350,
+          "size": 354428
+        }
+      ],
+      "type": "emoji-subset",
+      "url": "https://raw.githubusercontent.com/googlefonts/noto-emoji/v2.051/fonts/Noto-COLRv1-noflags.ttf",
+      "sha256": "469e3b92d63cfc203789f8742f1835b8672c7b5995ab4a832f1699b712a5afcc",
+      "fingerprint": "61faaa1c71395431",
+      "emoji_count": 350,
+      "glyph_count": 5030,
+      "size": 354428,
+      "updated_at": "2026-12-29T21:46:59.845377+00:00"
+    }
+  },
+  "versions": [],
+  "last_check": "2026-12-30T03:13:05.291166+00:00"
+}

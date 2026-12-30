@@ -1,0 +1,1632 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/architecture/security/passwords/">
+<link rel="prev" href="../sessions/">
+<link rel="next" href="../account-tokens/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/architecture/security/passwords/" hreflang="en">
+<link rel="icon" href="../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Passwords and the Sign-in Limit - LibreFolio</title>
+<link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../javascripts/search-language.js"></script>
+<script src="../../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../../stylesheets/diagram-zoom.css">
+<script src="../../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Security & Authentication",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/security/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Passwords and the Sign-in Limit",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/security/passwords/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#passwords-and-the-sign-in-limit" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Passwords and the Sign-in Limit
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../it/developer/architecture/security/passwords/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../fr/developer/architecture/security/passwords/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../es/developer/architecture/security/passwords/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" checked>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_3" checked>
+<label class="md-nav__link" for="__nav_5_4_3" id="__nav_5_4_3_label" tabindex="0">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_4_3_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_3">
+<span class="md-nav__icon md-icon"></span>
+⚙️ Core Systems
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_3_1" checked>
+<label class="md-nav__link" for="__nav_5_4_3_1" id="__nav_5_4_3_1_label" tabindex="0">
+<span class="md-ellipsis">
+Security &amp; Authentication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_4_3_1_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_3_1">
+<span class="md-nav__icon md-icon"></span>
+Security &amp; Authentication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sign-in/" class="md-nav__link">
+<span class="md-ellipsis">
+Sign-in and the Session Cookie
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sessions/" class="md-nav__link">
+<span class="md-ellipsis">
+Sessions and the Email Address
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Passwords and the Sign-in Limit
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Passwords and the Sign-in Limit
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#password-rules" class="md-nav__link">
+<span class="md-ellipsis">
+🔏 Password Rules
+</span>
+</a>
+<nav class="md-nav" aria-label="🔏 Password Rules">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#password-rules-entry-points" class="md-nav__link">
+<span class="md-ellipsis">
+🚪 Where a new password is checked
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#password-rules-app" class="md-nav__link">
+<span class="md-ellipsis">
+📡 The rules in the app
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#password-rules-other" class="md-nav__link">
+<span class="md-ellipsis">
+🔁 Other passwords, the same rules
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#password-rules-tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests of the password rules
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit" class="md-nav__link">
+<span class="md-ellipsis">
+🚦 Failed Sign-in Limit
+</span>
+</a>
+<nav class="md-nav" aria-label="🚦 Failed Sign-in Limit">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#login-limit-functions" class="md-nav__link">
+<span class="md-ellipsis">
+🧰 The functions
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-routes" class="md-nav__link">
+<span class="md-ellipsis">
+🛣️ The four routes
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-refusal" class="md-nav__link">
+<span class="md-ellipsis">
+🛑 The refusal
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-shared-counts" class="md-nav__link">
+<span class="md-ellipsis">
+🔑 What shares a count
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-not-limited" class="md-nav__link">
+<span class="md-ellipsis">
+🙅 Not limited, on purpose
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-switch" class="md-nav__link">
+<span class="md-ellipsis">
+🎚️ The switch
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-test-lanes" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 The test lanes run with it off
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-memory" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Per process, in memory
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-proxy" class="md-nav__link">
+<span class="md-ellipsis">
+🔀 Behind a reverse proxy
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-app" class="md-nav__link">
+<span class="md-ellipsis">
+🖥️ In the app
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests of the sign-in limit
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../account-tokens/" class="md-nav__link">
+<span class="md-ellipsis">
+Single-use Account Tokens
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../account-token-links/" class="md-nav__link">
+<span class="md-ellipsis">
+Links That Carry a Token
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secrets/" class="md-nav__link">
+<span class="md-ellipsis">
+Secrets and the Instance Key
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../configuration-checks/" class="md-nav__link">
+<span class="md-ellipsis">
+Configuration Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../endpoints/" class="md-nav__link">
+<span class="md-ellipsis">
+Endpoint Protection
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../requests-and-errors/" class="md-nav__link">
+<span class="md-ellipsis">
+Requests and Validation
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../error-answers/" class="md-nav__link">
+<span class="md-ellipsis">
+Error Answers
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../instance-block/" class="md-nav__link">
+<span class="md-ellipsis">
+Instance Block and Restore Gates
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secure-backups/" class="md-nav__link">
+<span class="md-ellipsis">
+Secure Backups (.lfbk)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secure-backups-leftovers/" class="md-nav__link">
+<span class="md-ellipsis">
+Backup Leftovers and Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sealed-backups/" class="md-nav__link">
+<span class="md-ellipsis">
+Sealed Backups (.tar)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../restore-check/" class="md-nav__link">
+<span class="md-ellipsis">
+What a Restore Refuses
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../backup-restore/" class="md-nav__link">
+<span class="md-ellipsis">
+Restoring a Backup
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../backup-restore-apply/" class="md-nav__link">
+<span class="md-ellipsis">
+Applying a Restore
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../address-probe/" class="md-nav__link">
+<span class="md-ellipsis">
+Address Probe
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../logs-and-output/" class="md-nav__link">
+<span class="md-ellipsis">
+Logs and Output
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../response-headers/" class="md-nav__link">
+<span class="md-ellipsis">
+Response Headers
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../response-headers-third-party/" class="md-nav__link">
+<span class="md-ellipsis">
+Third-Party Files
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../deployment/" class="md-nav__link">
+<span class="md-ellipsis">
+HTTPS and Deployment
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../../users_and_brokers/" class="md-nav__link">
+<span class="md-ellipsis">
+Users &amp; Roles
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../access_control/" class="md-nav__link">
+<span class="md-ellipsis">
+🔐 Access Control &amp; User Admin
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../settings/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Settings System
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../settings_cache/" class="md-nav__link">
+<span class="md-ellipsis">
+Cache Registry &amp; Admin
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#password-rules" class="md-nav__link">
+<span class="md-ellipsis">
+🔏 Password Rules
+</span>
+</a>
+<nav class="md-nav" aria-label="🔏 Password Rules">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#password-rules-entry-points" class="md-nav__link">
+<span class="md-ellipsis">
+🚪 Where a new password is checked
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#password-rules-app" class="md-nav__link">
+<span class="md-ellipsis">
+📡 The rules in the app
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#password-rules-other" class="md-nav__link">
+<span class="md-ellipsis">
+🔁 Other passwords, the same rules
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#password-rules-tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests of the password rules
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit" class="md-nav__link">
+<span class="md-ellipsis">
+🚦 Failed Sign-in Limit
+</span>
+</a>
+<nav class="md-nav" aria-label="🚦 Failed Sign-in Limit">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#login-limit-functions" class="md-nav__link">
+<span class="md-ellipsis">
+🧰 The functions
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-routes" class="md-nav__link">
+<span class="md-ellipsis">
+🛣️ The four routes
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-refusal" class="md-nav__link">
+<span class="md-ellipsis">
+🛑 The refusal
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-shared-counts" class="md-nav__link">
+<span class="md-ellipsis">
+🔑 What shares a count
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-not-limited" class="md-nav__link">
+<span class="md-ellipsis">
+🙅 Not limited, on purpose
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-switch" class="md-nav__link">
+<span class="md-ellipsis">
+🎚️ The switch
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-test-lanes" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 The test lanes run with it off
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-memory" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Per process, in memory
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-proxy" class="md-nav__link">
+<span class="md-ellipsis">
+🔀 Behind a reverse proxy
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-app" class="md-nav__link">
+<span class="md-ellipsis">
+🖥️ In the app
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#login-limit-tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests of the sign-in limit
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="passwords-and-the-sign-in-limit">🔏 Passwords and the Sign-in Limit</h1>
+<h2 id="password-rules">🔏 Password Rules</h2>
+<p>The rules a new password must meet are written once, in <code>backend/app/services/accounts/password_policy.py</code>, and every
+way of choosing a password applies them. The command line, the API and the app read the same list, so they cannot
+disagree on what a strong password is.</p>
+<ul>
+<li><strong>The rules.</strong> <code>PASSWORD_RULES</code>, in this order: <code>min_length</code> (value <code>MIN_LENGTH</code>, 8), <code>uppercase</code>, <code>lowercase</code>,
+<code>digit</code>, <code>special</code>.</li>
+<li><strong>The check.</strong> <code>failed_rules(password)</code> returns the codes of the rules a password misses, in that order; an empty
+list means it meets them all.</li>
+<li><strong>Unicode classes.</strong> Each class is a Unicode general category (<code>unicodedata.category()</code>): an uppercase letter is
+<code>Lu</code>, a lowercase one <code>Ll</code>, a digit <code>Nd</code>. A symbol, for <code>special</code>, is any character that is neither a letter (<code>L*</code>),
+nor a number (<code>N*</code>), nor whitespace. The length counts characters, that is code points.</li>
+<li><strong>Stored passwords stay valid.</strong> The login never checks the rules: they apply only when a new password is chosen,
+so a stored password that misses them keeps signing in.</li>
+</ul>
+<div class="admonition example">
+<p class="admonition-title">How characters are classed</p>
+<p><code>É</code> is an uppercase letter and <code>é</code> a lowercase one; <code>٣</code> (Arabic-Indic three) is a digit; <code>€</code> and <code>_</code> are symbols.
+A space is not a symbol. <code>²</code> is a number (<code>No</code>) but not a digit, so it meets neither <code>digit</code> nor <code>special</code>.</p>
+</div>
+<h3 id="password-rules-entry-points">🚪 Where a new password is checked</h3>
+<p>Each entry point checks the new password first, as soon as the request body is valid (and, for <code>change-password</code>,
+the session and the <a href="#login-limit">failed sign-in limit</a>):</p>
+<table>
+<thead>
+<tr>
+<th>Entry point</th>
+<th>Checked before</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /api/v1/auth/register</code></td>
+<td>The registration mode, the invitation, the user limit, a username holding <code>@</code> (<a href="../sign-in/#sign-in-identifier">Which Account an Identifier Names</a>), and whether the username or the email is taken; for the first account of an empty instance too. A refused registration spends no invitation</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/auth/change-password</code></td>
+<td>The current password, and the rule that the new one must differ from it</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/auth/password-reset</code> (<a href="../../access_control/reset_links/#reset-links">reset links</a>)</td>
+<td>The link's token: with a weak password the link is not even read, so a valid link stays valid</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/auth/setup</code> (<a href="../../access_control/initial_admin/#initial-admin">setup link</a> of the initial administrator)</td>
+<td>The link's token, likewise</td>
+</tr>
+<tr>
+<td><code>./dev.py user create</code>, <code>./dev.py user reset</code></td>
+<td>Anything in the database, the username included: <code>validate_password()</code> in <code>scripts/user_cli.py</code> is a thin wrapper over <code>failed_rules()</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The refusal.</strong> The four routes call <code>_refuse_weak_password()</code> (<code>backend/app/api/v1/auth.py</code>), which answers <code>400</code>
+with <code>{"error_code": "PASSWORD_TOO_WEAK", "message": "The password does not meet the password rules", "rules": […]}</code>
+in <code>detail</code>, <code>rules</code> being the codes missed, in the rules' order.</li>
+<li><strong>Nothing is written</strong>: a refused change or reset leaves the password, the session version and the sessions as they
+were.</li>
+<li><strong>The command line</strong> prints <code>❌ Password does not meet security requirements:</code>, then one line per rule missed that
+starts with its code (<code>_RULE_MESSAGES</code>), such as <code>min_length: the password must be at least 8 characters long</code>, and
+exits with <code>1</code>.</li>
+<li><strong>The schemas.</strong> <code>AuthRegisterRequest.password</code>, <code>ChangePasswordRequest.new_password</code>,
+<code>PasswordResetRequest.new_password</code> and <code>AdminSetupRequest.new_password</code> (<code>backend/app/schemas/auth.py</code>) only require
+a non-empty string (<code>min_length=1</code>). An empty password is a <code>422</code> of the request validation, not
+<code>PASSWORD_TOO_WEAK</code>; the length is the policy's rule.</li>
+</ul>
+<h3 id="password-rules-app">📡 The rules in the app</h3>
+<p><code>password_rules_public()</code> is the list <code>GET /api/v1/system/instance</code> publishes as <code>accounts.password_rules</code>:
+<code>[{code, value}]</code> (<code>PasswordRuleRead</code>), <code>value</code> being <code>null</code> for every rule but <code>min_length</code>
+(<a href="../../settings/public_instance/#public-instance-configuration">Public instance configuration</a>).</p>
+<ul>
+<li>The app draws and checks that list under every new-password field, in
+<code>frontend/src/lib/features/auth/passwordRules.ts</code>
+(<a href="../../../frontend/components/features/auth/passwords/#passwordstrength">PasswordStrength</a>).</li>
+<li>It uses the same classes: <code>\p{Lu}</code>, <code>\p{Ll}</code>, <code>\p{Nd}</code>, a symbol <code>[^\p{L}\p{N}\s]</code>, the length in code points. So a
+rule changed here reaches the interface without a change of its own.</li>
+<li>A code the app does not know is not checked there: the server decides.</li>
+</ul>
+<h3 id="password-rules-other">🔁 Other passwords, the same rules</h3>
+<ul>
+<li><code>failed_rules(password, rules=…)</code> and <code>password_rules_public(rules=…)</code> take a list made from these rules instead of
+<code>PASSWORD_RULES</code>. With <code>rules</code> left <code>None</code>, the default, they read <code>PASSWORD_RULES</code> at each call, so a change there
+reaches every list made from it.</li>
+<li><code>rules_with_minimum_length(n, rules=None)</code> gives those rules with a minimum length of at least <code>n</code> characters:
+raised, never lowered, the other rules and their order kept (<code>ValueError</code> for <code>n</code> below 1).</li>
+<li>The password of a <a href="../secure-backups/#secure-backups">secure backup</a> takes the accounts' rules with at least 12
+characters: <code>archive_password_rules()</code> and <code>ARCHIVE_PASSWORD_MIN_LENGTH</code>, in
+<code>backend/app/services/platform/instance_backup/secure.py</code>.</li>
+<li><code>GET /backup/instance/options</code> publishes them in the same <code>[{code, value}]</code> shape (<code>InstanceBackupOptions</code>). The
+Backup tab draws them with <code>PasswordStrength</code> through its <code>rules</code> prop, which replaces the instance configuration's
+list.</li>
+</ul>
+<h3 id="password-rules-tests">🧪 Tests of the password rules</h3>
+<ul>
+<li><code>./dev.py test services password-policy</code> (<code>backend/test_scripts/test_services/test_password_policy.py</code>):
+POLICY-000 to POLICY-006, the published list, the order of <code>failed_rules()</code>, the Unicode classes, the length in code
+points; B4-RULES-01 to B4-RULES-09, <code>rules=</code> and <code>rules_with_minimum_length()</code>.</li>
+<li><code>./dev.py test api auth</code> (<code>test_api/test_auth_api.py</code>, REG-004, CHPWD-005 and PWD-001 to PWD-008): registration and
+password change, the new password checked before the current one, a login that never checks.</li>
+<li><code>./dev.py test api registration</code> (<code>test_api/test_registration_api.py</code>, RESET-004, RESET-006, RESET-007 and
+RULES-001 to RULES-003): the reset link and the invitation left unspent, the order of the checks, the first account,
+the <code>accounts</code> block.</li>
+<li><code>./dev.py test api admin-setup</code> (<code>test_api/test_admin_setup_api.py</code>, SETUP-006, SETUP-007 and SETUP-011): the setup
+link left unspent, the password read before the token.</li>
+<li><code>./dev.py test utils dev-cli-image</code> (<code>test_utilities/test_dev_cli_image.py</code>, IMG-031 to IMG-031d):
+<code>validate_password()</code>, then <code>user create</code> and <code>user reset</code> on a copy of the image's files.</li>
+<li>The app: <code>./dev.py test front-utility core-unit</code> (<code>passwordRules.test.ts</code>) and
+<code>./dev.py test front-utility component-unit</code> (<code>PasswordStrength.test.ts</code>).</li>
+</ul>
+<h2 id="login-limit">🚦 Failed Sign-in Limit</h2>
+<p>The sign-in counts its failures and stops checking passwords once there are too many, so a password cannot be guessed
+at the pace bcrypt allows. The module is <code>backend/app/services/accounts/login_throttle.py</code>.</p>
+<ul>
+<li>It counts with the <a href="../../../backend/email/limits/#rate-window">sliding-window limiter</a>
+(<code>backend/app/utils/runtime/rate_window.py</code>).</li>
+<li>It keys the address its callers pass with <code>client_rate_key()</code> (<a href="../deployment/#client-address">The Client's Address</a>).</li>
+<li>At the routes of <code>auth.py</code> that address is <code>rate_limit_address(request)</code>: <code>None</code> behind a local
+<a href="../deployment/#untrusted-proxy">proxy nobody trusts</a>, where only the identifier's limit applies.</li>
+</ul>
+<pre class="mermaid"><code>flowchart LR
+    A["Sign-in"] --&gt; B{"refusal():&lt;br/&gt;a limit full?"}
+    B -- yes --&gt; R["429 TOO_MANY_ATTEMPTS&lt;br/&gt;Retry-After, not counted"]
+    B -- no --&gt; C{"Password&lt;br/&gt;right?"}
+    C -- no --&gt; F["record_failure():&lt;br/&gt;+1 pair, +1 address"]
+    C -- yes --&gt; S["record_success():&lt;br/&gt;its pair forgotten"]</code></pre>
+<table>
+<thead>
+<tr>
+<th>Limiter</th>
+<th>Key</th>
+<th>Limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LOGIN_BY_IDENTIFIER</code></td>
+<td><code>failure_key(identifier, address)</code>: the pair <code>(identifier_key(identifier), client_rate_key(address))</code>; without an address, <code>identifier_key(identifier)</code> alone</td>
+<td>10 failures in 15 minutes (<code>WINDOW_SECONDS</code>)</td>
+</tr>
+<tr>
+<td><code>LOGIN_BY_ADDRESS</code></td>
+<td><code>client_rate_key(address)</code>: an IPv4 address whole, an IPv6 one by its /64</td>
+<td>50 failures in 15 minutes</td>
+</tr>
+</tbody>
+</table>
+<p>The identifier's key is the typed text, stripped, with A–Z folded and nothing else (<code>user_service.email_fold()</code>),
+whether an account matches it or not.</p>
+<p><strong>Why a pair.</strong> Whoever knows an owner's email cannot lock the owner out: their failures refuse that identifier from
+their own address only. The price is that each address gets its own ten tries per account; the address's fifty still
+bound each address, and every guess still runs bcrypt.</p>
+<div class="admonition example">
+<p class="admonition-title">Ten failures from one address</p>
+<p>Ten wrong passwords for <code>alice</code> from <code>203.0.113.5</code> refuse <code>alice</code> from there for 15 minutes. From <code>198.51.100.7</code>
+her right password signs in, and that sign-in leaves the ten failures of <code>203.0.113.5</code> where they are.</p>
+</div>
+<div class="admonition example">
+<p class="admonition-title">Which identifiers share a key</p>
+<p><code>" Alice "</code>, <code>"ALICE"</code> and <code>"alice"</code> share one key. <code>"Émile"</code> and <code>"émile"</code> do not: only A–Z is folded.</p>
+</div>
+<h3 id="login-limit-functions">🧰 The functions</h3>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>refusal(identifier, address) -&gt; RateDecision \| None</code></td>
+<td><code>None</code> while both limits allow one more failure; otherwise the refusing decision (<code>allowed</code> false, <code>remaining</code> 0), the longer <code>retry_after</code> when both refuse. It only looks (<code>peek()</code>): no call counts</td>
+</tr>
+<tr>
+<td><code>record_failure(identifier, address)</code></td>
+<td>One failure for the pair and one for the address (<code>hit()</code>), the address's only with an address</td>
+</tr>
+<tr>
+<td><code>record_success(identifier, address)</code></td>
+<td>Forgets the pair's failures (<code>reset()</code>). The same identifier from other addresses keeps its own, and so does the address: resetting them all would give whoever fails elsewhere ten fresh tries at each sign-in of the owner</td>
+</tr>
+<tr>
+<td><code>failure_key(identifier, address)</code></td>
+<td>The key of the identifier's limit, as above</td>
+</tr>
+<tr>
+<td><code>identifier_key(identifier)</code></td>
+<td>The identifier's own key, as above</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Without an address</strong> only the identifier's limit applies, under <code>identifier_key()</code> alone: one count for every
+request without an address, apart from the pairs. Ten failures through a proxy nobody trusts refuse that identifier
+to everyone behind it, and to nobody who has an address of their own.</li>
+<li>The address is <code>None</code> when <code>rate_limit_address()</code> gives it behind a
+<a href="../deployment/#untrusted-proxy">proxy nobody trusts</a>, or when <code>client_address()</code> finds a connection without one.</li>
+<li>The functions read the two limiters from the module when they run, so a test puts limiters of its own in their place
+(<code>monkeypatch.setattr</code>).</li>
+<li><strong>Four checks of a password</strong> call them: three routes of <code>backend/app/api/v1/auth.py</code>, and «send the link again»
+(<code>resend_verification()</code> in <code>backend/app/services/email/verification.py</code>, for <code>POST /email/verification/resend</code>).</li>
+<li>The three routes pass the address <code>rate_limit_address(http_request)</code> gives; the resend gets the same
+<code>rate_limit_address(request)</code>, which its route in <code>backend/app/api/v1/email.py</code> reads.</li>
+</ul>
+<h3 id="login-limit-routes">🛣️ The four routes</h3>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Before the password is checked</th>
+<th>A wrong password</th>
+<th>The right password</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /auth/login</code></td>
+<td><code>_refuse_too_many_failures(request.username, address)</code>, before the account is looked up</td>
+<td><code>record_failure(request.username, address)</code>, then <code>401</code> <em>Invalid credentials</em>, an unknown identifier included</td>
+<td><code>record_success(request.username, address)</code>, once the cookie is set (note 1)</td>
+</tr>
+<tr>
+<td><code>POST /auth/change-password</code></td>
+<td><code>_refuse_too_many_failures(current_user.username, address)</code>, before <code>_refuse_weak_password()</code></td>
+<td><code>record_failure(current_user.username, address)</code>, then <code>400</code> <em>Current password is incorrect</em></td>
+<td><code>record_success(current_user.username, address)</code></td>
+</tr>
+<tr>
+<td><code>PUT /auth/profile</code>, when the email changes</td>
+<td><code>_refuse_too_many_failures(current_user.username, address)</code>, after the <code>400</code> <code>CURRENT_PASSWORD_REQUIRED</code></td>
+<td><code>record_failure(current_user.username, address)</code>, then <code>400</code> <code>CURRENT_PASSWORD_INVALID</code></td>
+<td><code>record_success(current_user.username, address)</code></td>
+</tr>
+<tr>
+<td><code>POST /email/verification/resend</code></td>
+<td><code>refusal(identifier, address)</code> (note 2): <code>EmailRateLimitedError</code> with its wait</td>
+<td><code>record_failure(identifier, address)</code>, then <code>401</code> <em>Invalid credentials</em>, an unknown identifier included</td>
+<td><code>record_success(identifier, address)</code> (note 3)</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li><strong>The sign-in's <code>403</code>s</strong> of an inactive account, <code>ACCOUNT_DISABLED</code> and <code>EMAIL_NOT_VERIFIED</code>, which only the right
+password gets, neither count nor reset.</li>
+<li><strong>The resend's identifier</strong> is the body's <code>username</code> as typed. It is looked at after the email service's
+per-address counter (<code>delivery.ADDRESS_BUDGET</code>, shared with the registrations and «forgot password») and before
+the account is looked up.</li>
+<li><strong>The resend resets</strong> as soon as the password is checked, before the account's state is read: whatever follows
+resets, the <code>409</code> <code>EMAIL_VERIFICATION_NOT_NEEDED</code> of an active account and the <code>403</code> <code>ACCOUNT_DISABLED</code> included.</li>
+</ol>
+<h3 id="login-limit-refusal">🛑 The refusal</h3>
+<ul>
+<li><code>_refuse_too_many_failures()</code> answers <code>429</code> with
+<code>{"error_code": "TOO_MANY_ATTEMPTS", "message": "Too many failed attempts: try again later"}</code> in <code>detail</code> and
+<code>Retry-After</code>: the wait of <code>refusal()</code> in whole seconds, rounded up, at least 1.</li>
+<li>No bcrypt runs and, at the sign-in, no account is looked up: the same answer, at the same cost, whether an account
+matches or not. It writes no log line of its own.</li>
+<li>The resend answers with its other limits' <code>429</code> instead: <code>EMAIL_RATE_LIMITED</code> with <code>retry_after</code> in <code>detail</code> and the
+same <code>Retry-After</code> header, so its page words it as it words them.</li>
+<li><strong>A refused attempt is not counted</strong>: it never reaches <code>record_failure()</code>, so knocking does not push the unlock away,
+and <code>Retry-After</code> seconds later the right password signs in.</li>
+</ul>
+<h3 id="login-limit-shared-counts">🔑 What shares a count</h3>
+<ul>
+<li><strong>One account, two keys.</strong> The identifier counts as typed: an account's username and its email are two keys, so
+alternating them gives one address about 20 guesses per account every 15 minutes, still under the address's 50.</li>
+<li><strong>The other checks of the current password</strong> count under the account's <strong>username</strong> from the address
+<code>rate_limit_address()</code> gives: the pair of a sign-in typed with it from there. So 10 wrong current passwords also lock
+the sign-in by username from that address, and failed sign-ins by username from an address lock the password change
+and the email change from it.</li>
+<li>Deleting one's own account (<code>DELETE /auth/users/me</code>) asks for no password: nothing to limit.</li>
+<li><strong>«Send the link again» shares the sign-in's counts.</strong> It checks the sign-in's credentials without a session, so
+with only the email service's per-address limit it would be a way to try passwords past the identifier's limit.</li>
+<li>It counts under the sign-in's two keys, both ways: wrong passwords at the resend lock the sign-in from their
+address, and failed sign-ins refuse the resend from theirs before its password is checked. Unlike the sign-in, the
+right password resets the pair at once, as the password change and the email change do.</li>
+<li>The email service's own limits stay (<a href="../../../backend/email/verification-links/#verification-resend">Sending the Link Again</a>).
+<code>delivery.ADDRESS_BUDGET</code> is only looked at first, and counts the email that goes, never a try.</li>
+<li>Behind a local <a href="../deployment/#untrusted-proxy">proxy nobody trusts</a> neither <code>delivery.ADDRESS_BUDGET</code> nor the
+sign-in's address count the request, and the resend and the sign-in share the identifier's count alone.</li>
+</ul>
+<h3 id="login-limit-not-limited">🙅 Not limited, on purpose</h3>
+<ul>
+<li><strong>A wrong token</strong> of an invitation, reset or setup link (<code>tokens/inspect</code>, <code>password-reset</code>, <code>setup</code>, an
+<code>invite_token</code> at the registration). The tokens LibreFolio draws are 256 random bits
+(<a href="../account-tokens/#account-tokens">Single-use Account Tokens</a>), out of reach of guessing, and a limit per address
+would refuse every user behind one NAT.</li>
+<li><strong>«Forgot password»</strong> checks no password and keeps the email service's own limits
+(<a href="../../../backend/email/flows/#flow-forgot">A Forgotten Password</a>).</li>
+</ul>
+<h3 id="login-limit-switch">🎚️ The switch</h3>
+<p><code>login_limit_enabled()</code> (<code>backend/app/config/accounts.py</code>) reads <code>LIBREFOLIO_LOGIN_LIMIT</code> at each call, through
+<code>login_limit_value()</code>: the value as set, stripped, or <code>None</code> when it is unset or blank.</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unset, blank, or <code>on</code> in any case</td>
+<td>The limit is on</td>
+</tr>
+<tr>
+<td><code>off</code> in any case</td>
+<td>Off: <code>refusal()</code> answers <code>None</code> and <code>record_failure()</code> records nothing</td>
+</tr>
+<tr>
+<td>Anything else, <code>1</code>, <code>true</code> and <code>yes</code> included</td>
+<td><code>ValueError</code> naming the variable and the stripped value: <code>LIBREFOLIO_LOGIN_LIMIT='maybe': expected on or off</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>log_configuration_audit()</code> calls it right after <code>admin_bootstrap_config()</code>, so an invalid value stops the start.</li>
+<li>While the limit is off, every start logs the warning of the check <code>accounts.login_limit</code>
+(<a href="../configuration-checks/#configuration-checks">Configuration Checks</a>).</li>
+</ul>
+<h3 id="login-limit-test-lanes">🧪 The test lanes run with it off</h3>
+<p>Their suites sign in wrongly on purpose, from one address, against shared accounts.</p>
+<ul>
+<li><strong>The lane's server.</strong> <code>dev.py server --test</code> sets <code>LIBREFOLIO_LOGIN_LIMIT=off</code> in its environment, after
+<code>configure_test_runtime()</code> has dropped every <code>LIBREFOLIO_*</code> of <code>.env</code> and of the shell: the lane's server always runs
+with the limit off (<a href="../secrets/#test-lanes-and-the-instances-configuration">Test lanes and the instance's configuration</a>).</li>
+<li><strong>pytest.</strong> <code>backend/test_scripts/conftest.py</code> sets it in every pytest process too, since the in-process apps of many
+test files share one process and its two limiters.</li>
+<li>It sets it at import with <code>os.environ.setdefault()</code> (a value already in that process's environment wins). An autouse
+fixture puts that value back before each test that lacks it, because <code>configure_test_runtime()</code>, which
+<code>setup_test_database()</code> reaches when a test module is imported, removes it at collection.</li>
+<li>The limit's own tests turn it on, or remove it, with <code>monkeypatch</code> after that fixture, on limiters of their own.</li>
+</ul>
+<h3 id="login-limit-memory">🧮 Per process, in memory</h3>
+<ul>
+<li>A restart forgets every count. With N worker processes (<code>dev.py server --workers N</code>) each keeps its own, so the
+limits are N times these; the Docker image runs one worker.</li>
+<li><strong>At most 10,000 keys</strong> per limiter (the limiter's <code>max_keys</code>). A new key beyond them evicts the key with the fewest
+failures still in the window, the one used or regrouped longest ago among them
+(<a href="../../../backend/email/limits/#rate-window">The Sliding-Window Limiter</a>).</li>
+<li>So a spray of fresh identifiers, one failure each, never pushes out an identifier with more failures, locked or one
+short of the lock. Behind a <a href="../deployment/#untrusted-proxy">proxy nobody trusts</a> no limit per address slows such a
+spray.</li>
+<li>To push out an identifier with n failures, every other key must hold n failures too.</li>
+</ul>
+<div class="admonition example">
+<p class="admonition-title">The cost of pushing out an identifier</p>
+<p>An identifier holds 9 failures, one short of the lock. To evict it, the other 9,999 keys must each hold 9
+failures too: about 90,000 failures within 15 minutes, and they buy 9 more guesses.</p>
+</div>
+<h3 id="login-limit-proxy">🔀 Behind a reverse proxy</h3>
+<p>The address must be the visitor's (<a href="../deployment/#client-address">The Client's Address</a>). Behind a proxy that
+LibreFolio does not trust, every visitor has the proxy's address: counted together, 50 failures from anyone, at about
+one a second, would refuse every sign-in through it, the right password included.</p>
+<ul>
+<li>So the three routes of <code>auth.py</code> pass <code>rate_limit_address()</code>. It gives <code>None</code>, decided per request, for a request
+from a local peer that carries a forwarding header neither uvicorn nor <code>LIBREFOLIO_CLIENT_IP_HEADER</code> applied
+(<a href="../deployment/#untrusted-proxy">Behind a Proxy Nobody Trusts</a>). Such a request is counted and refused by its
+identifier alone.</li>
+<li><code>None</code> is no key here: the limiter would count it like any other, so <code>refusal()</code> and <code>record_failure()</code> leave the
+address out rather than count every «no address» together.</li>
+<li>The warning logged once per process, <code>UNTRUSTED_PROXY_SUMMARY</code>, and the notes behind the check
+<code>platform.client_address</code> both come from <code>forwarded_by_untrusted_proxy()</code>, which <code>rate_limit_address()</code> calls.</li>
+<li><strong>A public peer's forwarding headers change nothing</strong>: a client on the internet cannot switch its own limit per
+address off by adding one.</li>
+<li>Behind a proxy on a public address that LibreFolio does not trust (a CDN left unconfigured), every visitor still
+shares its address and its 50 failures, until <code>FORWARDED_ALLOW_IPS</code> or <code>LIBREFOLIO_CLIENT_IP_HEADER</code> gives
+LibreFolio the visitor's.</li>
+</ul>
+<h3 id="login-limit-app">🖥️ In the app</h3>
+<ul>
+<li><strong>The login page</strong> turns any <code>429</code> of the sign-in into <code>auth.tooManyAttempts</code> (<code>loginErrorKey()</code> in
+<code>frontend/src/lib/stores/app/auth.ts</code>, see <a href="../../../frontend/components/features/auth/">LoginCard</a>).</li>
+<li><strong>The verification notice</strong> words the resend's <code>EMAIL_RATE_LIMITED</code> with the minutes to wait
+(<code>resendFailureMessage()</code>, <a href="../../../backend/email/verification-frontend/#verification-frontend">In the Frontend</a>).</li>
+<li><strong>The password-change modal</strong> words a <code>429</code> whose <code>detail.error_code</code> is <code>TOO_MANY_ATTEMPTS</code> as
+<code>settings.tooManyPasswordAttempts</code> (<em>Too many wrong passwords: wait a few minutes and try again.</em>), keeping its three
+fields.</li>
+<li><strong>The Profile tab</strong> words that code the same way, published as <code>data-error-code</code>, keeping the new address and the
+typed password (<a href="../../../frontend/components/features/settings/profile/#profiletab">ProfileTab</a>).</li>
+<li>While the limit is off, the «Security» tab of Settings › Administration lists the warning of <code>accounts.login_limit</code>
+and counts it in its badge. The administrator's side is
+<a href="../../../../admin/configuration_accounts/login_limit/#login-limit">Configuration</a>, section «Failed Sign-ins».</li>
+</ul>
+<h3 id="login-limit-tests">🧪 Tests of the sign-in limit</h3>
+<ul>
+<li><code>./dev.py test services login-throttle</code> (<code>backend/test_scripts/test_services/test_login_throttle.py</code>): the two limits
+on an injected clock, the A–Z key, the pair per address (ten failures from one address refuse nowhere else), the
+IPv6 /64, no address and no shared count of «no address», a refusal not counted, a success that forgets its own pair
+only, the longer wait, the switch off.</li>
+<li><code>./dev.py test services accounts-checks</code> (<code>test_services/test_accounts_checks.py</code>): <code>login_limit_enabled()</code> on, off
+and invalid, the check <code>accounts.login_limit</code> in <code>CONFIG_CHECKS</code>, the startup audit stopping on an invalid value
+before it logs any check, the import orders in fresh interpreters.</li>
+<li><code>./dev.py test api login-throttle</code> (<code>test_api/test_login_throttle_api.py</code>): pure, in-process apps on private SQLite
+files, the limit turned on with limiters of its own on a fake clock. The <code>429</code> with an exact <code>Retry-After</code> before
+any bcrypt, the same for an unknown identifier, the lock from one address only (the right password from another
+signs in), per address, the password change and the email change under the account's username, the switch.</li>
+<li>Same file, «send the link again»: wrong resends lock the sign-in, failed sign-ins refuse the resend before its
+password, the right password at the resend resets the identifier from that address, a wrong resend counts on the address;
+<a href="../configuration-checks/#security-checks-endpoint"><code>GET /security/checks</code></a>.</li>
+<li>Same file, behind a local proxy nobody trusts (section 8, <code>TestUntrustedLocalProxy</code>, LT-API-20…26): from <code>lan</code>,
+<code>loopback</code> and CGNAT (<code>vpn</code>) peers forwarding <code>X-Forwarded-For</code>, <code>Forwarded</code> or <code>X-Real-IP</code>, fifty failures lock
+nobody else out while the identifier's lock holds; the count without an address and the pairs refuse each other's
+requests in neither direction.</li>
+<li>Same class: a public peer with the same headers, and a local peer without them, keep the lock per address; at each
+of the three routes, a wrong password through the proxy counts on the identifier alone; an address its own failures
+locked refuses its direct requests but not those the proxy forwards.</li>
+<li><code>./dev.py test utils rate-window</code> (RWL-024: a locked identifier stays locked through 1,000 fresh ones, see
+<a href="../../../backend/email/testing/#testing">The Sliding-Window Limiter</a>).</li>
+<li><code>./dev.py test api security-checks</code> (<code>test_api/test_security_checks_api.py</code>, on the lane's server, where
+<code>accounts.login_limit</code> is a <code>warning</code> since the lane runs with the limit off).</li>
+<li>The frontend's words for the limit: <code>./dev.py test front-utility component-unit</code> (<code>PasswordChangeModal.test.ts</code> and
+<code>tabs/ProfileTab.test.ts</code>, both under <code>frontend/src/lib/features/settings/</code>).</li>
+</ul>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../javascripts/mathjax.js"></script>
+<script src="../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../javascripts/app-sync.js"></script>
+<script src="../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

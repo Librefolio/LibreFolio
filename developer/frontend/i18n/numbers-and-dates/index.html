@@ -1,0 +1,1159 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/frontend/i18n/numbers-and-dates/">
+<link rel="prev" href="../usage/">
+<link rel="next" href="../cli/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/frontend/i18n/numbers-and-dates/" hreflang="en">
+<link rel="icon" href="../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Numbers, Amounts & Dates - LibreFolio</title>
+<link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../javascripts/search-language.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "🎨 Frontend Development",
+      "item": "https://librefolio.github.io/LibreFolio/developer/frontend/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Internationalization",
+      "item": "https://librefolio.github.io/LibreFolio/developer/frontend/i18n/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 5,
+      "name": "Numbers, Amounts & Dates",
+      "item": "https://librefolio.github.io/LibreFolio/developer/frontend/i18n/numbers-and-dates/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#ui-locale" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Numbers, Amounts & Dates
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../it/developer/frontend/i18n/numbers-and-dates/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../fr/developer/frontend/i18n/numbers-and-dates/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../es/developer/frontend/i18n/numbers-and-dates/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_4">
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" checked>
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_5" checked>
+<label class="md-nav__link" for="__nav_5_7_5" id="__nav_5_7_5_label" tabindex="0">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_7_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_7_5">
+<span class="md-nav__icon md-icon"></span>
+⚙️ App Configuration
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_5_1" checked>
+<label class="md-nav__link" for="__nav_5_7_5_1" id="__nav_5_7_5_1_label" tabindex="0">
+<span class="md-ellipsis">
+Internationalization
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_7_5_1_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_7_5_1">
+<span class="md-nav__icon md-icon"></span>
+Internationalization
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../catalogue/" class="md-nav__link">
+<span class="md-ellipsis">
+Catalogue &amp; Sources
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../usage/" class="md-nav__link">
+<span class="md-ellipsis">
+Usage in Components
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Numbers, Amounts &amp; Dates
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Numbers, Amounts &amp; Dates
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#which-locale" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Which Locale
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#formatters" class="md-nav__link">
+<span class="md-ellipsis">
+🧰 Formatters
+</span>
+</a>
+<nav class="md-nav" aria-label="🧰 Formatters">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#prices" class="md-nav__link">
+<span class="md-ellipsis">
+💶 Prices
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#domain-helpers" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Domain Helpers
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#never-for-display" class="md-nav__link">
+<span class="md-ellipsis">
+🚫 Never, for Display
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#ui-locale-reactivity" class="md-nav__link">
+<span class="md-ellipsis">
+⚡ Reactivity
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#known-exceptions" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Known Exceptions
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#ui-locale-testing" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../cli/" class="md-nav__link">
+<span class="md-ellipsis">
+CLI
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../audit/" class="md-nav__link">
+<span class="md-ellipsis">
+Audit &amp; Gates
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../../pwa/" class="md-nav__link">
+<span class="md-ellipsis">
+PWA &amp; Mobile
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#which-locale" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Which Locale
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#formatters" class="md-nav__link">
+<span class="md-ellipsis">
+🧰 Formatters
+</span>
+</a>
+<nav class="md-nav" aria-label="🧰 Formatters">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#prices" class="md-nav__link">
+<span class="md-ellipsis">
+💶 Prices
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#domain-helpers" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Domain Helpers
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#never-for-display" class="md-nav__link">
+<span class="md-ellipsis">
+🚫 Never, for Display
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#ui-locale-reactivity" class="md-nav__link">
+<span class="md-ellipsis">
+⚡ Reactivity
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#known-exceptions" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Known Exceptions
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#ui-locale-testing" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="ui-locale">🔢 Numbers, Amounts and Dates</h1>
+<p><strong>The rule</strong>: every figure — number, amount, percentage, exact decimal, file size, duration, date, chart axis and
+tooltip — is written in the <strong>interface language</strong>, through <code>uiLocale()</code> from <code>$lib/stores/app/uiLocale</code>, never in the
+browser's locale: a percentage never sits beside an amount written another way. Paths are relative to <code>frontend/src/</code>.</p>
+<h2 id="which-locale">🗺️ Which Locale</h2>
+<p><code>resolveUiLocale(uiLanguage, browserTag)</code> builds the locale. The browser counts only for its region: when its
+<strong>primary</strong> tag (<code>navigator.language</code>) is in the interface language and names a region, that tag is the locale.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Browser primary tag</th>
+<th style="text-align: left;">Locale</th>
+<th style="text-align: left;">Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">In the interface language, with a region</td>
+<td style="text-align: left;">The browser's tag, canonical</td>
+<td style="text-align: left;"><code>en-GB</code>, <code>en-US</code>, <code>it-CH</code>, <code>fr-CA</code>, <code>es-MX</code>, <code>es-419</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Without a region, in another language, absent (server side) or invalid</td>
+<td style="text-align: left;">The language's default: <code>en-GB</code> for English (12/10/2026, 12 Oct 2026, 14:05), the bare language for <code>it</code>, <code>fr</code>, <code>es</code></td>
+<td style="text-align: left;">English UI on <code>en</code> or <code>it-IT</code> → <code>en-GB</code>; Italian UI on <code>en-US</code> → <code>it</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition example">
+<p class="admonition-title">Three browsers</p>
+<p>An Italian interface on an <code>it-CH</code> browser writes a decimal point (<code>12.50%</code>). A French one on <code>fr-CA</code> writes
+numeric dates the ISO way (<code>2026-10-12</code>). A bare <code>en</code> browser gets <code>en-GB</code>: kept as it is, <code>Intl</code> would write it
+American (10/12/2026, 2:05 PM).</p>
+</div>
+<ul>
+<li><strong>The <code>navigator.languages</code> list is never read</strong>: browsers list <code>en-US</code> among the secondary languages of most
+users, so reading it would give an Italian who chose English American dates.</li>
+<li><strong>The rule has its own module</strong>, <code>lib/stores/app/uiLocaleRule.ts</code>, re-exported by <code>uiLocale.ts</code>, importing nothing
+(<code>uiLocale.test.ts</code> checks it): an E2E spec imports it by path to write a day as the app does
+(<code>dayAsThePanelWritesIt</code>, in <code>brokers-detail.spec.ts</code>), and Playwright resolves neither <code>$app</code> nor <code>$lib</code>.</li>
+</ul>
+<h2 id="formatters">🧰 Formatters</h2>
+<p>Every formatter defaults to <code>uiLocale()</code>, so runes code passes no locale. A legacy component passes
+<code>$uiLocaleStore</code> (<a href="#ui-locale-reactivity">Reactivity</a>); a unit test may pass a fixed one to stay deterministic.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Formatter</th>
+<th style="text-align: left;">File</th>
+<th style="text-align: left;">Writes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>formatPercent(value, {digits, signed, scale, suffix, trim, empty, locale})</code></td>
+<td style="text-align: left;"><code>lib/utils/core/formatPercent.ts</code></td>
+<td style="text-align: left;">A percentage through <code>Intl</code> (<code>style: 'percent'</code>), rounded first with <code>toFixed</code>. Defaults: <code>digits</code> 2, <code>signed</code> <code>true</code> (<code>+</code> before a positive value, no sign on zero), <code>trim</code> <code>false</code> (<code>true</code> makes <code>digits</code> a maximum). <code>scale: 100</code> for a fraction; <code>suffix: 'pp'</code> for percentage points, <code>''</code> for a bare number.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>formatFixed(value, digits, {signed, trim, locale})</code></td>
+<td style="text-align: left;"><code>lib/utils/core/formatFixed.ts</code></td>
+<td style="text-align: left;">The localized <code>toFixed</code>: same digits and rounding, with the locale's decimal mark and grouping. <code>trim</code> makes <code>digits</code> a maximum; <code>signed</code> defaults to <code>false</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>formatExactDecimal(value, {minFrac, maxFrac, locale})</code></td>
+<td style="text-align: left;"><code>lib/utils/core/formatFixed.ts</code></td>
+<td style="text-align: left;">An exact decimal (backend decimal string, quantity, rate, split ratio), no float in between: the digits of <code>formatDecimalForDisplay</code> (cut after <code>maxFrac</code> 8, never rounded, trailing zeros dropped, padded to <code>minFrac</code> 0, <code>-0</code> read as <code>0</code>), handed to <code>Intl.NumberFormat</code> as a string. <code>''</code> for empty input; a non-plain decimal comes back unformatted.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>formatPrice(value, {minDecimals, floorDecimals, signed, locale})</code>, <code>priceFractionDigits(value, {minDecimals, floorDecimals})</code></td>
+<td style="text-align: left;"><code>lib/utils/core/formatFixed.ts</code></td>
+<td style="text-align: left;">A price, digits as in <a href="#prices">Prices</a> below.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>formatCurrencyAmountPlain</code>, <code>formatCurrencyAmountHtml</code></td>
+<td style="text-align: left;"><code>lib/utils/currency/currencyFormat.ts</code></td>
+<td style="text-align: left;">Money, masked under <a href="../../state/app-state/privacy-masking/#privacy-masking">privacy</a>; option <code>locale</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>formatDateTime(value, locale?)</code></td>
+<td style="text-align: left;"><code>lib/utils/core/formatDateTime.ts</code></td>
+<td style="text-align: left;">A date and time, to the minute.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>formatAxisDate(locale, value, withYear?)</code></td>
+<td style="text-align: left;"><code>lib/utils/core/formatAxisDate.ts</code></td>
+<td style="text-align: left;">A short date for a chart axis or tooltip. An empty <code>locale</code> means <code>uiLocale()</code>; a bare <code>YYYY-MM-DD</code> is read as a local calendar day. The same file has <code>formatDay</code>, <code>formatDayRange</code> and <code>formatDayWithWeekday</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="prices">💶 Prices</h3>
+<p><code>formatPrice</code> shows as many decimals as 4 significant digits need, never fewer than <code>floorDecimals</code>, never more than
+12, and at least <code>minDecimals</code> (2 by default; an exchange rate passes 4). <code>floorDecimals</code> (default <code>minDecimals</code>) keeps
+a site's range: the data editor passes <code>{minDecimals: 0, floorDecimals: 4}</code>, the running average <code>{floorDecimals: 4}</code>.</p>
+<div class="admonition example">
+<p class="admonition-title">Prices in an Italian interface</p>
+<p><code>0.0000034573</code> → <code>0,000003457</code>, <code>1.23456</code> → <code>1,235</code>, <code>65000.123</code> → <code>65.000,12</code>, <code>0.5</code> → <code>0,50</code>.</p>
+</div>
+<ul>
+<li>A string is written exactly, a number as it is; <code>''</code> for an empty, non-numeric or non-finite value, never its input.</li>
+<li><code>priceFractionDigits</code> gives the same <code>{min, max}</code> to a formatter that writes the amount itself
+(<code>formatCurrencyAmountPlain</code>'s <code>minFraction</code>/<code>maxFraction</code>).</li>
+</ul>
+<h3 id="domain-helpers">🧩 Domain Helpers</h3>
+<p>The helpers built on the formatters take a <code>locale</code> parameter that defaults to <code>uiLocale()</code> as well:</p>
+<table>
+<thead>
+<tr>
+<th>Domain</th>
+<th>Folder</th>
+<th>Helpers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lots</td>
+<td><code>lib/features/brokers/lots/</code></td>
+<td><code>formatLotQuantity</code>, <code>formatLotQuantityMasked</code>, <code>formatLotQuantityCell</code>, <code>formatQuantity</code> (Gantt), <code>formatAxisPercent</code>, <code>formatAxisCurrency</code>, <code>formatAxisAmount</code>, <code>formatAxisNumber</code></td>
+</tr>
+<tr>
+<td>Risk</td>
+<td><code>lib/features/risk/</code></td>
+<td><code>formatCurrencyAmount</code>, <code>dayFormatter</code></td>
+</tr>
+<tr>
+<td>PAC planner</td>
+<td><code>lib/features/tools/pac-allocator/planner/format.ts</code></td>
+<td><code>formatPlannerDate</code>, <code>formatPlannerTimestamp</code>, <code>formatCopyStamp</code></td>
+</tr>
+<tr>
+<td>File sizes</td>
+<td><code>lib/utils/files/upload.ts</code></td>
+<td><code>formatBytes</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="never-for-display">🚫 Never, for Display</h2>
+<ul>
+<li><code>toFixed</code> or <code>toPrecision</code>: they write no locale at all, so an Italian screen would read <code>9.2</code> beside <code>4788,01</code>;</li>
+<li><code>formatDecimalForDisplay</code> for a figure that is only read: it writes a dot in every language, where
+<code>formatExactDecimal</code> writes the same digits in the interface locale;</li>
+<li><code>toLocaleString(undefined, …)</code>, a <code>toLocaleString()</code>, <code>toLocaleDateString()</code> or <code>toLocaleTimeString()</code> with no
+locale, <code>Intl.NumberFormat(undefined, …)</code> or any other <code>Intl.*Format(undefined, …)</code>: the browser's locale;</li>
+<li>a hard-coded <code>'en'</code> or <code>'en-US'</code>;</li>
+<li><code>$currentLanguage</code> or <code>$locale</code> as the locale of a figure: a bare language drops the browser's region, and a bare
+<code>en</code> writes American dates;</li>
+<li>a native <code>&lt;input type="date"&gt;</code>, drawn in the browser's language: use the app's date pickers (gate
+<code>nativeDateInput.gate.test.ts</code>).</li>
+</ul>
+<p><code>$currentLanguage</code> and <code>$locale</code> stay right for <strong>text</strong>, outside this rule: translations, country, currency and
+sector names, <code>Intl.ListFormat</code>, the AI Export response language. Name collation (<code>nameComparator</code>) is text too; its
+callers pass no locale, so it sorts by the browser's rules.</p>
+<h2 id="ui-locale-reactivity">⚡ Reactivity</h2>
+<p><code>uiLocale()</code> reads the store through Svelte's <code>fromStore</code>, so the read is tracked wherever Svelte tracks:</p>
+<ul>
+<li><strong>Runes components</strong>: a read in a template, a <code>$derived</code> or an <code>$effect</code> is tracked, even inside a helper's default
+parameter, so <code>{formatPercent(value)}</code> follows an in-place language switch.</li>
+<li><strong>Legacy components</strong> (<code>export let</code>, <code>$:</code>): a function call in a template expression compiles into
+<code>$.untrack(…)</code>, so a read inside the helper is untracked and the figure keeps the mount's language. The template
+reads <code>$uiLocaleStore</code> itself and passes it down.</li>
+<li><strong>ECharts</strong>: <code>formatter</code> and <code>renderItem</code> run outside any tracking. The <code>$effect</code> that calls <code>setOption</code> reads the
+locale itself, <code>void uiLocale();</code> beside its other <code>void</code> dependencies, so a switch redraws the chart
+(<code>lib/components/charts/ScatterChart.svelte</code>), as for the <a href="../../state/app-state/privacy-masking/#privacy-echarts">privacy flag</a>.</li>
+</ul>
+<p>Legacy call sites: <code>formatSharePercentage(broker.user_share_percentage, $uiLocaleStore)</code> in
+<code>routes/(app)/brokers/[id]/+page.svelte</code>, <code>formatDate($currentUser?.created_at, $uiLocaleStore)</code> in
+<code>lib/features/settings/tabs/ProfileTab.svelte</code>. The same trap is behind the
+<a href="../../state/app-state/privacy-masking/#privacy-legacy-freeze">privacy freeze</a> (devWiki: <code>problems/legacy-component-language-untracked</code>).</p>
+<h2 id="known-exceptions">🧩 Known Exceptions</h2>
+<ul>
+<li><strong>Decimal fields</strong>: <code>formatDecimalForDisplay</code> (<code>lib/utils/core/formatDecimal.ts</code>) stays locale-neutral, with a dot,
+wherever its output must read back through <code>normalizeDecimalInput</code> (<code>lib/utils/core/parseDecimalInput.ts</code>): the
+value of <code>ExactDecimalInput</code> and <code>ExactQuantityInput</code>, the edit buffer of <code>CompactCashCell</code>. Localizing a field
+means localizing its reading too.</li>
+<li><strong>Logic that displays nothing</strong> uses it too: <code>pluralCount</code> in the PAC planner's <code>format.ts</code>, the "did the amount
+change" comparison of <code>WacPreviewSection</code>.</li>
+<li><strong>Figures inside catalogue messages</strong>: svelte-i18n writes an ICU <code>number</code> argument and the <code>#</code> of a plural in its
+own locale, the bare language, without <code>uiLocale()</code>'s region. It shows only where the region changes the notation:
+on an <code>es-MX</code> browser a plural's <code>#</code> reads <code>1234</code> where the rest of the page writes <code>1,234</code>.</li>
+<li>The <code>number</code> arguments are <code>{covered, number, percent}</code> (<code>risk.warnings.historical_replay_mostly_excluded</code>,
+<code>risk.warnings.simulation_mostly_excluded</code>) and the <code>{max, number}</code> and <code>{count, number}</code> of the base catalogue's
+limit messages; the catalogues hold no ICU dates.</li>
+<li><strong>The AI Export prompt</strong> writes its figures locale-neutral by design: <code>uiLocale()</code> never changes a byte of it. The
+language reaches it only as text: the response language, the translated additional-data section, the legal notice,
+Export Data's reply sentence (<code>aiExport.replyInstructions.dataReceived</code>).</li>
+<li><strong>The AI Export panel's</strong> token count, byte size and copied message are ordinary figures.</li>
+<li><strong>Currency minor digits</strong>: <code>new Intl.NumberFormat('en', {style: 'currency', currency})</code> only reads
+<code>maximumFractionDigits</code> (<code>lib/features/ai-export/templates/snapshotDataRenderer.ts</code>,
+<code>lib/features/tools/pac-allocator/planner/format.ts</code>); it writes nothing.</li>
+<li><strong>The time zone</strong>: <code>Intl.DateTimeFormat().resolvedOptions().timeZone</code>
+(<code>lib/features/settings/tabs/GlobalSettingsTab.svelte</code>) reads the browser's zone, not a notation.</li>
+</ul>
+<h2 id="ui-locale-testing">🧪 Testing</h2>
+<ul>
+<li>Drive the language with <code>currentLanguage.set(…)</code> (<code>$lib/stores/app/language</code>), as the selector does; reset it to
+English after the test.</li>
+<li>Pin <code>navigator.language</code> when the region matters: the test runtime's tag can follow the host (<code>LANG=it_CH.UTF-8</code>
+gives <code>it-CH</code>). Stub it before the first import, as <code>lib/utils/core/__tests__/formatPercent.test.ts</code> does (below),
+or per test with <code>vi.stubGlobal</code>, <code>vi.resetModules()</code> and a fresh <code>import()</code>, as <code>lib/stores/app/uiLocale.test.ts</code>
+does.</li>
+<li>Compute a localized expectation with <code>Intl</code> in the same runtime, never as a typed literal: French, Italian and
+Spanish carry no-break spaces (U+202F, U+00A0), placed differently across ICU releases. Check the expectation
+differs from the English text, or the case proves nothing.</li>
+<li>Switch the language in place, after mount and in both directions: only that catches a legacy freeze.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nx">vi</span><span class="p">.</span><span class="nx">hoisted</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">vi</span><span class="p">.</span><span class="nx">stubGlobal</span><span class="p">(</span><span class="s1">'navigator'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="nx">language</span><span class="o">:</span><span class="w"> </span><span class="s1">'en-US'</span><span class="p">,</span><span class="w"> </span><span class="nx">languages</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'en-US'</span><span class="p">]});</span><span class="w"> </span><span class="p">})</span>
+</code></pre></div>
+<p>Two source gates read figure sites:</p>
+<ul>
+<li><strong>The HTML escaping gate</strong> (<code>htmlInterpolation.gate.test.ts</code>) trusts a computed-key read passed as the first
+argument of <code>formatFixed</code>, <code>formatPercent</code> or <code>formatPrice</code>, as it trusts <code>x[k].toFixed(n)</code>. Only those three names
+and only that argument: <code>formatExactDecimal(x[k])</code> in an HTML template is still reported.</li>
+<li><strong>The <a href="../../state/app-state/privacy-masking/#privacy-gate">money gate</a></strong> (<code>lib/utils/privacy/moneyRenderSites.test.ts</code>) keys its
+registry by file and snippet: rewriting a registered expression, a <code>toFixed</code> into a <code>formatFixed</code>, means updating
+its snippet.</li>
+</ul>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../javascripts/mathjax.js"></script>
+<script src="../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../javascripts/app-sync.js"></script>
+<script src="../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

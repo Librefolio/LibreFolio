@@ -1,0 +1,1283 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/api/">
+<link rel="prev" href="overview/">
+<link rel="next" href="curl-testing/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/api/" hreflang="en">
+<link rel="icon" href="../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Reference - LibreFolio</title>
+<link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../static/extra.css">
+<link rel="stylesheet" href="../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../javascripts/search-language.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "📡 API & Communication",
+      "item": "https://librefolio.github.io/LibreFolio/developer/api/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Reference",
+      "item": "https://librefolio.github.io/LibreFolio/developer/api/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#api-reference" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Reference
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../it/developer/api/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../fr/developer/api/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../es/developer/api/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_4">
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../architecture/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../architecture/patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../architecture/security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../architecture/database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_5" checked>
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Reference
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#interactive-documentation" class="md-nav__link">
+<span class="md-ellipsis">
+🖥️ Interactive Documentation
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#the-routers" class="md-nav__link">
+<span class="md-ellipsis">
+🔀 The routers
+</span>
+</a>
+<nav class="md-nav" aria-label="🔀 The routers">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#auth" class="md-nav__link">
+<span class="md-ellipsis">
+🔑 /auth
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#email" class="md-nav__link">
+<span class="md-ellipsis">
+📧 /email
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#system" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ /system
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#panel" class="md-nav__link">
+<span class="md-ellipsis">
+🏢 The hosting panel's routes
+</span>
+</a>
+<nav class="md-nav" aria-label="🏢 The hosting panel's routes">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#get-panelmetrics" class="md-nav__link">
+<span class="md-ellipsis">
+📊 GET /panel/metrics
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#get-panelstatus" class="md-nav__link">
+<span class="md-ellipsis">
+🚦 GET /panel/status
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#instance-wide-guards" class="md-nav__link">
+<span class="md-ellipsis">
+🚧 Instance-wide guards
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#pydantic-schemas" class="md-nav__link">
+<span class="md-ellipsis">
+📋 Pydantic Schemas
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#interactive-documentation" class="md-nav__link">
+<span class="md-ellipsis">
+🖥️ Interactive Documentation
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#the-routers" class="md-nav__link">
+<span class="md-ellipsis">
+🔀 The routers
+</span>
+</a>
+<nav class="md-nav" aria-label="🔀 The routers">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#auth" class="md-nav__link">
+<span class="md-ellipsis">
+🔑 /auth
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#email" class="md-nav__link">
+<span class="md-ellipsis">
+📧 /email
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#system" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ /system
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#panel" class="md-nav__link">
+<span class="md-ellipsis">
+🏢 The hosting panel's routes
+</span>
+</a>
+<nav class="md-nav" aria-label="🏢 The hosting panel&#39;s routes">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#get-panelmetrics" class="md-nav__link">
+<span class="md-ellipsis">
+📊 GET /panel/metrics
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#get-panelstatus" class="md-nav__link">
+<span class="md-ellipsis">
+🚦 GET /panel/status
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#instance-wide-guards" class="md-nav__link">
+<span class="md-ellipsis">
+🚧 Instance-wide guards
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#pydantic-schemas" class="md-nav__link">
+<span class="md-ellipsis">
+📋 Pydantic Schemas
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="api-reference">📖 API Reference</h1>
+<p>LibreFolio's REST API is built with <strong>FastAPI</strong> and mounted under <code>/api/v1</code>. This page lists its routers, the
+interactive pages generated from the code, and the guards that answer for the whole instance.</p>
+<ul>
+<li>🌐 <strong><a href="overview/">API &amp; Frontend Communication</a></strong>: the OpenAPI client pipeline, the contract rules, compression,
+notable endpoints</li>
+<li>🧪 <strong><a href="curl-testing/">API Testing with cURL</a></strong>: call the API from a terminal</li>
+</ul>
+<hr />
+<h2 id="interactive-documentation">🖥️ Interactive Documentation</h2>
+<ol>
+<li>Start a debug server: <code>./dev.py server --debug</code>.</li>
+<li>Open one of the pages generated from the code, to explore the endpoints, their request and response schemas, and
+to run requests from the browser:<ul>
+<li>🚀 <a href="http://localhost:6040/api/v1/docs" target="_blank"><strong>Swagger UI</strong></a>: best for exploring and testing
+endpoints.</li>
+<li>💻 <a href="http://localhost:6040/api/v1/redoc" target="_blank"><strong>ReDoc</strong></a>: best for reading the documentation.</li>
+</ul>
+</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">Off on every other instance</p>
+<p><code>/api/v1/docs</code>, <code>/api/v1/redoc</code> and <code>/api/v1/openapi.json</code> exist only where the documentation is switched on:
+with <code>./dev.py server --debug</code>, which sets <code>LIBREFOLIO_API_DOCS=1</code>, with that variable set by hand, or in test
+mode. Anywhere else, Docker and managed instances included, they answer <code>404</code> (<code>{"detail": "Not Found"}</code>): an
+instance in use publishes no map of its API. The links above work on a debug server only.</p>
+</div>
+<details class="info">
+<summary>What a browser sees on an unknown address</summary>
+<p>A browser's page request to one of these pages, to any other unknown address under <code>/api/</code> or to a missing
+<code>/mkdocs/</code> page is redirected (<code>302</code>) to <code>/</code>, by <code>address_not_found()</code> in
+<code>backend/app/services/platform/static_site.py</code>. It tells a page request by <code>Sec-Fetch-Mode: navigate</code>, or, when
+that header is missing, by an <code>Accept</code> that wants HTML. In the web app, <code>frontend/src/routes/+error.svelte</code> sends
+an unknown page back to the page the user came from, or to <code>/dashboard</code>.</p>
+</details>
+<ul>
+<li>The schema does not need the pages: <code>./dev.py api schema</code> (and <code>./dev.py api sync</code>) builds it in process from the
+application (<a href="overview/">API &amp; Frontend Communication</a>).</li>
+<li>The pages are LibreFolio's own (<code>backend/app/api/api_docs.py</code>), with their libraries pinned and checked: see
+<a href="../architecture/security/response-headers/#managed-headers">The Content-Security-Policy and Frame Protection</a>.</li>
+</ul>
+<hr />
+<h2 id="the-routers">🔀 The routers</h2>
+<p>FastAPI builds the routes at startup from the Python function definitions, so the generated documentation always
+matches the code. <code>backend/app/api/v1/router.py</code> mounts every router under <code>/api/v1</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Prefix</th>
+<th>What it serves</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/auth</code></td>
+<td>Sign-in, the current account and its own actions (<a href="#auth">below</a>)</td>
+</tr>
+<tr>
+<td><code>/users</code></td>
+<td>User search for any signed-in user (<code>GET /users/search</code>); account management, invitations, account links and the choice of who keeps access over the limit, administrators only. Each account carries <code>pending_email_change</code> while its change of address waits; the Profile changes of address can be revoked among the account links</td>
+</tr>
+<tr>
+<td><code>/email</code></td>
+<td>The instance's email (<a href="#email">below</a>)</td>
+</tr>
+<tr>
+<td><code>/security</code></td>
+<td>The security checks of the instance, evaluated on demand (<code>GET /security/checks</code>, administrators only): <a href="../architecture/security/configuration-checks/#security-checks-endpoint">The Checks on Demand</a></td>
+</tr>
+<tr>
+<td><code>/settings</code></td>
+<td>User settings, admin-managed global settings, scheduler state and log, the cache admin routes (<code>/settings/cache/status</code>, <code>/settings/cache/clear/{name}</code>, <code>/settings/cache/clear-all</code>: <a href="../architecture/settings_cache/">Cache Registry &amp; Admin</a>) and the plugin settings (<code>/settings/plugins</code>: <a href="../architecture/patterns/plugin_settings/interface/#api">Plugin Settings</a>)</td>
+</tr>
+<tr>
+<td><code>/system</code></td>
+<td>Server info, probes, diagnostics and instance state (<a href="#system">below</a>)</td>
+</tr>
+<tr>
+<td><code>/uploads</code></td>
+<td>File uploads and media serving</td>
+</tr>
+<tr>
+<td><code>/files/pdf-fonts</code></td>
+<td>The PDF viewer's CJK fonts, fetched once and served by the instance; signed-in users only, out of the OpenAPI schema</td>
+</tr>
+<tr>
+<td><code>/assets</code></td>
+<td>Asset management (CRUD, price history): includes <code>/prices</code>, <code>/provider</code> (search, live quotes), <code>/events</code></td>
+</tr>
+<tr>
+<td><code>/transactions</code></td>
+<td>Transaction management</td>
+</tr>
+<tr>
+<td><code>/brokers</code></td>
+<td>Broker management and sharing: includes <code>/import</code> (BRIM broker report import)</td>
+</tr>
+<tr>
+<td><code>/backup</code></td>
+<td>Backup and export</td>
+</tr>
+<tr>
+<td><code>/panel</code></td>
+<td>The hosting panel's routes (<a href="#panel">below</a>)</td>
+</tr>
+<tr>
+<td><code>/portfolio</code></td>
+<td>Portfolio analysis and metrics</td>
+</tr>
+<tr>
+<td><code>/fx</code></td>
+<td>Foreign exchange: includes <code>/fx/providers</code> and <code>/fx/currencies</code></td>
+</tr>
+<tr>
+<td><code>/signals</code></td>
+<td>Domain-agnostic signal preview (<code>POST /signals/preview</code>)</td>
+</tr>
+<tr>
+<td><code>/risk</code></td>
+<td>Risk analysis: analytics catalog, queries, scenario catalog, per-asset eligibility for a period (<code>POST /risk/eligibility</code>). The Asset Detail risk view is in beta</td>
+</tr>
+<tr>
+<td><code>/ai-export</code></td>
+<td>Versioned AI Export datasets and analyses</td>
+</tr>
+<tr>
+<td><code>/tools</code></td>
+<td>Atomic Tool calculations: catalog, batch compute (<code>POST /tools/compute</code>), per-process diagnostics (<a href="../architecture/patterns/tool_plugins/">Tool plugins</a>)</td>
+</tr>
+<tr>
+<td><code>/utilities</code></td>
+<td>Reference data: sectors, countries, ISO currencies</td>
+</tr>
+</tbody>
+</table>
+<h3 id="auth">🔑 <code>/auth</code></h3>
+<ul>
+<li><strong>Session</strong>: sign-in and sign-out (<code>/auth/login</code>, <code>/auth/logout</code>). The session is a cookie that lasts
+<code>session_ttl_hours</code>, with no refresh token (<a href="../architecture/security/sign-in/#token-expiration">Token Expiration</a>).</li>
+<li><strong>The account</strong>: the current account (<code>/auth/me</code>), registration (<code>/auth/register</code>, with an invitation where the
+registration mode asks for one), the profile and the password (<code>/auth/profile</code>, <code>/auth/change-password</code>), and the
+deletion of one's own account (<code>DELETE /auth/users/me</code>, with its preview).</li>
+<li><strong>A new address</strong>: with email and links usable, a new address waits for its link (<code>PUT /auth/profile</code> answers
+<code>email_change: "pending"</code> and the user carries <code>pending_email_change</code>); <code>DELETE /auth/profile/email-change</code> cancels
+it, <code>POST /auth/profile/email-change/resend</code> sends it again
+(<a href="../backend/email/email-change/#flow-profile-email-change">A Change Asked from Profile</a>).</li>
+<li><strong>What's new</strong>: the user carries <code>whats_new</code>, the changelog chapters left to show after an update;
+<code>POST /auth/whats-new/seen</code> records that the user closed them (<a href="../frontend/onboarding/deferred-popups/#whats-new">What's new</a>).</li>
+<li><strong>Links an account receives</strong>: inspect a token (<code>/auth/tokens/inspect</code>), the password reset
+(<code>/auth/password-reset</code>) and the initial administrator's setup (<code>/auth/setup</code>).</li>
+<li><strong>The <a href="../architecture/security/address-probe/#address-probe">Address Probe</a></strong>: <code>/auth/address-probe</code> (and its image,
+<code>/auth/address-probe.png</code>).</li>
+</ul>
+<h3 id="email">📧 <code>/email</code></h3>
+<ul>
+<li><strong>Administrators only</strong>: the state, a test email and the links an administrator sends (<code>GET /email/status</code>,
+<code>POST /email/test</code>, <code>POST /email/links</code>).</li>
+<li><strong>Without a session</strong>: the «forgot password» email and the verification link (<code>POST /email/password-reset</code>,
+<code>POST /email/verification/confirm</code>, <code>POST /email/verification/resend</code>).</li>
+<li><strong>A new address</strong>: <code>POST /email/email-change/check</code> reads what a change link's page shows without spending the
+link; <code>POST /email/email-change/confirm</code> is the click that confirms it. The owner's change on a managed instance
+needs no session; a change asked from the Profile needs the session of its account
+(<a href="../backend/email/api/#api-email-change-confirm">403 without it</a>).</li>
+</ul>
+<p>The whole API: <a href="../backend/email/api/#api">The API</a> of the Email Service.</p>
+<h3 id="system">⚙️ <code>/system</code></h3>
+<p>One module per resource in the <code>backend/app/api/v1/system/</code> package; its <code>__init__.py</code> only composes the <code>/system</code>
+router.</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Who</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /system/info</code></td>
+<td>Anyone</td>
+<td>The app version only without a session, everything with one</td>
+</tr>
+<tr>
+<td><code>GET /system/health</code></td>
+<td>Anyone</td>
+<td>Health check</td>
+</tr>
+<tr>
+<td><code>GET /system/ready</code></td>
+<td>Anyone</td>
+<td><code>200</code> when the database answers and its schema is at the head revision; <code>503</code> otherwise, with <code>migrations</code> <code>behind</code> or <code>ahead</code>, the database's <code>database_revision</code> and the running <code>app_version</code></td>
+</tr>
+<tr>
+<td><code>GET /system/plugin-diagnostics</code></td>
+<td>Signed in</td>
+<td>Plugin diagnostics</td>
+</tr>
+<tr>
+<td><code>GET /system/connection</code>, <code>GET /system/container-image-status</code></td>
+<td>Signed in</td>
+<td>The connection and container-image checks</td>
+</tr>
+<tr>
+<td><code>GET /system/instance</code></td>
+<td>Anyone</td>
+<td>The public instance configuration (<a href="../architecture/settings/public_instance/#public-instance-configuration">Public instance configuration</a>)</td>
+</tr>
+<tr>
+<td><code>GET /system/block</code></td>
+<td>Signed in</td>
+<td>Whether the hosting provider blocked the instance, its deletion date and, for an administrator, where the subscription is managed and whether a backup can still be downloaded (<a href="../architecture/security/instance-block/#instance-block">Instance Block</a>)</td>
+</tr>
+<tr>
+<td><code>GET /system/price-refresh</code></td>
+<td>Signed in</td>
+<td>Whether the scheduler is catching up on prices now, for the notice <strong>Updating prices…</strong> (<a href="../backend/scheduler/catch_up_progress/#price-refresh">Catch-up Progress</a>)</td>
+</tr>
+<tr>
+<td><code>POST /system/wake-sync</code></td>
+<td><code>LIBREFOLIO_WAKE_TOKEN</code></td>
+<td>The scheduled wake-up: runs the scheduler's due jobs and streams their report</td>
+</tr>
+</tbody>
+</table>
+<p><code>/system/info</code> and <code>/system/ready</code> in detail:
+<a href="../architecture/security/endpoints/#system-info-and-readiness">System Information and Readiness</a>.</p>
+<hr />
+<h2 id="panel">🏢 The hosting panel's routes</h2>
+<p>Fourteen routes carry the OpenAPI tag «Hosting panel», and only they: the two <code>/panel</code> routes, the four
+<code>/backup/panel/jobs…</code> routes, the seven <code>/backup/panel/restore…</code> routes (scope <code>backup:restore</code>, a signed ticket only:
+<a href="../architecture/security/instance-block/#await-restore">Awaiting Restore</a>) and <code>POST /system/wake-sync</code>. Who may call them:
+<a href="../architecture/security/endpoints/#panel-access">The Hosting Panel's Access</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Credential</th>
+<th>Off (<code>404</code>) when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /panel/status</code> (<code>get_panel_status</code>)</td>
+<td><code>LIBREFOLIO_PANEL_STATUS_TOKEN</code>, or a signed ticket of scope <code>status</code></td>
+<td>Neither <code>LIBREFOLIO_PANEL_STATUS_TOKEN</code> nor <code>LIBREFOLIO_PANEL_PUBLIC_KEYS</code> is set</td>
+</tr>
+<tr>
+<td><code>GET /panel/metrics</code> (<code>get_panel_metrics</code>)</td>
+<td>A signed ticket of scope <code>metrics</code> only (no token)</td>
+<td><code>LIBREFOLIO_PANEL_PUBLIC_KEYS</code> is not set</td>
+</tr>
+</tbody>
+</table>
+<p>Both answer <code>200</code>, <code>401</code>, <code>404</code>, <code>429</code> and <code>503</code>, on a blocked instance and on one awaiting a restore.</p>
+<h3 id="get-panelmetrics">📊 <code>GET /panel/metrics</code></h3>
+<p><code>PanelMetricsResponse</code> holds the read-only figures of the instance: fifteen keys, always all present, each <code>null</code>
+when it cannot be measured, never a <code>500</code>. Sizes are in MiB; counts of brokers, transactions and assets; the checks
+of the Security tab that are not ok, as <code>PanelConfigWarning</code> (id and severity only); the failures of the last 24
+hours, counted from the scheduler's job log, which keeps 500 entries.</p>
+<h3 id="get-panelstatus">🚦 <code>GET /panel/status</code></h3>
+<p><code>PanelStatusResponse</code> holds exactly ten keys. It never carries a name, an email address, an id or the key:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Values</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>admin_setup</code></td>
+<td><code>none</code>, <code>pending</code>, <code>done</code>, <code>expired</code></td>
+<td>Where the setup of the <a href="../architecture/access_control/initial_admin/#initial-admin">initial administrator</a> stands, as <a href="../architecture/access_control/setup_link/#setup-status"><code>admin_setup_status()</code></a> reads it</td>
+</tr>
+<tr>
+<td><code>setup_expires_at</code></td>
+<td>UTC time or <code>null</code></td>
+<td>When the setup link stops working; only while <code>pending</code></td>
+</tr>
+<tr>
+<td><code>mode</code></td>
+<td><code>normal</code>, <code>awaiting_restore</code></td>
+<td>The instance's mode</td>
+</tr>
+<tr>
+<td><code>restore</code></td>
+<td><code>PanelRestoreSummary</code> or <code>null</code></td>
+<td><code>state</code>, <code>reason</code>, <code>waiting</code>, <code>backup_created_at</code>, <code>stage_id</code>; <code>null</code> when no restore was ever recorded</td>
+</tr>
+<tr>
+<td><code>users_used</code></td>
+<td>count</td>
+<td>The places the users take, as <a href="../architecture/access_control/registration/#user-limit"><code>user_usage()</code></a> counts them</td>
+</tr>
+<tr>
+<td><code>users_limit</code></td>
+<td>count or <code>null</code></td>
+<td><code>LIBREFOLIO_MAX_USERS</code>; <code>null</code> when not set or not usable (the route never answers <code>500</code> because of it)</td>
+</tr>
+<tr>
+<td><code>owner_email_change</code></td>
+<td><code>pending</code>, <code>blocked</code>, <code>null</code></td>
+<td>Where the change of the owner's address a hosting provider started stands, as <code>instance_owner.owner_change_status()</code> reads it</td>
+</tr>
+<tr>
+<td><code>instance_key</code></td>
+<td><code>ok</code>, <code>mismatch</code></td>
+<td>Whether the instance key is the one its data was written with (<a href="../architecture/security/secrets/#instance-key-check">The Key Check</a>)</td>
+</tr>
+<tr>
+<td><code>users_over_limit</code></td>
+<td>boolean</td>
+<td>True while the active accounts outnumber the plan's limit, as <code>user_limit_service.over_limit_state()</code> reads it (<a href="../architecture/access_control/registration/#user-limit">Over the limit</a>)</td>
+</tr>
+<tr>
+<td><code>owner_language</code></td>
+<td><code>en</code>, <code>it</code>, <code>fr</code>, <code>es</code>, <code>null</code></td>
+<td>The language the owner chose in their account settings; <code>null</code> without an owner or a chosen language</td>
+</tr>
+</tbody>
+</table>
+<details class="info">
+<summary>The special states of <code>restore</code></summary>
+<ul>
+<li>When the state of the restore cannot be read, <code>state</code> is <code>unreadable</code> with <code>reason</code> <code>io</code>, <code>not_a_file</code> or
+<code>invalid</code>, still in a <code>200</code>.</li>
+<li><code>state</code> is <code>committed</code> with <code>reason</code> <code>owner_assignment</code> when the restore is done but the owner of the restored
+data has no account yet.</li>
+</ul>
+</details>
+<hr />
+<h2 id="instance-wide-guards">🚧 Instance-wide guards</h2>
+<p>Four dependencies of the <code>/api/v1</code> router (<code>backend/app/api/v1/router.py</code>) refuse whole states of the instance, in
+this order: the first that stands answers.</p>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Trigger</th>
+<th>Answer</th>
+<th>Allowed routes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Blocked</strong></td>
+<td><code>LIBREFOLIO_BLOCKED</code></td>
+<td><code>423 Locked</code>, <code>detail.code</code> <code>instance_blocked</code>, to a signed-in user; <code>401</code> to a caller without a valid session, public routes outside the list included</td>
+<td>A short list (<a href="../architecture/security/instance-block/#instance-block">Instance Block</a>)</td>
+</tr>
+<tr>
+<td><strong>Awaiting restore</strong></td>
+<td><code>LIBREFOLIO_AWAIT_RESTORE</code></td>
+<td><code>423 Locked</code>, <code>instance_awaiting_restore</code>, to anyone</td>
+<td>The probes (<code>/system/health</code>, <code>/system/ready</code>, <code>/system/info</code>), <code>/system/instance</code>, the scheduled wake-up and the panel's routes (<a href="../architecture/security/instance-block/#await-restore">Awaiting Restore</a>)</td>
+</tr>
+<tr>
+<td><strong>Restore interrupted</strong></td>
+<td>The restore state (<code>.restore/restore.json</code>) unreadable at the process start, or an instance restored from the app whose owner has no account yet</td>
+<td><code>423 Locked</code>, <code>instance_restore_interrupted</code>, to anyone; the panel's backup start answers <code>409</code> <code>backup_restore_interrupted</code> once the panel's credential is checked</td>
+<td>The same as awaiting restore (<a href="../architecture/security/instance-block/#restore-interrupted">A Restore Stopped Half Way</a>)</td>
+</tr>
+<tr>
+<td><strong>Over the user limit</strong></td>
+<td>Active accounts outnumber <code>LIBREFOLIO_MAX_USERS</code></td>
+<td><code>423 Locked</code>, <code>user_limit_exceeded</code>, to a signed-in user; <code>401</code> without a session</td>
+<td>The blocked list less the administrator's full backup; for an administrator also the full backup and <code>GET</code>/<code>POST /users/over-limit…</code> (<a href="../architecture/access_control/registration/#user-limit">Over the limit</a>)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Restore interrupted, recovery</strong>: <code>GET /system/instance</code> says <code>restore_interrupted: true</code> with
+<code>restore_interrupted_reason</code> <code>restore_state</code> or <code>owner_assignment</code>. The administrator runs
+<code>./dev.py backup pending --recover previous</code> (or <code>--recover owner</code> when the owner could not be given) and restarts
+LibreFolio.</li>
+<li><strong>Wrong instance key</strong> (<code>instance_key: "mismatch"</code> in <code>GET /panel/status</code>) is no guard: the instance keeps serving.
+Only two things of the hosting panel stop: its backup start answers <code>409</code> <code>backup_instance_key_mismatch</code> once the
+panel's credential is checked, and <code>POST /system/wake-sync</code> runs no job and answers the status
+<code>instance_key_mismatch</code> (<a href="../architecture/security/secrets/#instance-key-check">The Key Check</a>).</li>
+</ul>
+<hr />
+<h2 id="pydantic-schemas">📋 Pydantic Schemas</h2>
+<p>The API validates and serializes its data with <strong>Pydantic</strong> models: they define every structure exchanged between
+the frontend and the backend. They live in <code>backend/app/schemas/</code>.</p>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../javascripts/mathjax.js"></script>
+<script src="../../javascripts/lib-loader.js"></script>
+<script src="../../javascripts/dashboard-check.js"></script>
+<script src="../../javascripts/app-sync.js"></script>
+<script src="../../javascripts/site-lang-selector.js"></script>
+<script src="../../javascripts/gallery-img-loader.js"></script>
+<script src="../../javascripts/moved-anchors.js"></script>
+<script src="../../javascripts/bmc-widget.js"></script>
+<script src="../../javascripts/table-code-wrap.js"></script>
+<script src="../../javascripts/home-stats.js"></script>
+</body>
+</html>

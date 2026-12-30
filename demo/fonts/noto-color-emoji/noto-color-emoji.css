@@ -1,0 +1,18 @@
+/*
+ * noto-color-emoji — self-hosted subsets (Google Fonts)
+ * Auto-downloaded by scripts/update_js_cache.py
+ * Source: https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap
+ * Updated: 2026-12-22
+ * Subsets: 1
+ */
+
+/* Subset 0 */
+@font-face {
+	font-family: 'Noto Color Emoji';
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url('./noto-color-emoji.0.woff2') format('woff2');
+	unicode-range: U+1f1e6-1f1ff;
+}
+

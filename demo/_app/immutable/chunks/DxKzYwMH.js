@@ -1,0 +1,1 @@
+import"./CiGi1Z8b.js";import{p as t,b as a}from"./BTDDZ2qF.js";import{s as n,P as o,a as i}from"./B8zj9iFm.js";function l(r,e){t(e,!0),n(i),o(r,{get descriptor(){return e.descriptor},get accountGeneration(){return e.accountGeneration}}),a()}export{l as default};

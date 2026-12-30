@@ -1,0 +1,1586 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/architecture/patterns/signal_plugin_guide/contract/">
+<link rel="prev" href="../">
+<link rel="next" href="../building/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/architecture/patterns/signal_plugin_guide/contract/" hreflang="en">
+<link rel="icon" href="../../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Plugin Contract - LibreFolio</title>
+<link rel="stylesheet" href="../../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../../javascripts/search-language.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Signal Plugin Guide",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/patterns/signal_plugin_guide/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Plugin Contract",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/patterns/signal_plugin_guide/contract/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#signal-plugin-contract" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Plugin Contract
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../it/developer/architecture/patterns/signal_plugin_guide/contract/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../fr/developer/architecture/patterns/signal_plugin_guide/contract/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../es/developer/architecture/patterns/signal_plugin_guide/contract/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" checked>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_2" checked>
+<label class="md-nav__link" for="__nav_5_4_2" id="__nav_5_4_2_label" tabindex="0">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_4_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_2">
+<span class="md-nav__icon md-icon"></span>
+🧩 Technologies &amp; Patterns
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../async/" class="md-nav__link">
+<span class="md-ellipsis">
+Async Architecture
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_2_2" checked>
+<label class="md-nav__link" for="__nav_5_4_2_2" id="__nav_5_4_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+🔌 Registry &amp; Plugin System
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_4_2_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_2_2">
+<span class="md-nav__icon md-icon"></span>
+🔌 Registry &amp; Plugin System
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../registry_pattern/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../brim_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+BRIM Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../asset_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+Asset Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../fx_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+FX Plugin Guide
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../enricher_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+Enricher Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../plugin_settings/" class="md-nav__link">
+<span class="md-ellipsis">
+Plugin Settings
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_2_2_7" checked>
+<label class="md-nav__link" for="__nav_5_4_2_2_7" id="__nav_5_4_2_2_7_label" tabindex="0">
+<span class="md-ellipsis">
+Signal Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="5" aria-labelledby="__nav_5_4_2_2_7_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_2_2_7">
+<span class="md-nav__icon md-icon"></span>
+Signal Plugin Guide
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Plugin Contract
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Plugin Contract
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#plugin-contract" class="md-nav__link">
+<span class="md-ellipsis">
+📋 Plugin Contract
+</span>
+</a>
+<nav class="md-nav" aria-label="📋 Plugin Contract">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#catalog-visibility" class="md-nav__link">
+<span class="md-ellipsis">
+👁️ Catalog visibility
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#aggregation-profiles" class="md-nav__link">
+<span class="md-ellipsis">
+🪣 Aggregation profiles
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#sampled-series" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Sampled series
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#sessions-or-calendar-days" class="md-nav__link">
+<span class="md-ellipsis">
+📅 Sessions or Calendar Days
+</span>
+</a>
+<nav class="md-nav" aria-label="📅 Sessions or Calendar Days">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#what-a-quote-day-is" class="md-nav__link">
+<span class="md-ellipsis">
+📆 What a quote day is
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#plugin-owned-presentation" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Plugin-owned presentation
+</span>
+</a>
+<nav class="md-nav" aria-label="🎨 Plugin-owned presentation">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#style-editors-in-the-card" class="md-nav__link">
+<span class="md-ellipsis">
+🖌️ Style editors in the card
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#multi-output-indicators" class="md-nav__link">
+<span class="md-ellipsis">
+📐 Multi-output indicators
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#status-and-data-policy" class="md-nav__link">
+<span class="md-ellipsis">
+🧱 Status and Data Policy
+</span>
+</a>
+<nav class="md-nav" aria-label="🧱 Status and Data Policy">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#what-the-chart-card-shows" class="md-nav__link">
+<span class="md-ellipsis">
+🚥 What the chart card shows
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#enforced-status-matrix" class="md-nav__link">
+<span class="md-ellipsis">
+🚦 Enforced Status Matrix
+</span>
+</a>
+<nav class="md-nav" aria-label="🚦 Enforced Status Matrix">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#what-this-means-for-a-plugin" class="md-nav__link">
+<span class="md-ellipsis">
+🔌 What this means for a plugin
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../building/" class="md-nav__link">
+<span class="md-ellipsis">
+Building a Plugin
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../tool_plugins/" class="md-nav__link">
+<span class="md-ellipsis">
+Tool Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../ai_export_snapshot/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 AI Export
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../alembic/" class="md-nav__link">
+<span class="md-ellipsis">
+Database Migrations (Alembic)
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#plugin-contract" class="md-nav__link">
+<span class="md-ellipsis">
+📋 Plugin Contract
+</span>
+</a>
+<nav class="md-nav" aria-label="📋 Plugin Contract">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#catalog-visibility" class="md-nav__link">
+<span class="md-ellipsis">
+👁️ Catalog visibility
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#aggregation-profiles" class="md-nav__link">
+<span class="md-ellipsis">
+🪣 Aggregation profiles
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#sampled-series" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Sampled series
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#sessions-or-calendar-days" class="md-nav__link">
+<span class="md-ellipsis">
+📅 Sessions or Calendar Days
+</span>
+</a>
+<nav class="md-nav" aria-label="📅 Sessions or Calendar Days">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#what-a-quote-day-is" class="md-nav__link">
+<span class="md-ellipsis">
+📆 What a quote day is
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#plugin-owned-presentation" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Plugin-owned presentation
+</span>
+</a>
+<nav class="md-nav" aria-label="🎨 Plugin-owned presentation">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#style-editors-in-the-card" class="md-nav__link">
+<span class="md-ellipsis">
+🖌️ Style editors in the card
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#multi-output-indicators" class="md-nav__link">
+<span class="md-ellipsis">
+📐 Multi-output indicators
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#status-and-data-policy" class="md-nav__link">
+<span class="md-ellipsis">
+🧱 Status and Data Policy
+</span>
+</a>
+<nav class="md-nav" aria-label="🧱 Status and Data Policy">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#what-the-chart-card-shows" class="md-nav__link">
+<span class="md-ellipsis">
+🚥 What the chart card shows
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#enforced-status-matrix" class="md-nav__link">
+<span class="md-ellipsis">
+🚦 Enforced Status Matrix
+</span>
+</a>
+<nav class="md-nav" aria-label="🚦 Enforced Status Matrix">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#what-this-means-for-a-plugin" class="md-nav__link">
+<span class="md-ellipsis">
+🔌 What this means for a plugin
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="signal-plugin-contract">📋 Signal Plugin Contract</h1>
+<p>What a signal plugin declares, what its periods count, how it styles its outputs, and which statuses the service
+lets its results take. The overview is in the <a href="../">Signal Plugin Guide</a>.</p>
+<hr />
+<h2 id="plugin-contract">📋 Plugin Contract</h2>
+<p>Every concrete plugin must declare:</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>signal_code</code></td>
+<td>Stable uppercase identifier used by APIs and saved settings.</td>
+</tr>
+<tr>
+<td><code>implementation_version</code></td>
+<td>Version of the plugin's numerical behavior.</td>
+</tr>
+<tr>
+<td><code>category</code></td>
+<td>Trend, momentum, volatility, volume, or risk.</td>
+</tr>
+<tr>
+<td><code>display_name_key</code></td>
+<td>Frontend i18n key for the human-readable name. Its parent (<code>signals.rsi</code> for <code>signals.rsi.name</code>) is the plugin's translation space, held by its <code>i18n/</code> fragment (see <a href="../building/#folder-and-translations">Folder and Translations</a>).</td>
+</tr>
+<tr>
+<td><code>description_key</code></td>
+<td>Frontend i18n key for the short selector description.</td>
+</tr>
+<tr>
+<td><code>semantic_id</code> / <code>semantic_description</code></td>
+<td>Canonical identity and neutral, non-prescriptive meaning exposed to AI consumers (<code>describe_for_ai()</code>).</td>
+</tr>
+<tr>
+<td><code>icon</code></td>
+<td>Emoji displayed by the signal selector.</td>
+</tr>
+<tr>
+<td><code>docs_path</code></td>
+<td>MkDocs path opened by the UI information button.</td>
+</tr>
+<tr>
+<td><code>params_model</code></td>
+<td>Pydantic model with <code>extra="forbid"</code> and JSON Schema UI metadata (<a href="../building/#parameter-metadata">Parameter Metadata</a>).</td>
+</tr>
+<tr>
+<td><code>input_requirements</code></td>
+<td>Required OHLCV fields, events, coverage, and data policy.</td>
+</tr>
+<tr>
+<td><code>computes_on_quote_days</code></td>
+<td>Inherited <code>True</code>: the plugin computes on sessions. Set <code>False</code> only for calendar spans or the prepared series (<a href="#sessions-or-calendar-days">Sessions or Calendar Days</a>).</td>
+</tr>
+<tr>
+<td><code>output_specs</code></td>
+<td>Declared line/area/bar/band components with semantic ids, an explicit <code>aggregation_profile</code>, descriptions, styles, units, axes, levels, and regions.</td>
+</tr>
+<tr>
+<td><code>compatible_domains</code></td>
+<td><code>ASSET</code>, <code>FX</code>, or both.</td>
+</tr>
+<tr>
+<td><code>annotation_capabilities</code></td>
+<td>Supported generic annotation primitives.</td>
+</tr>
+<tr>
+<td><code>ai_export_temporal_rules</code></td>
+<td>Plugin-owned fixed or parameter-matched AI Export temporal classes (<a href="../building/#ai-export-temporal-contract">AI Export Temporal Contract</a>).</td>
+</tr>
+<tr>
+<td><code>warmup_requirement()</code></td>
+<td>Parameter-aware minimum and stabilization history.</td>
+</tr>
+<tr>
+<td><code>compute()</code></td>
+<td>Numerical implementation returning <code>SignalComputation</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The base class converts this declaration into <code>SignalCatalogDefinition</code>. Therefore the
+frontend receives names, descriptions, parameter controls, required data, output shapes,
+and documentation links without a signal-specific UI implementation.</p>
+<h3 id="catalog-visibility">👁️ Catalog visibility</h3>
+<p><code>catalog_visible</code> (inherited <code>True</code>) decides whether the plugin appears in that catalog.
+<code>SignalPluginRegistry.list_definitions()</code> skips a plugin that sets it to <code>False</code>, so no
+selector offers it, while a request naming its code still runs. None of the 24 registered
+plugins sets it.</p>
+<p><code>calendar_rolling_return</code> (<code>ASSET_CALENDAR_ROLLING_RETURN</code>) is in the catalog like the others, as the <strong>Rolling
+Return</strong> of the Risk group. The asset chart also requests it by its code for its <strong>Rolling Return</strong> mode (see
+<a href="../../../../frontend/components/charts/detail-charts/#asset-detail-prices-and-rolling-return">Chart internals</a>).</p>
+<table>
+<thead>
+<tr>
+<th>Catalog</th>
+<th>Endpoint</th>
+<th>Plugins</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Asset</td>
+<td><code>GET /api/v1/assets/prices/signals</code></td>
+<td>the 24 whose <code>compatible_domains</code> include <code>ASSET</code>: all of them</td>
+</tr>
+<tr>
+<td>FX</td>
+<td><code>GET /api/v1/fx/currencies/signals</code></td>
+<td>the 10 that also declare <code>FX</code>: the 9 close-only EMA, SMA, KAMA, MACD, PPO, ROC, RSI, Stochastic RSI and Bollinger Bands, and the calendar Rolling Return</td>
+</tr>
+</tbody>
+</table>
+<p><code>test_signal_plugin_matrix.py</code> pins both sets.</p>
+<h3 id="aggregation-profiles">🪣 Aggregation profiles</h3>
+<p><code>aggregation_profile</code> says which point stands for a bucket when an output is reduced to one point
+per bucket, by a chart drawing weekly or monthly points or by an AI Export technical component.</p>
+<table>
+<thead>
+<tr>
+<th>Profile</th>
+<th>Point kept</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>first_with_range</code></td>
+<td>the earliest</td>
+</tr>
+<tr>
+<td><code>last_with_range</code></td>
+<td>the latest</td>
+</tr>
+<tr>
+<td><code>min_with_range</code></td>
+<td>the smallest (the earliest among equal values)</td>
+</tr>
+<tr>
+<td><code>max_with_range</code></td>
+<td>the largest (the earliest among equal values)</td>
+</tr>
+<tr>
+<td><code>band_envelope</code></td>
+<td>a band's lowest <code>lower</code>, its last <code>middle</code> and its highest <code>upper</code></td>
+</tr>
+</tbody>
+</table>
+<p>The rule has one home per stack, tied by shared tests:</p>
+<ul>
+<li><strong>Backend</strong>: <code>backend/app/services/signals/aggregation.py</code> (<code>select_point()</code>, <code>scalar_representative()</code>,
+<code>band_envelope()</code>). AI Export's temporal aggregators (<code>ai_export/temporal/aggregators.py</code>) go through it.</li>
+<li><strong>Browser</strong>: <code>selectSignalRepresentative()</code> and <code>bandRepresentative()</code> in
+<code>frontend/src/lib/components/charts/timeSeriesAggregation.ts</code>.</li>
+<li><strong>Tie</strong>: the shared fixture <code>backend/test_scripts/fixtures/signals/aggregation_profiles.v1.json</code>, which the tests
+of both stacks read, and <code>test_signal_aggregation.py</code> (<code>./dev.py test services signal-aggregation</code>).</li>
+</ul>
+<h3 id="sampled-series">📉 Sampled series</h3>
+<p>The same module also holds <code>sample_signal_series()</code>, which reduces a whole series, not one
+bucket. It serves an item of <code>POST /assets/prices/query</code> that asks a weekly or monthly sample with
+<code>signals</code> (see <a href="../../../../backend/assets/architecture/sampling/#price-query-sampling">Sampled Price Series</a>).</p>
+<ul>
+<li>Each series of the item's signals comes back with one point per bucket, as the compact chart
+(<code>downsampleRenderedSignal()</code>, in the same <code>timeSeriesAggregation.ts</code>) draws it. A line or an area keeps its gaps.</li>
+<li>With the backend's reduction a point keeps only its bucket's date and, for a calendar return, its <code>provenance</code>.
+The browser, reducing the daily series itself, also adds the real day and the number of days of the bucket.</li>
+<li>The series of one signal are then aligned (<code>align_signal_series()</code>): they leave on the same dates, a point without
+a value where a series has none (a warm-up that ends inside the range), as <code>SignalResult</code> wants them.</li>
+<li>A client reads the step from the answer's <code>resolution</code>, never from the density of a signal's series. A series is
+daily inside a weekly or monthly answer when no output spec describes it or when its reduction keeps no point.</li>
+<li>A second shared table, <code>backend/test_scripts/fixtures/signals/signal_sampling_cases.v1.json</code>, ties it: pytest
+reads every case, Vitest the cases the browser draws the same way.</li>
+</ul>
+<p>A plugin needs nothing new for it. The reduction reads each output's <code>aggregation_profile</code> from <code>output_specs</code>
+(matched to the series by <code>key</code>) and the series' kind. A new output only declares a profile that fits its kind:
+<code>band_envelope</code> for a band, one of the four scalar profiles for a line, an area or a bar. <code>SignalOutputSpec</code>
+refuses a band/scalar mismatch when it is built, and <code>sample_signal_series()</code> raises <code>ValueError</code> on one.</p>
+<hr />
+<h2 id="sessions-or-calendar-days">📅 Sessions or Calendar Days</h2>
+<p><code>computes_on_quote_days</code> decides what a plugin's periods count. When it is <code>True</code> (the
+inherited default), <code>SignalService</code> hands the plugin only the <strong>quote days</strong> of its
+input, the sessions, so a period of N means N sessions, as the standard definitions
+count them: SMA 200 is 200 sessions, not 200 calendar days.</p>
+<p>A plugin's periods count one of three things, and its parameters declare which:</p>
+<table>
+<thead>
+<tr>
+<th>Periods count</th>
+<th><code>computes_on_quote_days</code></th>
+<th>Input</th>
+<th><code>x-suffix</code></th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sessions</td>
+<td><code>True</code> (inherited)</td>
+<td>the quote days only</td>
+<td><code>"sessions"</code></td>
+<td>SMA's <code>period</code></td>
+</tr>
+<tr>
+<td>return observations</td>
+<td><code>False</code></td>
+<td>the prepared series (<code>input_requirements.uses_prepared_asset_series</code>)</td>
+<td><code>"observations"</code></td>
+<td>the <code>window</code> of Rolling Volatility</td>
+</tr>
+<tr>
+<td>calendar days</td>
+<td><code>False</code></td>
+<td>every calendar point</td>
+<td><code>"days"</code></td>
+<td><code>calendar_rolling_return</code>'s <code>window_days</code></td>
+</tr>
+</tbody>
+</table>
+<p>Set <code>computes_on_quote_days = False</code> only in the last two cases:</p>
+<ul>
+<li>the windows are calendar spans by definition, as in <code>calendar_rolling_return</code>: its
+input keeps every calendar point, and its window is declared in days;</li>
+<li>the plugin uses the prepared series, as the six prepared-series risk signals do (drawdown, rolling beta, Sharpe,
+volatility, Omega and semi-deviation): that series is already on the quote calendar, and the service never
+filters it.</li>
+</ul>
+<h3 id="what-a-quote-day-is">📆 What a quote day is</h3>
+<p>A quote day is a point whose <strong>price</strong> was quoted on its own date: <code>backward_fill_info</code>
+is <code>None</code> or <code>days_back == 0</code> (<code>is_quote_day()</code> in <code>signals/series.py</code>). The
+exchange rate does not decide it: a quote converted with a rate carried from an earlier
+day is still a session of the instrument.</p>
+<p>On the Asset path, a stored weekend or market-holiday row that exactly repeats the previous close is marked as
+carried before the signals run (<code>mark_market_closed_carries</code>, with the holiday table from
+<code>market_calendar.ensure_market_holidays()</code>), so a stored carry is not a session either.</p>
+<p>AI Export technical components follow the same rule; see
+<a href="../../ai_export_sampling/#calculation-range-exported-range-and-warm-up">Calculation Range, Exported Range, and Warm-up</a>.</p>
+<hr />
+<h2 id="plugin-owned-presentation">🎨 Plugin-owned presentation</h2>
+<p>Every output component can declare a canonical <code>style</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">SignalOutputSpec</span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">key</span><span class="o">=</span><span class="s2">"plus_di"</span><span class="p">,</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">label_key</span><span class="o">=</span><span class="s2">"signals.adx.plusDi"</span><span class="p">,</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">description_key</span><span class="o">=</span><span class="s2">"signals.adx.plusDiDescription"</span><span class="p">,</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">kind</span><span class="o">=</span><span class="n">SignalSeriesKind</span><span class="o">.</span><span class="n">LINE</span><span class="p">,</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">unit</span><span class="o">=</span><span class="n">SignalUnit</span><span class="o">.</span><span class="n">INDEX</span><span class="p">,</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">axis</span><span class="o">=</span><span class="n">adx_axis</span><span class="p">,</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">style</span><span class="o">=</span><span class="n">SignalOutputStyle</span><span class="p">(</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="n">color_role</span><span class="o">=</span><span class="n">SignalColorRole</span><span class="o">.</span><span class="n">POSITIVE</span><span class="p">,</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>        <span class="n">line_pattern</span><span class="o">=</span><span class="n">SignalLinePattern</span><span class="o">.</span><span class="n">SOLID</span><span class="p">,</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="p">),</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span>
+</code></pre></div>
+<p>Supported color roles are semantic (<code>primary</code>, <code>secondary</code>, <code>positive</code>, <code>negative</code>,
+<code>neutral</code>, <code>accent</code>), not hard-coded hex colors. The frontend combines those roles with
+the user-selected base color and uses the same metadata for both chart rendering and the
+component legend inside the configuration card.</p>
+<h3 id="style-editors-in-the-card">🖌️ Style editors in the card</h3>
+<ul>
+<li>The card exposes one independent style editor per output component and per value region.</li>
+<li>Overrides are stored in <code>SignalConfig.componentStyles</code> and <code>SignalConfig.partitionStyles</code>. They affect every
+chart surface without changing signal parameters or triggering a backend recomputation.</li>
+<li>The legacy top-level <code>style</code> remains a backward-compatible default for old saved configurations and
+frontend-local signals.</li>
+<li>When value regions cover an output's complete numeric domain, the redundant parent
+component editor is hidden automatically: RSI, CCI, and MFI show only their editable zones.</li>
+<li>For mixed outputs, only the partitioned component is hidden; Stochastic RSI therefore keeps
+the <code>%D</code> component editor while <code>%K</code> is represented by its complete zone set.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Output</th>
+<th>The user customizes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Line</td>
+<td>color, pattern, width, and endpoint markers</td>
+</tr>
+<tr>
+<td>Band</td>
+<td>its middle line and fill color</td>
+</tr>
+<tr>
+<td>Histogram</td>
+<td>signed green/red bars until the user chooses a component color, then that single color</td>
+</tr>
+</tbody>
+</table>
+<p>Value regions can declare their own <code>line_style</code>. The frontend applies those threshold
+rules to returned points and derives contiguous visual slices at render time. For example,
+RSI renders its neutral range as dashed while overbought and oversold segments remain
+solid, without an RSI-specific frontend switch.</p>
+<h3 id="multi-output-indicators">📐 Multi-output indicators</h3>
+<p>Multi-output indicators follow their financial definition:</p>
+<ul>
+<li>ADX uses three lines: ADX for strength, <code>+DI</code> for positive direction, and <code>-DI</code> for
+negative direction;</li>
+<li>MACD and PPO use two lines plus a histogram because the histogram is itself a defined
+output: line minus signal;</li>
+<li>Stochastic RSI uses <code>%K</code> plus the smoothed <code>%D</code> signal line.</li>
+</ul>
+<hr />
+<h2 id="status-and-data-policy">🧱 Status and Data Policy</h2>
+<p>Each result has an explicit status:</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok</code></td>
+<td>Complete required input, complete warm-up, and valid visible output.</td>
+</tr>
+<tr>
+<td><code>partial</code></td>
+<td>Usable output with an explicit warning, such as incomplete stabilization.</td>
+</tr>
+<tr>
+<td><code>unavailable</code></td>
+<td>Required fields/history are insufficient, so calculation cannot start safely.</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>Parameters, computation, output, or contract validation failed.</td>
+</tr>
+</tbody>
+</table>
+<p>The default policy is <code>STRICT_CONTIGUOUS</code>: missing required fields or date gaps are never
+silently compacted. If a plugin can safely operate on one complete segment, it may declare
+<code>ALLOW_PARTIAL_CONTIGUOUS</code>. The service prefers the newest segment that satisfies the
+plugin's minimum history; otherwise it uses the longest sufficient segment. Output remains
+partial and never jumps across the gap.</p>
+<div class="admonition warning">
+<p class="admonition-title">A long history is not automatically complete</p>
+<p>An asset can contain decades of closing prices while still lacking <code>high</code>, <code>low</code>, or
+<code>volume</code> on one required date. OHLC/volume plugins will report the exact coverage
+problem instead of computing over silently altered input.</p>
+</div>
+<h3 id="what-the-chart-card-shows">🚥 What the chart card shows</h3>
+<p>Coverage metadata includes both the total missing-point ratio and
+<code>max_consecutive_missing_points</code>. The UI keeps the backend <code>partial</code> status visible, and the
+chart card turns each result into one icon: <code>getSignalProblemSeverity()</code>
+(<code>lib/features/signals/signalProblem.ts</code>) grades a problem, and <code>getSignalIssue()</code>
+(<code>ChartSignalsSection.svelte</code>) adds the card's own checks.</p>
+<table>
+<thead>
+<tr>
+<th>Icon</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spinner</td>
+<td>A request is in flight; no problem from the previous answer is shown meanwhile</td>
+</tr>
+<tr>
+<td>Red ⚠ (error)</td>
+<td><code>unavailable</code>, <code>failed</code>, or no result for the instance; no point loaded; an Asset comparison whose currency conversion failed</td>
+</tr>
+<tr>
+<td>Amber ⚠ (warning)</td>
+<td>An incomplete warm-up missing at least 5% of the requested points, or of unknown size</td>
+</tr>
+<tr>
+<td>Amber ⚠ (warning)</td>
+<td>Partial coverage or a data gap with coverage at most 95%, a missing streak longer than seven cadence points, or either unknown</td>
+</tr>
+<tr>
+<td>Amber ⚠ (warning)</td>
+<td>Any other <code>partial</code> problem; data that starts after the range start</td>
+</tr>
+<tr>
+<td>Grey ℹ (notice)</td>
+<td>An incomplete warm-up or a coverage gap below those thresholds</td>
+</tr>
+</tbody>
+</table>
+<p>An error or a warning also tints the card red or amber; a notice leaves it plain.</p>
+<div class="admonition example">
+<p class="admonition-title">Two coverage gaps</p>
+<p>A signal over 100 requested points misses 3 of them in one streak: coverage is 97%, the streak is 3 points, so
+the card shows a grey notice. With 10 points missing, coverage falls to 90% and the card turns amber.</p>
+</div>
+<hr />
+<h2 id="enforced-status-matrix">🚦 Enforced Status Matrix</h2>
+<p>A plugin never sets the status itself. <code>compute()</code> returns a <code>SignalComputation</code>, or raises
+<code>SignalUnavailableError</code> (<code>backend/app/services/signals/base.py</code>) with an
+<em>unavailable</em> <code>reason_code</code>, such as <code>undefined_metric</code> or <code>insufficient_history</code>, when the
+result is mathematically undefined.</p>
+<p>The service then assigns the status of a computed result and builds a <code>SignalResult</code>:</p>
+<ul>
+<li><code>partial</code> when the warm-up is incomplete, partial coverage was used, or the availability
+reason is <code>partial_undefined_metric</code>;</li>
+<li><code>ok</code> otherwise.</li>
+</ul>
+<p>Its <code>validate_status_matrix</code> validator (<code>backend/app/schemas/signals/</code>) rejects every
+combination outside this matrix:</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Required</th>
+<th>Forbidden</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok</code></td>
+<td><code>availability</code> and <code>warmup</code>; non-empty <code>series</code>; <code>can_compute=true</code> with a complete warm-up; no <code>reason_code</code> and no partial coverage; no missing value in any visible point</td>
+<td><code>error</code></td>
+</tr>
+<tr>
+<td><code>partial</code></td>
+<td><code>availability</code> and <code>warmup</code>; non-empty <code>series</code>; <code>can_compute=true</code>; at least one warning; an incomplete warm-up, partial coverage, or the <code>partial_undefined_metric</code> reason</td>
+<td><code>error</code></td>
+</tr>
+<tr>
+<td><code>unavailable</code></td>
+<td><code>availability</code> and <code>warmup</code>, with <code>can_compute=false</code>: the reason travels in <code>availability.reason_code</code></td>
+<td><code>series</code>, <code>annotations</code>, <code>error</code></td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>a structured <code>error</code></td>
+<td><code>series</code>, <code>annotations</code></td>
+</tr>
+</tbody>
+</table>
+<p>A <code>failed</code> result is further constrained by its error code:</p>
+<table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Error codes</th>
+<th><code>availability</code> and <code>warmup</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pre-compute</td>
+<td><code>unknown_signal</code>, <code>invalid_params</code>, <code>planning_error</code></td>
+<td>absent</td>
+</tr>
+<tr>
+<td>runtime</td>
+<td><code>compute_error</code>, <code>invalid_output</code>, <code>contract_violation</code></td>
+<td>present, with <code>can_compute=true</code></td>
+</tr>
+</tbody>
+</table>
+<p>Three rules apply whatever the status:</p>
+<ul>
+<li>when <code>availability</code> and <code>warmup</code> are both present, <code>availability.required_points</code> must
+equal the warm-up total (<code>warmup.requirement.total_points</code>), and
+<code>availability.warmup_complete</code> must equal <code>warmup.complete</code>;</li>
+<li><code>risk_metadata</code> and <code>data_quality</code> are either both present or both absent;</li>
+<li>all series share identical dates and cardinality, with unique <code>key</code> and <code>semantic_id</code>
+values.</li>
+</ul>
+<h3 id="what-this-means-for-a-plugin">🔌 What this means for a plugin</h3>
+<ul>
+<li>Individual empty visible points (<code>None</code>) are accepted when the result is <code>partial</code>
+(incomplete warm-up or partial coverage) or when the plugin flags the window with an
+<code>undefined_metric_window</code> warning, which makes it <code>partial</code>. In a result that would
+otherwise be <code>ok</code>, they fail the instance with <code>invalid_output</code>.</li>
+<li>A visible series with no value at all yields <code>unavailable</code> when the warm-up is
+incomplete or the window is flagged as <code>undefined_metric_window</code>; otherwise the instance
+fails with <code>invalid_output</code>.</li>
+<li>Raise <code>SignalUnavailableError</code> with an unavailable reason only. A partial reason such as
+<code>incomplete_warmup</code> does not form a valid unavailable state, and the instance fails with
+<code>planning_error</code>.</li>
+<li>A result the matrix rejects never reaches the client as <code>ok</code> or <code>partial</code>: the service
+replaces it with a runtime <code>failed</code> result (<code>invalid_output</code>) for that instance only.</li>
+</ul>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../../javascripts/mathjax.js"></script>
+<script src="../../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../../javascripts/app-sync.js"></script>
+<script src="../../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

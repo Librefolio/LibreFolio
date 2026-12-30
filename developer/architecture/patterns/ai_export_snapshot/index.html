@@ -1,0 +1,1358 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/architecture/patterns/ai_export_snapshot/">
+<link rel="prev" href="../tool_plugins/frontend/">
+<link rel="next" href="../ai_export_composition/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/architecture/patterns/ai_export_snapshot/" hreflang="en">
+<link rel="icon" href="../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Overview - LibreFolio</title>
+<link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../javascripts/search-language.js"></script>
+<script src="../../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../../stylesheets/diagram-zoom.css">
+<script src="../../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Overview",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/patterns/ai_export_snapshot/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#ai-export-component-runtime" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Overview
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../it/developer/architecture/patterns/ai_export_snapshot/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../fr/developer/architecture/patterns/ai_export_snapshot/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../es/developer/architecture/patterns/ai_export_snapshot/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" checked>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_2" checked>
+<label class="md-nav__link" for="__nav_5_4_2" id="__nav_5_4_2_label" tabindex="0">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_4_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_2">
+<span class="md-nav__icon md-icon"></span>
+🧩 Technologies &amp; Patterns
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../async/" class="md-nav__link">
+<span class="md-ellipsis">
+Async Architecture
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../registry_pattern/" class="md-nav__link">
+<span class="md-ellipsis">
+🔌 Registry &amp; Plugin System
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_2_3" checked>
+<label class="md-nav__link" for="__nav_5_4_2_3" id="__nav_5_4_2_3_label" tabindex="0">
+<span class="md-ellipsis">
+🧠 AI Export
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_4_2_3_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_2_3">
+<span class="md-nav__icon md-icon"></span>
+🧠 AI Export
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#runtime-catalog" class="md-nav__link">
+<span class="md-ellipsis">
+🧱 Runtime Catalog
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#request-flow" class="md-nav__link">
+<span class="md-ellipsis">
+🔄 Request Flow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#ownership-boundary" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Ownership Boundary
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#broker-scope-semantics" class="md-nav__link">
+<span class="md-ellipsis">
+🏦 Broker Scope Semantics
+</span>
+</a>
+<nav class="md-nav" aria-label="🏦 Broker Scope Semantics">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#a-request-without-brokers-reads-the-users-own" class="md-nav__link">
+<span class="md-ellipsis">
+👤 A Request Without Brokers Reads the User's Own
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#a-user-who-owns-no-broker" class="md-nav__link">
+<span class="md-ellipsis">
+🚫 A User Who Owns No Broker
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#the-export-scope-fact" class="md-nav__link">
+<span class="md-ellipsis">
+🧾 The Export Scope Fact
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#authentication-and-failures" class="md-nav__link">
+<span class="md-ellipsis">
+🔐 Authentication and Failures
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#completeness-and-size" class="md-nav__link">
+<span class="md-ellipsis">
+📦 Completeness and Size
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#main-files" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Main Files
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#related-documentation" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 Related Documentation
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../ai_export_composition/" class="md-nav__link">
+<span class="md-ellipsis">
+Composition &amp; Prompt
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../ai_export_sampling/" class="md-nav__link">
+<span class="md-ellipsis">
+Technical Sampling
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../ai_export_probe_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Probe Workflow &amp; Review
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../alembic/" class="md-nav__link">
+<span class="md-ellipsis">
+Database Migrations (Alembic)
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#runtime-catalog" class="md-nav__link">
+<span class="md-ellipsis">
+🧱 Runtime Catalog
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#request-flow" class="md-nav__link">
+<span class="md-ellipsis">
+🔄 Request Flow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#ownership-boundary" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Ownership Boundary
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#broker-scope-semantics" class="md-nav__link">
+<span class="md-ellipsis">
+🏦 Broker Scope Semantics
+</span>
+</a>
+<nav class="md-nav" aria-label="🏦 Broker Scope Semantics">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#a-request-without-brokers-reads-the-users-own" class="md-nav__link">
+<span class="md-ellipsis">
+👤 A Request Without Brokers Reads the User's Own
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#a-user-who-owns-no-broker" class="md-nav__link">
+<span class="md-ellipsis">
+🚫 A User Who Owns No Broker
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#the-export-scope-fact" class="md-nav__link">
+<span class="md-ellipsis">
+🧾 The Export Scope Fact
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#authentication-and-failures" class="md-nav__link">
+<span class="md-ellipsis">
+🔐 Authentication and Failures
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#completeness-and-size" class="md-nav__link">
+<span class="md-ellipsis">
+📦 Completeness and Size
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#main-files" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Main Files
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#related-documentation" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 Related Documentation
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="ai-export-component-runtime">🧠 AI Export Component Runtime</h1>
+<p>AI Export builds an authenticated, factual backend snapshot and lets the frontend
+compose a clipboard-ready prompt. LibreFolio does <strong>not</strong> call an LLM, upload the
+snapshot, or choose where the user pastes it.</p>
+<div class="admonition important">
+<p class="admonition-title">One public contract: V1</p>
+<p>Snapshot schema (<code>AI_EXPORT_SCHEMA_VERSION = 1</code>), public catalog, public
+Dataset/Analysis selections, instruction templates, and response contracts are
+at V1. Frontend and backend reject stale identities; there is no compatibility
+fallback, no other catalog and no other execution path. The API, diagnostic
+probes, and tests all use this component runtime.</p>
+</div>
+<h2 id="runtime-catalog">🧱 Runtime Catalog</h2>
+<p>The component runtime contains:</p>
+<table>
+<thead>
+<tr>
+<th>Domain</th>
+<th style="text-align: right;">Components</th>
+<th style="text-align: right;">Registered datasets</th>
+<th style="text-align: right;">Registered analyses</th>
+<th style="text-align: right;">Public data</th>
+<th style="text-align: right;">Public analyses</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Portfolio</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">6</td>
+<td>Dashboard</td>
+</tr>
+<tr>
+<td>Broker</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td>Broker</td>
+</tr>
+<tr>
+<td>Asset</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td>Asset</td>
+</tr>
+<tr>
+<td>FX</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td>FX</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td style="text-align: right;"><strong>72</strong></td>
+<td style="text-align: right;"><strong>42</strong></td>
+<td style="text-align: right;"><strong>13</strong></td>
+<td style="text-align: right;"><strong>8</strong></td>
+<td style="text-align: right;"><strong>13</strong></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Components are the smallest buildable facts. Datasets can be <code>public</code> or
+<code>internal</code>; visibility defaults to <code>internal</code>. The thirteen registered Analyses are
+all public and may compose internal datasets. Direct requests accept only public
+selection IDs.</p>
+<pre class="mermaid"><code>flowchart LR
+    S["Authoritative sources and engines"] --&gt; C["72 granular components"]
+    C --&gt; D["42 registered datasets"]
+    D --&gt; E["8 public Export Data"]
+    D --&gt; A["13 public Analyses&lt;br/&gt;+ frontend contracts"]
+    A --&gt; P["Request Analysis&lt;br/&gt;full prompt"]</code></pre>
+<p>See <a href="../ai_export_composition/">Composition &amp; Prompt</a> for dependency, ordering, and
+failure semantics.</p>
+<h2 id="request-flow">🔄 Request Flow</h2>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    actor U as User
+    participant F as AI Export frontend
+    participant A as /api/v1/ai-export
+    participant R as Component runtime
+    participant S as Sources and engines
+    participant C as Clipboard
+
+    F-&gt;&gt;A: GET /catalog
+    A--&gt;&gt;F: 8 datasets + 13 analyses, V1 identities
+    U-&gt;&gt;F: Export Data or Request Analysis
+    F-&gt;&gt;A: POST /snapshot with selected V1 contract
+    A-&gt;&gt;R: Authenticated request + broker scope (owned when none is named)
+    R-&gt;&gt;S: Load authoritative resources
+    S--&gt;&gt;R: Financial and technical facts
+    R--&gt;&gt;A: Ordered component envelopes + manifests
+    A--&gt;&gt;F: Strict V1 snapshot response
+    F-&gt;&gt;F: Validate, serialize, add trusted local prompt text
+    F-&gt;&gt;C: Write final text
+    C--&gt;&gt;U: Clipboard updated</code></pre>
+<p>The backend builds one request-scoped <code>BuildContext</code>. Shared DB reports, prices,
+rates, FIFO results, signal results, and component envelopes are memoized so
+overlapping datasets do not repeat work.</p>
+<p>Before anything is built, <code>prepare_request()</code> bounds the requested period: it ends
+no later than <code>latest_range_end()</code> (tomorrow, <code>utils/datetime_utils.py</code>) and starts
+at most 100 calendar years before that end, never after it. Components walk the
+period day by day, so an unbounded period would hold the instance.</p>
+<p>The scope, every component, the bucket plan and the response meta
+(<code>exported_period</code>, <code>snapshot_as_of</code>, the FX <code>history_coverage.requested_period</code>)
+all read the bounded period. A request inside the bounds is unchanged, and no
+component contract changes.</p>
+<h2 id="ownership-boundary">🧭 Ownership Boundary</h2>
+<table>
+<thead>
+<tr>
+<th>Backend owns factual meaning</th>
+<th>Frontend owns presentation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Authentication and broker authorization</td>
+<td>Localized labels and descriptions</td>
+</tr>
+<tr>
+<td>Component, dataset, and analysis registries</td>
+<td>Analysis instructions</td>
+</tr>
+<tr>
+<td>Portfolio Engine, FIFO, FX, provider, and Signal Plugin facts</td>
+<td>Response contracts</td>
+</tr>
+<tr>
+<td>Required/optional composition and applicability</td>
+<td>User notes and response language</td>
+</tr>
+<tr>
+<td>Sampling and event-selection policies</td>
+<td>Safe YAML/Markdown serialization</td>
+</tr>
+<tr>
+<td>Focused technical projection selection</td>
+<td>Localized Additional Data guidance</td>
+</tr>
+<tr>
+<td>FX requested/available history coverage</td>
+<td>A#/B#/F# public reference rendering</td>
+</tr>
+<tr>
+<td>Dataset, technical-sampling, and event-selection manifests</td>
+<td>Clipboard transport</td>
+</tr>
+<tr>
+<td>Typed failure semantics</td>
+<td>Prompt-size display</td>
+</tr>
+</tbody>
+</table>
+<p>Frontend code must not recalculate portfolio metrics, FIFO, FX conversions,
+indicators, states, events, sampling, or event selection.</p>
+<h2 id="broker-scope-semantics">🏦 Broker Scope Semantics</h2>
+<p>Portfolio snapshots distinguish three Broker universes:</p>
+<table>
+<thead>
+<tr>
+<th>Public field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scoped_broker_count</code></td>
+<td>Brokers selected for the calculation after access validation.</td>
+</tr>
+<tr>
+<td><code>position_broker_count</code></td>
+<td>Brokers with current open positions at <code>snapshot_as_of</code>.</td>
+</tr>
+<tr>
+<td><code>period_contributor_broker_count</code></td>
+<td>Brokers represented by period performance contributors.</td>
+</tr>
+<tr>
+<td><code>broker_scope</code></td>
+<td>The scoped universe rendered as B# references.</td>
+</tr>
+</tbody>
+</table>
+<p>A scoped Broker may have no current position. A period contributor may be
+historical-only. The Entity Directory includes every scoped Broker.</p>
+<h3 id="a-request-without-brokers-reads-the-users-own">👤 A Request Without Brokers Reads the User's Own</h3>
+<p>A Portfolio, Asset or FX request that sends no <code>broker_ids</code> is scoped to the brokers
+the user owns (role owner, share above zero: the Dashboard's rule), each at the
+user's share. It is never scoped to every accessible broker, which would bring in
+the brokers only shared with the user.</p>
+<ul>
+<li><code>BuildScope.broker_scope_source</code> records where the scope came from (<code>owned</code> or
+<code>requested</code>), and <code>asset.position_scope</code> says it in
+<code>portfolio_role.broker_scope_mode</code> (<code>OWNED_BROKERS</code> or <code>REQUESTED_BROKERS</code>).</li>
+<li>An explicit list is the user's choice and may include a shared broker.</li>
+<li>An empty scope means <strong>no broker</strong>. Every reader takes the scope's brokers through
+<code>scope_broker_ids</code> (<code>components/broker_scope.py</code>), which refuses an empty one,
+because the services below read <code>None</code> or <code>[]</code> as «every accessible broker».</li>
+</ul>
+<h3 id="a-user-who-owns-no-broker">🚫 A User Who Owns No Broker</h3>
+<p>A selection that reads brokers is refused before the build with <code>422
+selection_not_applicable</code>, <code>reason_code</code> <code>no_owned_brokers</code>, and the panel says why.
+These selections read brokers: every Portfolio selection, and an Asset or FX one whose
+components read positions or exposure (<code>asset.position_and_history</code>,
+<code>asset.position_review</code>, <code>fx.market_and_exposure</code>, <code>fx.exposure_impact</code>).</p>
+<p>The market-only selections stay available. For a market-only analysis the snapshot
+lists, in <code>unavailable_dataset_ids</code>, the suggested datasets the user cannot select,
+and «Additional LibreFolio Data» leaves them out.</p>
+<h3 id="the-export-scope-fact">🧾 The Export Scope Fact</h3>
+<p>A Portfolio snapshot carries <code>export_scope</code> only when its brokers leave out at least
+one broker the user owns (the Dashboard's rule, <code>getOwnedBrokers</code>). So the list the
+Dashboard sends without a filter never produces it. It holds:</p>
+<ul>
+<li><code>included_broker_ids</code>, named in the Entity Directory;</li>
+<li><code>excluded_brokers</code>: exactly the owned brokers left out, with their names. A broker
+is filtered out to give the AI filtered data, not to hide it.</li>
+</ul>
+<p>A broker only shared with the user, or owned at a zero share, is never listed as
+excluded. The excluded brokers are not in the Entity Directory, whose BROKERS table
+stays the legend of what the data covers. An API request may include a broker only
+shared with the user.</p>
+<p>The renderer opens every prompt of such a snapshot, analysis or Export Data, with a
+fixed «Export Scope» sentence and the data serialized safely under it; without the
+fact the prompt is unchanged.</p>
+<div class="admonition example">
+<p class="admonition-title">Two of three brokers</p>
+<p>A user owns brokers Alpha, Beta and Gamma and exports the Portfolio filtered to
+Alpha and Beta. The snapshot carries <code>export_scope</code> with Alpha and Beta included
+and Gamma in <code>excluded_brokers</code>; the prompt opens with the «Export Scope» sentence.</p>
+</div>
+<h2 id="authentication-and-failures">🔐 Authentication and Failures</h2>
+<p><code>GET /api/v1/ai-export/catalog</code> is static and user-data-free.
+<code>POST /api/v1/ai-export/snapshot</code> is authenticated and read-only.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">HTTP</th>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;"><code>403</code></td>
+<td><code>broker_access_denied</code></td>
+<td>Requested broker scope is not fully accessible.</td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>404</code></td>
+<td><code>entity_not_found</code></td>
+<td>Requested Asset, Broker, or other target does not exist.</td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>409</code></td>
+<td><code>version_mismatch</code></td>
+<td>Catalog, selection, instruction, or response-contract identity differs.</td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>422</code></td>
+<td><code>unsupported_selection</code></td>
+<td>Dataset or analysis is unknown or belongs to another domain.</td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>422</code></td>
+<td><code>selection_not_applicable</code></td>
+<td>Runtime facts do not satisfy an analysis applicability rule.</td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>422</code></td>
+<td><code>selection_not_applicable</code></td>
+<td><code>reason_code</code> <code>too_many_price_days</code>: the prices a required component reads exceed one request's budget.</td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>422</code></td>
+<td><code>selection_not_applicable</code></td>
+<td><code>reason_code</code> <code>no_owned_brokers</code>: the selection reads brokers, the request names none and the user owns none.</td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>503</code></td>
+<td><code>snapshot_source_failure</code></td>
+<td>A required component raised while building.</td>
+</tr>
+</tbody>
+</table>
+<p>Required failures fail closed. Optional failures may be omitted and remain
+internally diagnosed. A successfully built empty payload is valid data, not a
+source failure.</p>
+<h2 id="completeness-and-size">📦 Completeness and Size</h2>
+<p>AI Export preserves the selected scope and detail level:</p>
+<ul>
+<li>no token- or character-based truncation;</li>
+<li>no segmented or paginated prompt;</li>
+<li>no automatic detail downgrade;</li>
+<li>no asset or indicator removal for size reasons;</li>
+<li>no fallback builder;</li>
+<li>no LLM request.</li>
+</ul>
+<p>Technical history uses deterministic density reduction rather than truncation.
+Events use deterministic per-annotation selection rather than ranking. See
+<a href="../ai_export_sampling/">Technical Sampling</a>.</p>
+<p>Backend temporal buckets remain available for calculation and diagnostics. The
+public renderer omits only rows that contain nominal bucket boundaries and no
+observation, economic value, flow, P&amp;L, extrema, reconciliation, meaningful date,
+or explicit non-absence state. Observed zero values remain public. Requested,
+effective, and available periods plus coverage/warnings remain visible.</p>
+<p>General public snapshots combine the complete economic scope with focused market
+context (row counts per detail in <a href="../ai_export_sampling/#focused-context-policies">Focused Context Policies</a>).
+Detailed public market exports retain the complete technical sampling and event policies.</p>
+<p>General snapshots also carry dated income, concentration bases, Broker
+cost/turnover, non-predictive FX conversion timing, peak-relative Drawdown,
+economic FIFO summaries, allocated-vs-unallocated cost semantics, and current
+Assets excluded from technical eligibility with reason codes.</p>
+<p>Portfolio, Broker, and Asset FIFO payloads declare <code>cost_allocation_semantics</code>: lot
+fees and taxes contain only costs deterministically allocated to lots. Unallocated
+costs are excluded from lots and must never be read as a recorded zero: Portfolio
+payloads point to the fee/tax sections, Broker payloads to the flows and
+cost-efficiency evidence.</p>
+<p>Conversely, <code>asset.performance</code> renders the zero realized P&amp;L,
+income, and fees/taxes that the Portfolio Engine omits from contribution rows
+explicitly as recorded zero (<code>zero_semantics</code>).</p>
+<p>FX snapshots may succeed with partial source history. The response keeps the
+requested period and separately reports the available period, calendar-day
+coverage, observed/backfilled counts, and <code>insufficient_source_history</code> warning.
+A snapshot fails when no rate exists on or before the snapshot date. FX
+conversion-timing evidence is a plain range position, never a percentile and never a
+forecast (<a href="../ai_export_sampling/#fx-observed-range-position">FX Observed Range Position</a>).</p>
+<h2 id="main-files">🗺️ Main Files</h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>backend/app/
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── api/v1/ai_export.py
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── schemas/ai_export_runtime.py
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>└── services/ai_export/
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    ├── components/
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    ├── datasets/{spec,catalog}.py
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    ├── analyses/{spec,catalog}.py
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    ├── dependencies.py
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    ├── composer.py
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    ├── runtime_service.py
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    └── temporal/
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>frontend/src/lib/features/ai-export/
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>├── AiExportMenu.svelte
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>├── AiExportOptionsPanel.svelte
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>├── catalog/
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>├── templates/
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>├── serialization/
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>├── aiExportClient.ts
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>├── aiExportClipboard.ts
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>├── aiExportMemory.ts
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>├── aiExportOptions.ts
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>└── ui.ts
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>backend/test_scripts/diagnostics/
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>├── ai_export_probe_app.py
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>└── ai_export_real_prompt_probe.py
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>
+<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>frontend/scripts/
+<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>├── ai-export-render-prompt-probe.ts
+<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>└── run-ai-export-render-prompt-probe.mjs
+</code></pre></div>
+<h2 id="related-documentation">🔗 Related Documentation</h2>
+<ul>
+<li><a href="../ai_export_composition/">Composition &amp; Prompt</a></li>
+<li><a href="../ai_export_sampling/">Technical Sampling</a></li>
+<li><a href="../ai_export_probe_workflow/">Probe Workflow &amp; Review</a></li>
+<li><a href="../signal_plugin_guide/">Signal Plugin Guide</a></li>
+<li><a href="../registry_pattern/">Registry Pattern Overview</a></li>
+</ul>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../javascripts/mathjax.js"></script>
+<script src="../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../javascripts/app-sync.js"></script>
+<script src="../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

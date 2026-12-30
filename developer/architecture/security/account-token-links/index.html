@@ -1,0 +1,1416 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/architecture/security/account-token-links/">
+<link rel="prev" href="../account-tokens/">
+<link rel="next" href="../secrets/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/architecture/security/account-token-links/" hreflang="en">
+<link rel="icon" href="../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Links That Carry a Token - LibreFolio</title>
+<link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../javascripts/search-language.js"></script>
+<script src="../../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../../stylesheets/diagram-zoom.css">
+<script src="../../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Security & Authentication",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/security/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Links That Carry a Token",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/security/account-token-links/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#links-that-carry-a-token" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Links That Carry a Token
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../it/developer/architecture/security/account-token-links/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../fr/developer/architecture/security/account-token-links/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../es/developer/architecture/security/account-token-links/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" checked>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_3" checked>
+<label class="md-nav__link" for="__nav_5_4_3" id="__nav_5_4_3_label" tabindex="0">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_4_3_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_3">
+<span class="md-nav__icon md-icon"></span>
+⚙️ Core Systems
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_3_1" checked>
+<label class="md-nav__link" for="__nav_5_4_3_1" id="__nav_5_4_3_1_label" tabindex="0">
+<span class="md-ellipsis">
+Security &amp; Authentication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_4_3_1_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_3_1">
+<span class="md-nav__icon md-icon"></span>
+Security &amp; Authentication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sign-in/" class="md-nav__link">
+<span class="md-ellipsis">
+Sign-in and the Session Cookie
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sessions/" class="md-nav__link">
+<span class="md-ellipsis">
+Sessions and the Email Address
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../passwords/" class="md-nav__link">
+<span class="md-ellipsis">
+Passwords and the Sign-in Limit
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../account-tokens/" class="md-nav__link">
+<span class="md-ellipsis">
+Single-use Account Tokens
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Links That Carry a Token
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Links That Carry a Token
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#account-token-links" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 Links in Use: Invitations, Password Resets, Email Verification and the Setup Link
+</span>
+</a>
+<nav class="md-nav" aria-label="🔗 Links in Use: Invitations, Password Resets, Email Verification and the Setup Link">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#issuing-and-spending-links" class="md-nav__link">
+<span class="md-ellipsis">
+🧑‍💼 Issuing and Spending
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#what-a-guesser-learns" class="md-nav__link">
+<span class="md-ellipsis">
+🕵️ What a Guesser Learns
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#token-in-address-bar" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 The Token in the Address Bar and in the Log
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#setup-link-in-log" class="md-nav__link">
+<span class="md-ellipsis">
+📜 The Setup Link in the Log
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#setup-link-lifecycle" class="md-nav__link">
+<span class="md-ellipsis">
+♻️ The Setup Link's Lifecycle
+</span>
+</a>
+<nav class="md-nav" aria-label="♻️ The Setup Link's Lifecycle">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#setup-link-issue-lock" class="md-nav__link">
+<span class="md-ellipsis">
+🔒 Issuing Under the Write Lock
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#setup-link-spend-refused" class="md-nav__link">
+<span class="md-ellipsis">
+⛔ Spending Refused Once the Account Is Set Up
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#setup-link-cancellation" class="md-nav__link">
+<span class="md-ellipsis">
+🚫 Deactivating Is the Cancellation
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#setup-link-protection" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Protection, Demotion and Deletion
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#setup-link-completed-meanwhile" class="md-nav__link">
+<span class="md-ellipsis">
+⏱️ A Setup Completed Meanwhile
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#setup-link-tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../secrets/" class="md-nav__link">
+<span class="md-ellipsis">
+Secrets and the Instance Key
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../configuration-checks/" class="md-nav__link">
+<span class="md-ellipsis">
+Configuration Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../endpoints/" class="md-nav__link">
+<span class="md-ellipsis">
+Endpoint Protection
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../requests-and-errors/" class="md-nav__link">
+<span class="md-ellipsis">
+Requests and Validation
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../error-answers/" class="md-nav__link">
+<span class="md-ellipsis">
+Error Answers
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../instance-block/" class="md-nav__link">
+<span class="md-ellipsis">
+Instance Block and Restore Gates
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secure-backups/" class="md-nav__link">
+<span class="md-ellipsis">
+Secure Backups (.lfbk)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secure-backups-leftovers/" class="md-nav__link">
+<span class="md-ellipsis">
+Backup Leftovers and Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sealed-backups/" class="md-nav__link">
+<span class="md-ellipsis">
+Sealed Backups (.tar)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../restore-check/" class="md-nav__link">
+<span class="md-ellipsis">
+What a Restore Refuses
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../backup-restore/" class="md-nav__link">
+<span class="md-ellipsis">
+Restoring a Backup
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../backup-restore-apply/" class="md-nav__link">
+<span class="md-ellipsis">
+Applying a Restore
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../address-probe/" class="md-nav__link">
+<span class="md-ellipsis">
+Address Probe
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../logs-and-output/" class="md-nav__link">
+<span class="md-ellipsis">
+Logs and Output
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../response-headers/" class="md-nav__link">
+<span class="md-ellipsis">
+Response Headers
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../response-headers-third-party/" class="md-nav__link">
+<span class="md-ellipsis">
+Third-Party Files
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../deployment/" class="md-nav__link">
+<span class="md-ellipsis">
+HTTPS and Deployment
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../../users_and_brokers/" class="md-nav__link">
+<span class="md-ellipsis">
+Users &amp; Roles
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../access_control/" class="md-nav__link">
+<span class="md-ellipsis">
+🔐 Access Control &amp; User Admin
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../settings/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Settings System
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../settings_cache/" class="md-nav__link">
+<span class="md-ellipsis">
+Cache Registry &amp; Admin
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#account-token-links" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 Links in Use: Invitations, Password Resets, Email Verification and the Setup Link
+</span>
+</a>
+<nav class="md-nav" aria-label="🔗 Links in Use: Invitations, Password Resets, Email Verification and the Setup Link">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#issuing-and-spending-links" class="md-nav__link">
+<span class="md-ellipsis">
+🧑‍💼 Issuing and Spending
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#what-a-guesser-learns" class="md-nav__link">
+<span class="md-ellipsis">
+🕵️ What a Guesser Learns
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#token-in-address-bar" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 The Token in the Address Bar and in the Log
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#setup-link-in-log" class="md-nav__link">
+<span class="md-ellipsis">
+📜 The Setup Link in the Log
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#setup-link-lifecycle" class="md-nav__link">
+<span class="md-ellipsis">
+♻️ The Setup Link's Lifecycle
+</span>
+</a>
+<nav class="md-nav" aria-label="♻️ The Setup Link&#39;s Lifecycle">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#setup-link-issue-lock" class="md-nav__link">
+<span class="md-ellipsis">
+🔒 Issuing Under the Write Lock
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#setup-link-spend-refused" class="md-nav__link">
+<span class="md-ellipsis">
+⛔ Spending Refused Once the Account Is Set Up
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#setup-link-cancellation" class="md-nav__link">
+<span class="md-ellipsis">
+🚫 Deactivating Is the Cancellation
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#setup-link-protection" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Protection, Demotion and Deletion
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#setup-link-completed-meanwhile" class="md-nav__link">
+<span class="md-ellipsis">
+⏱️ A Setup Completed Meanwhile
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#setup-link-tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="links-that-carry-a-token">🔗 Links That Carry a Token</h1>
+<p>Every <a href="../account-tokens/#account-tokens">single-use account token</a> reaches its user as a link. This page says what
+protects those links, then follows the setup link of the initial administrator through its whole life.</p>
+<h2 id="account-token-links">🔗 Links in Use: Invitations, Password Resets, Email Verification and the Setup Link</h2>
+<p>Every purpose has callers: invitations, password-reset links, email verification, email-change links and the setup
+link of the initial administrator. Their own rules are elsewhere:</p>
+<table>
+<thead>
+<tr>
+<th>Link</th>
+<th>Its rules</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Invitation, password reset</td>
+<td>Who may register, the user limit, each endpoint's answers: <a href="../../access_control/#registration">Registration, Invitations and the Admin API</a></td>
+</tr>
+<tr>
+<td>Email verification</td>
+<td><a href="../../../backend/email/verification/#verification">Email Verification</a></td>
+</tr>
+<tr>
+<td>Email change</td>
+<td><a href="../sessions/#email-change">Changing the Email</a>, <a href="../../../backend/email/email-change/#flow-profile-email-change">A Change Asked from Profile</a></td>
+</tr>
+<tr>
+<td>Setup link</td>
+<td><a href="../../access_control/initial_admin/#initial-admin">The Initial Administrator</a></td>
+</tr>
+</tbody>
+</table>
+<p>What protects their tokens follows.</p>
+<h3 id="issuing-and-spending-links">🧑‍💼 Issuing and Spending</h3>
+<ul>
+<li><strong>Only an administrator, or whoever runs the server, issues a link it can see.</strong> <code>POST /api/v1/users/invites</code> and
+<code>POST /api/v1/users/{user_id}/password-reset-link</code> require an administrator; <code>./dev.py user invite</code> and
+<code>./dev.py user reset-link</code> run on the server. The token is in that response, or printed by that command, once. A
+lost link is replaced with a new one.</li>
+<li><strong>The setup link has no route that issues it.</strong> The startup issues it, from the variables the operator set on the
+server, and <code>./dev.py user setup-link</code> replaces it.</li>
+<li><strong>«Forgot password» sends its link only by email</strong>, to the account's own address and within its limits: nobody sees
+that token but the mailbox (<a href="../../../backend/email/flows/#flow-forgot">A Forgotten Password</a>).</li>
+<li><strong>Only the newest reset link of an account works.</strong> Issuing one revokes the account's live reset links, and spending
+one revokes any other. A password change, an email change and <code>./dev.py user reset</code> also revoke them
+(<a href="../sessions/#session-revocation">Session Revocation</a>).</li>
+<li><strong>Only the newest setup link works.</strong> A setup link re-armed by a new <code>LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN</code>, or issued
+by <code>setup-link</code>, revokes the earlier ones, and the setup revokes any other. A setup link left live beside a consumed
+one sets nothing (<a href="#setup-link-lifecycle">The Setup Link's Lifecycle</a>).</li>
+<li><strong>A setup link works only while its account waits for it.</strong> An activation or a new password, by any way but the
+link, retires the account's setup links in the same commit, and a new address revokes them. A deactivation revokes
+those of the waiting administrator and retires those of any other account
+(<a href="../account-tokens/#account-token-revocation">every case</a>).</li>
+<li><strong>A verification link is never shown, only emailed, to the account's own address.</strong> Registration issues a token
+without an address (the «hold»), whose text never leaves the server. The link goes by email, built from
+<code>LIBREFOLIO_PUBLIC_URL</code>; «send the link again» asks for the account's password first.</li>
+<li><strong>Each new verification link revokes the account's others</strong>, and spending one activates the account in the same
+commit. <code>confirm_email()</code> refuses a token without an address, and revokes one emailed to an address the account no
+longer has.</li>
+<li><strong>Spending is atomic with its effect.</strong><ul>
+<li>An invitation is consumed in the transaction that creates its account; if the account cannot be created, the
+invitation stays unspent.</li>
+<li>A reset link, in the commit that sets the new password, raises the session version and revokes the other links.</li>
+<li>A setup link, in the commit that sets the password, activates the account, raises the session version and
+revokes the other setup links. One presented for an account already active, or one of whose other setup links
+was consumed, is refused, and every setup link of that account retired.</li>
+</ul>
+</li>
+</ul>
+<h3 id="what-a-guesser-learns">🕵️ What a Guesser Learns</h3>
+<ul>
+<li><strong>Inspecting tells a guesser nothing.</strong> <code>POST /api/v1/auth/tokens/inspect</code> is public and writes nothing. Only a
+valid token gets details: the expiry, plus the role and email of an invitation or the username of a reset or setup
+link. Any other token gets its status alone; a token presented for another purpose is <code>unknown</code>.</li>
+<li><strong>Anonymous answers say nothing about the users but whether there is one.</strong> The <code>409</code> <code>USER_LIMIT_REACHED</code> of
+<code>POST /auth/register</code> carries no count and no billing link.</li>
+<li><strong>Counts go only to who may see them.</strong> The administrator's routes add <code>limit</code>, <code>used</code> and <code>billing_url</code>. The
+hosting panel's <code>GET /panel/status</code>, behind its token, adds <code>users_used</code>, <code>users_limit</code> and <code>users_over_limit</code> (a
+yes or no), no billing link.</li>
+<li><strong><code>GET /system/instance</code> publishes about accounts only</strong> the registration mode, whether a variable locks it, whether
+the instance has no account yet (<a href="../endpoints/#first-account-open">The First-Account Flag</a>), and the
+<a href="../passwords/#password-rules">password rules</a>, the same on every instance.</li>
+</ul>
+<h3 id="token-in-address-bar">🧭 The Token in the Address Bar and in the Log</h3>
+<ul>
+<li><strong>The token rides in the fragment, never in the query string.</strong> <code>token_path()</code> builds <code>/invite#token=…</code>,
+<code>/reset-password#token=…</code>, <code>/verify-email#token=…</code>, <code>/setup#token=…</code> and <code>/confirm-email-change#token=…</code>.</li>
+<li><strong>Why the fragment.</strong> A browser never sends the fragment to the server, nor puts it in a <code>Referer</code>. So the token
+stays out of the server's access log and of every proxy's log on the way; in the query string it would be in all of
+them.</li>
+<li><strong>The page reads it with JavaScript</strong> (<code>location.hash</code>); a <code>token</code> in the query string is not read at all.</li>
+<li><strong>A token given through <code>LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN</code></strong> holds only the unreserved characters of a URL, so the
+hosting panel builds the very same link itself, with nothing to encode.</li>
+<li><strong>The link pages hide and keep the token.</strong> <code>/invite</code>, <code>/reset-password</code>, <code>/verify-email</code>, <code>/setup</code> and
+<code>/confirm-email-change</code> read the token when they mount, then put the bare path in the address bar
+(<code>replaceState</code>): the token stays out of the history and of a bookmark, and in memory only.</li>
+<li><strong>They listen to <code>hashchange</code>.</strong> A link pasted into a tab already on the page changes only the fragment and loads
+nothing, so the page reads the new token there.</li>
+<li><strong>They declare <code>&lt;meta name="referrer" content="no-referrer"&gt;</code></strong>: a link followed from them sends no <code>Referer</code> at
+all. Their components: <a href="../../../frontend/components/features/auth/link-pages/#link-pages">Authentication Components</a>.</li>
+<li><strong><code>/verify-email</code> does not inspect its token first</strong> and spends it only on its owner's click, so that a mail filter
+opening the link in a browser of its own verifies nothing
+(<a href="../../../backend/email/verification-frontend/#verification-frontend">In the Frontend</a>).</li>
+<li><strong>A <code>401</code> never takes a link page to the sign-in.</strong> The API client's response interceptor sends a <code>401</code> to the
+sign-in from any page but <code>/</code> and the link pages, matched on the exact path (a trailing slash allowed). Their calls
+are public: a <code>401</code> there is the <a href="../instance-block/#instance-block">instance block</a> refusing an anonymous caller.</li>
+<li><strong>The page answers that <code>401</code> itself</strong>, since the sign-in would lose the token, already out of the address bar:
+<code>/setup</code> and <code>/invite</code> say that the instance is blocked
+(<a href="../../../frontend/components/features/auth/link-pages/#link-page-401">A 401 on a Link Page</a>).</li>
+</ul>
+<h3 id="setup-link-in-log">📜 The Setup Link in the Log</h3>
+<p>The setup link is the one link written in the log, once, by design. When the server generated its token,
+<code>deliver_setup_link()</code> writes the link at <code>WARNING</code> right after the account is created, then emails it when email
+works: a scripted install without email still gets its link.</p>
+<ul>
+<li>Restarts never write it again. The link works once and for 72 hours, and <code>./dev.py user setup-link</code> replaces it.</li>
+<li>A token from <code>LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN</code> is stored only as its hash, never logged nor emailed, and no error
+holds it: <code>AdminBootstrapConfigError</code> names the variable only.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Whoever reads the log before the setup can take the administrator account</p>
+<p>Keep the log private until the link is spent, or give the token through <code>LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN</code>.</p>
+</div>
+<h2 id="setup-link-lifecycle">♻️ The Setup Link's Lifecycle</h2>
+<p>No setup link left behind sets its account up again, and deactivating the
+<a href="../../access_control/initial_admin/#initial-admin">initial administrator</a> while it waits cancels the link handed over. Two words,
+as the code uses them:</p>
+<ul>
+<li><strong>Revoke</strong> (<code>revoke_tokens()</code>): the link stops working (<code>revoked_at</code>). The waiting administrator keeps waiting, for
+a new link.</li>
+<li><strong>Retire</strong> (<code>retire_tokens()</code>): revoked and counted as used (<code>consumed_at</code> too). The account stops counting as
+waiting (<code>pending_admin_filter()</code>), so no new link is issued for it.</li>
+</ul>
+<pre class="mermaid"><code>flowchart LR
+    W(("waiting"))
+    W --&gt;|"cancel or new address: revoke"| W
+    W --&gt;|"setup-link or new bootstrap token"| W
+    W --&gt;|"POST /auth/setup"| S["set up"]
+    W --&gt;|"activation or new password: retire"| S
+    W --&gt;|"DELETE /users/id"| X["deleted"]</code></pre>
+<p>Every change and the links it ends: <a href="../account-tokens/#setup-link-changes">What Ends a Setup Link</a>.</p>
+<h3 id="setup-link-issue-lock">🔒 Issuing Under the Write Lock</h3>
+<p>Two paths issue a setup link: <code>issue_setup_link()</code>, behind <code>./dev.py user setup-link</code>, and a start re-armed by a
+<code>LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN</code> never stored (<code>_keep_pending_admin()</code>). Both find the waiting administrator by a
+read, and a setup could commit between that read and their write. The new link would then be live on an account
+already set up, able to set its password again.</p>
+<p>So both first revoke the earlier setup links with one <code>UPDATE</code>, which takes SQLite's write lock («Several workers» in
+<a href="../../access_control/initial_admin/#initial-admin">The Initial Administrator</a>). Then they read «waiting» again under that lock
+(<code>registration_service.is_pending_admin()</code>), where no setup can commit any more. An account set up in the meantime
+gets nothing, and the transaction is rolled back:</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Answer</th>
+<th>Log (INFO)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>issue_setup_link()</code></td>
+<td>Returns <code>None</code>; the command prints <code>❌ No administrator account is waiting for its setup link</code> and exits with <code>1</code></td>
+<td><em>No setup link issued: the initial administrator was set up meanwhile</em></td>
+</tr>
+<tr>
+<td>The start</td>
+<td><code>ignored</code>: no link is stored, logged or emailed</td>
+<td><em>LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN not re-armed: the initial administrator was set up meanwhile</em></td>
+</tr>
+</tbody>
+</table>
+<p>«Waiting» is read on what the database holds under the lock, not on what the <code>UPDATE</code> changed. A rival that only
+revoked the links, as a new address does, leaves the account waiting, and the link is issued. So <code>revoke_tokens()</code>
+always runs its <code>UPDATE</code>, even when no live token can match: skipping the write when there is none would give the
+lock up.</p>
+<h3 id="setup-link-spend-refused">⛔ Spending Refused Once the Account Is Set Up</h3>
+<p><code>complete_admin_setup()</code> spends the link first (<code>consume_token()</code>, which takes the write lock too), then refuses it in
+two cases, with the same <code>400</code> <code>TOKEN_INVALID</code> as a link that is not valid:</p>
+<ul>
+<li>the account is already active;</li>
+<li>another setup link of the account was already consumed (<code>_setup_spent_before()</code>): the setup done through it, or the
+links retired.</li>
+</ul>
+<p>A stray live link — left by the race above, or in older data — so sets no password. On a refusal:</p>
+<ul>
+<li>the spending is rolled back, and the account's setup links not consumed are retired, the one presented included;</li>
+<li>a WARNING is logged with the <code>user_id</code>: <em>Setup link refused and retired: the account is already active</em>, or <em>Setup
+link refused and retired: the account was set up before</em>;</li>
+<li>bcrypt never runs: both refusals come before it.</li>
+</ul>
+<p>Only a consumed sibling counts: a link re-armed after a revoked or an expired one still sets the account up.</p>
+<h3 id="setup-link-cancellation">🚫 Deactivating Is the Cancellation</h3>
+<p>A deactivation ends the account's setup links in its own transaction, through <code>user_service._end_setup_links()</code>. It
+runs behind <code>set_user_active(…, False)</code> (<code>./dev.py user deactivate</code>) and <code>update_user_status()</code>
+(<code>PATCH /api/v1/users/{user_id}</code> with <code>is_active: false</code>, plus <code>cancel_setup: true</code> from the Users tab). Whether the
+account waits is read before anything changes, under the write lock.</p>
+<p><strong>The initial administrator waiting for its setup</strong>, inactive already: its setup links are <strong>revoked</strong>.</p>
+<ul>
+<li>This is the <strong>Cancel setup link</strong> of the Users tab
+(<a href="../../../frontend/components/features/settings/users/#userrow">UserRow</a>): whoever holds the link can no longer set the
+account up.</li>
+<li>The account keeps waiting, still <code>pending_setup</code> and holding its place, for a new link from
+<code>./dev.py user setup-link</code> or from a new <code>LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN</code>.</li>
+<li>A cancellation that revokes a link logs the WARNING <em>Setup link of the initial administrator revoked: its setup was
+cancelled; ./dev.py user setup-link gives a new one</em> (<code>user_id</code>).</li>
+</ul>
+<p><strong>The same token at a restart re-arms nothing</strong>, its value being stored already (<code>_token_known()</code>). The start finds
+no live link and answers <code>expired</code>, with a WARNING:</p>
+<ul>
+<li><em>The initial administrator's setup link was withdrawn (cancelled, or its address changed)</em>, when the account's latest
+setup link (by <code>created_at</code>, then <code>id</code>) is revoked and never consumed; otherwise it says <em>has expired</em>;</li>
+<li>then its remedy, <code>run ./dev.py user setup-link</code>, followed by <code>, or set a new LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN</code> when
+the variable is set.</li>
+</ul>
+<p><strong>Any other account</strong>: its setup links not consumed are <strong>retired</strong>, so that none sets it up again. Without this, an
+account with a stray live setup link and no consumed one would start waiting once deactivated: inactive, with a setup
+link, none consumed. <code>update_user_status()</code> retires directly the links of an account it deactivates while active,
+which cannot be waiting.</p>
+<h3 id="setup-link-protection">🛡️ Protection, Demotion and Deletion</h3>
+<ul>
+<li><strong>A <a href="../../access_control/admin_api/#account-protection">protected account</a> refuses the cancellation</strong> on the administrator API
+as it refuses a deactivation. <code>update_account()</code> reads «waiting» once, and asks the hook about a cancellation
+(<code>is_active: false</code> on the waiting administrator) as about a deactivation or a demotion, before any other refusal.</li>
+<li><strong>The answer is <code>409</code> <code>ACCOUNT_PROTECTED</code></strong>, and nothing changes: the link handed over keeps working. The Users tab
+turns <strong>Cancel setup link</strong> off for such an account, with the reason <code>protected</code>.</li>
+<li><strong>The command line stays above protection</strong>, as for every protected action.</li>
+<li><strong>The waiting administrator keeps its role until its setup</strong>: its demotion is refused (<code>409</code> <code>PENDING_SETUP</code>;
+<code>./dev.py user demote</code> stops with an error).</li>
+<li><strong>Its deletion needs no demotion first</strong>: <code>DELETE /api/v1/users/{user_id}</code> is the hard cancellation, its setup links
+going with it by the cascade of <code>account_tokens.user_id</code>. The routes and their answers:
+<a href="../../access_control/initial_admin/#initial-admin">The Initial Administrator</a>.</li>
+</ul>
+<h3 id="setup-link-completed-meanwhile">⏱️ A Setup Completed Meanwhile</h3>
+<p>Each of these decisions reads «waiting», and the setup can complete between that read and the write: from a Users tab
+loaded before it, or in the same millisecond. Read stale:</p>
+<ul>
+<li>the cancellation, sent as a deactivation's body, would deactivate the new owner;</li>
+<li>a deletion would remove an active administrator never demoted;</li>
+<li>on a new instance, where the waiting administrator is the only account, <code>./dev.py user demote</code> would remove the only
+administrator, and <code>./dev.py user deactivate</code> would end the new owner's sessions without deactivating it.</li>
+</ul>
+<p>The cure is the write lock first, as for issuing:</p>
+<ul>
+<li><strong><code>update_user_status()</code>, <code>set_user_active()</code> and <code>set_user_admin()</code></strong> take SQLite's write lock and read the account
+again (<code>user_service.refreshed_under_lock()</code>: <code>backend.app.db.session.begin_writes()</code>, then <code>session.refresh()</code>).
+Only then do they decide: a deactivation or a demotion, the last active administrator, «waiting».</li>
+<li><strong>An account deleted meanwhile</strong> is not found. On a new instance, the command line's two refuse the administrator
+just set up as the last active one, nothing changed.</li>
+<li><strong>The Users tab cancels with <code>{is_active: false, cancel_setup: true}</code></strong>: the cancellation and nothing else. An
+account that no longer waits answers <code>409</code> <code>SETUP_COMPLETED</code>, rolled back, with an INFO line.</li>
+<li><strong>A plain <code>{is_active: false}</code> keeps its meaning</strong>: a deactivation decided on the account as the lock finds it, its
+answer matching the database.</li>
+<li><strong><code>DELETE /api/v1/users/{user_id}</code></strong> reads under the lock, on the account read again, whether it is an administrator
+and whether it still waits; this also catches a promotion. A setup completed in the meantime makes it <code>409</code>
+<code>DEMOTE_FIRST</code>, nothing deleted.</li>
+</ul>
+<p>The answers of each route: <a href="../../access_control/setup_link/#setup-completed-meanwhile">A setup completed meanwhile</a>; every path
+decided this way: <a href="../../access_control/admin_api/#decided-under-the-lock">Decided under the write lock</a>.</p>
+<h3 id="setup-link-tests">🧪 Tests</h3>
+<ul>
+<li><code>./dev.py test services admin-bootstrap</code>: A42-001 to A42-006, A43-001 to A43-005, A50-001 to A50-004 (the WARNING
+of a start after a cancellation, an address change or an expiry), A51-007 and A51-008 (<code>user deactivate</code> and
+<code>user demote</code> while the setup completes).</li>
+<li><code>./dev.py test api admin-setup</code>: SETUP-016 to SETUP-018.</li>
+<li><code>./dev.py test api users-admin</code>: UADM-072 to UADM-079 (UADM-079: the cancellation of a protected waiting
+administrator refused, its link still working) and A51-001 to A51-006 (the setup completed while the Users tab
+acts).</li>
+<li>The Users tab's side, UTAB-55 to UTAB-62, UPS-12 to UPS-23, AERR-13 and AERR-14:
+<a href="../../../frontend/components/features/settings/users-tests/#users-tests">Users Tab and Account Deletion Tests</a>.</li>
+</ul>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../javascripts/mathjax.js"></script>
+<script src="../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../javascripts/app-sync.js"></script>
+<script src="../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

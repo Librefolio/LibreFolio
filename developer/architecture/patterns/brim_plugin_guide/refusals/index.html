@@ -1,0 +1,1523 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/architecture/patterns/brim_plugin_guide/refusals/">
+<link rel="prev" href="../contract/">
+<link rel="next" href="../signs_and_pairs/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/architecture/patterns/brim_plugin_guide/refusals/" hreflang="en">
+<link rel="icon" href="../../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Refusals & Parse Failures - LibreFolio</title>
+<link rel="stylesheet" href="../../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../../javascripts/search-language.js"></script>
+<script src="../../../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../../../stylesheets/diagram-zoom.css">
+<script src="../../../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "BRIM Plugin Guide",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/patterns/brim_plugin_guide/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Refusals & Parse Failures",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/patterns/brim_plugin_guide/refusals/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#refusals-and-parse-failures" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Refusals & Parse Failures
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../it/developer/architecture/patterns/brim_plugin_guide/refusals/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../fr/developer/architecture/patterns/brim_plugin_guide/refusals/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../es/developer/architecture/patterns/brim_plugin_guide/refusals/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" checked>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_2" checked>
+<label class="md-nav__link" for="__nav_5_4_2" id="__nav_5_4_2_label" tabindex="0">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_4_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_2">
+<span class="md-nav__icon md-icon"></span>
+🧩 Technologies &amp; Patterns
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../async/" class="md-nav__link">
+<span class="md-ellipsis">
+Async Architecture
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_2_2" checked>
+<label class="md-nav__link" for="__nav_5_4_2_2" id="__nav_5_4_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+🔌 Registry &amp; Plugin System
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_4_2_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_2_2">
+<span class="md-nav__icon md-icon"></span>
+🔌 Registry &amp; Plugin System
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../registry_pattern/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_2_2_2" checked>
+<label class="md-nav__link" for="__nav_5_4_2_2_2" id="__nav_5_4_2_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+BRIM Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="5" aria-labelledby="__nav_5_4_2_2_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_2_2_2">
+<span class="md-nav__icon md-icon"></span>
+BRIM Plugin Guide
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../import_rules/" class="md-nav__link">
+<span class="md-ellipsis">
+Import Rules
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../contract/" class="md-nav__link">
+<span class="md-ellipsis">
+Plugin Contract
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Refusals &amp; Parse Failures
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Refusals &amp; Parse Failures
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#cannot-parse-reason" class="md-nav__link">
+<span class="md-ellipsis">
+🗣️ Saying why a file is refused
+</span>
+</a>
+<nav class="md-nav" aria-label="🗣️ Saying why a file is refused">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#the-reference-the-generic-csv" class="md-nav__link">
+<span class="md-ellipsis">
+📄 The reference: the Generic CSV
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#cannot-parse-detail" class="md-nav__link">
+<span class="md-ellipsis">
+🏷️ Saying why with a code
+</span>
+</a>
+<nav class="md-nav" aria-label="🏷️ Saying why with a code">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#the-plugin-check-endpoint" class="md-nav__link">
+<span class="md-ellipsis">
+🔌 The plugin-check endpoint
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#codes-plugins-give-today" class="md-nav__link">
+<span class="md-ellipsis">
+🧾 Codes plugins give today
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#where-the-translations-live" class="md-nav__link">
+<span class="md-ellipsis">
+🌐 Where the translations live
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#parse-failed" class="md-nav__link">
+<span class="md-ellipsis">
+📮 How a failed parse reaches the wizard
+</span>
+</a>
+<nav class="md-nav" aria-label="📮 How a failed parse reaches the wizard">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#parse-error-code-rule" class="md-nav__link">
+<span class="md-ellipsis">
+📏 The rule: every BRIMParseError carries a code
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#gap-fix-failure" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 The gap-fix 409 is translated the same way
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../signs_and_pairs/" class="md-nav__link">
+<span class="md-ellipsis">
+Signs &amp; Pairs
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../wizard/" class="md-nav__link">
+<span class="md-ellipsis">
+Talking to the Import Wizard
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../report_sets/" class="md-nav__link">
+<span class="md-ellipsis">
+Report Sets
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../report_set_zones/" class="md-nav__link">
+<span class="md-ellipsis">
+Report Sets: Zones &amp; Truth Points
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../registration/" class="md-nav__link">
+<span class="md-ellipsis">
+Registration
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../asset_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+Asset Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../fx_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+FX Plugin Guide
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../enricher_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+Enricher Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../plugin_settings/" class="md-nav__link">
+<span class="md-ellipsis">
+Plugin Settings
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../signal_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+Signal Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../tool_plugins/" class="md-nav__link">
+<span class="md-ellipsis">
+Tool Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../ai_export_snapshot/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 AI Export
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../alembic/" class="md-nav__link">
+<span class="md-ellipsis">
+Database Migrations (Alembic)
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#cannot-parse-reason" class="md-nav__link">
+<span class="md-ellipsis">
+🗣️ Saying why a file is refused
+</span>
+</a>
+<nav class="md-nav" aria-label="🗣️ Saying why a file is refused">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#the-reference-the-generic-csv" class="md-nav__link">
+<span class="md-ellipsis">
+📄 The reference: the Generic CSV
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#cannot-parse-detail" class="md-nav__link">
+<span class="md-ellipsis">
+🏷️ Saying why with a code
+</span>
+</a>
+<nav class="md-nav" aria-label="🏷️ Saying why with a code">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#the-plugin-check-endpoint" class="md-nav__link">
+<span class="md-ellipsis">
+🔌 The plugin-check endpoint
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#codes-plugins-give-today" class="md-nav__link">
+<span class="md-ellipsis">
+🧾 Codes plugins give today
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#where-the-translations-live" class="md-nav__link">
+<span class="md-ellipsis">
+🌐 Where the translations live
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#parse-failed" class="md-nav__link">
+<span class="md-ellipsis">
+📮 How a failed parse reaches the wizard
+</span>
+</a>
+<nav class="md-nav" aria-label="📮 How a failed parse reaches the wizard">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#parse-error-code-rule" class="md-nav__link">
+<span class="md-ellipsis">
+📏 The rule: every BRIMParseError carries a code
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#gap-fix-failure" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 The gap-fix 409 is translated the same way
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="refusals-and-parse-failures">🗣️ Refusals and parse failures</h1>
+<p>How a plugin says why it refuses a file — as one English sentence, and as a code the wizard translates — and how a
+failed parse reaches the user in their own language.</p>
+<pre class="mermaid"><code>flowchart LR
+    R["cannot_parse_reason&lt;br/&gt;(sentence)"] --&gt; G["Parse guard: 400&lt;br/&gt;+ failed file"]
+    DT["cannot_parse_detail&lt;br/&gt;(code + context)"] --&gt; PC["plugin-check&lt;br/&gt;endpoint"]
+    DT --&gt; G
+    E["BRIMParseError&lt;br/&gt;(code + context)"] --&gt; PF["400 parse_failed"]
+    G --&gt; PF
+    PC --&gt; W["Wizard: translated&lt;br/&gt;parseRefusal.&amp;lt;code&amp;gt;"]
+    PF --&gt; W</code></pre>
+<hr />
+<h2 id="cannot-parse-reason">🗣️ Saying why a file is refused</h2>
+<p><code>cannot_parse_reason(file_path) -&gt; Optional[str]</code> is a concrete method of <code>BRIMProvider</code>, not an abstract one: it
+returns <code>None</code> by default, so a plugin written without it stays valid. Override it when your <code>can_parse</code> refuses a
+file for a cause the user can fix in the file, a missing column say.</p>
+<ul>
+<li><strong>When the core asks.</strong> In the guard of <code>parse_file</code> (<code>parsing.py</code>), after <code>can_parse</code> answered <code>False</code> for the
+file the parse runs your plugin on. The guard asks about the path it checked last: the relocated one, when a
+concurrent parse moved the file in the meantime.</li>
+<li><strong>Also from the wizard.</strong> The default <a href="#cannot-parse-detail"><code>cannot_parse_detail</code></a> asks it too, when the import
+wizard checks an upload against the broker's default plugin.</li>
+<li><strong>What it returns.</strong> One short English sentence saying why <code>can_parse</code> refuses the file, with a lowercase start and
+no final period, because it completes the guard's message; <code>None</code> when there is nothing to add.</li>
+<li><strong>Cost and failure.</strong> Keep it as cheap as <code>can_parse</code> and never raise.</li>
+</ul>
+<p><strong>What the user reads.</strong> The guard's <code>Plugin '&lt;name&gt;' cannot parse file '&lt;file name&gt;'</code> gains <code>: &lt;reason&gt;</code>. It names
+the plugin by its <code>provider_name</code> and the file by the name the user uploaded it with, never by the plugin code or
+the <code>&lt;file_id&gt;&lt;ext&gt;</code> LibreFolio stores it under; a duck-typed plugin without <code>provider_name</code> is named by its code.</p>
+<p>The API answers 400 with that text, the file goes to <code>failed</code> with it as its <code>error_message</code>, and the wizard's
+parse-error box shows it after the user's file name:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>export.csv — Plugin 'Generic CSV' cannot parse file 'export.csv': required column 'date' not found in the CSV header
+</code></pre></div>
+<p>Without a reason (the default <code>None</code>, or no such method at all, since the guard reads it with <code>getattr</code>) the message
+stays plain. If the method raises anyway, the guard logs the exception and keeps the plain message: still a 400,
+never a 500.</p>
+<h3 id="the-reference-the-generic-csv">📄 The reference: the Generic CSV</h3>
+<p>It checks, in this order, and gives each refusal a <a href="#cannot-parse-detail">code</a> too:</p>
+<table>
+<thead>
+<tr>
+<th>The file</th>
+<th><code>cannot_parse_reason</code> answers</th>
+<th><code>code</code> and <code>context</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>has an extension other than <code>.csv</code></td>
+<td><code>the Generic CSV reads only .csv files</code></td>
+<td><code>csv_only</code>, with its own <code>plugin_code</code></td>
+</tr>
+<tr>
+<td>cannot be read</td>
+<td><code>the file could not be read</code></td>
+<td><code>file_unreadable</code></td>
+</tr>
+<tr>
+<td>is empty, or starts with an empty row</td>
+<td><code>the file has no header row</code></td>
+<td><code>no_header_row</code></td>
+</tr>
+<tr>
+<td>has a header row without <code>date</code>, <code>type</code> or both (no alias of <code>HEADER_MAPPINGS</code> matches)</td>
+<td><code>required column 'date' not found in the CSV header</code>, the same with <code>'type'</code>, or <code>required columns 'date' and 'type' not found in the CSV header</code></td>
+<td><code>missing_columns</code>, with <code>columns</code> (<code>date</code>, <code>type</code> or <code>date, type</code>) and <code>count</code> (1 or 2)</td>
+</tr>
+<tr>
+<td>has a header row naming both</td>
+<td><code>None</code></td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>Its <code>can_parse</code> is <code>return self.cannot_parse_reason(file_path) is None</code>, and the sentence is the <code>message</code> of its
+<code>cannot_parse_detail</code>, so the three can never disagree: build yours the same way when your refusals have causes
+worth naming.</p>
+<p><strong>The test.</strong> <code>test_every_plugin_answers_nothing_or_one_sentence</code>, in
+<code>backend/test_scripts/test_external/test_brim_providers.py</code> (<code>./dev.py test external brim-providers</code>), holds every
+registered plugin to the contract. It asks the method about every file of <code>sample_reports/</code> and about paths with
+nothing to read, and fails on an exception or on an answer that is neither <code>None</code> nor one sentence (a non-empty
+single line, lowercase start, no final period).</p>
+<hr />
+<h2 id="cannot-parse-detail">🏷️ Saying why with a code</h2>
+<p><code>cannot_parse_detail(file_path) -&gt; Optional[BRIMRefusal]</code> gives the same refusal as
+<a href="#cannot-parse-reason"><code>cannot_parse_reason</code></a>, with a stable code the frontend translates. It is a concrete method
+too: the default wraps <code>cannot_parse_reason</code> without a code (<code>BRIMRefusal(message=reason)</code>, or <code>None</code> when there is
+no reason), so every plugin answers it unchanged. Override it when the user should read your reason in their own
+language.</p>
+<p><code>BRIMRefusal</code> (<code>backend/app/schemas/brim.py</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>code</code></td>
+<td><code>Optional[str]</code></td>
+<td>Stable snake_case code (<code>^[a-z][a-z0-9_]*$</code>), translated by the frontend as <code>importWizard.parseRefusal.&lt;code&gt;</code>; <code>None</code> when the plugin gives only a sentence</td>
+</tr>
+<tr>
+<td><code>message</code></td>
+<td><code>str</code>, not empty</td>
+<td>The <code>cannot_parse_reason</code> sentence (one short English sentence, lowercase start, no final period): the fallback text</td>
+</tr>
+<tr>
+<td><code>context</code></td>
+<td><code>Dict[str, Any]</code></td>
+<td>The parameters of the translation, e.g. the plugin that reads the file</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Same rules as <code>cannot_parse_reason</code></strong>: as cheap as <code>can_parse</code>, <code>None</code> when there is nothing to add, and never
+raise.</li>
+<li>
+<p><strong>One sentence, two methods</strong>: <code>message</code> must be what <code>cannot_parse_reason</code> returns. Write the detail and derive the
+sentence from it, as the Scalable plugins do. The parse guard keeps reading <code>cannot_parse_reason</code>, the plugin check
+below reads <code>cannot_parse_detail</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">cannot_parse_detail</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">BRIMRefusal</span><span class="p">]:</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="k">return</span> <span class="n">_scalable</span><span class="o">.</span><span class="n">refusal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file_path</span><span class="p">,</span> <span class="n">_scalable</span><span class="o">.</span><span class="n">BROKER</span><span class="p">)</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="k">def</span><span class="w"> </span><span class="nf">cannot_parse_reason</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="n">detail</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cannot_parse_detail</span><span class="p">(</span><span class="n">file_path</span><span class="p">)</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="k">return</span> <span class="n">detail</span><span class="o">.</span><span class="n">message</span> <span class="k">if</span> <span class="n">detail</span> <span class="k">else</span> <span class="kc">None</span>
+</code></pre></div>
+</li>
+</ul>
+<h3 id="the-plugin-check-endpoint">🔌 The plugin-check endpoint</h3>
+<p><code>GET /api/v1/brokers/import/files/{file_id}/plugin-check?plugin_code=&lt;code&gt;</code> (<code>check_file_plugin</code> in
+<code>api/v1/brokers/files.py</code>) asks one plugin about one uploaded file and answers a <code>BRIMPluginCheck</code>: <code>plugin_code</code>,
+<code>can_parse</code> and <code>refusal</code>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">"plugin_code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"broker_scalable"</span><span class="p">,</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">"can_parse"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">"refusal"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"scalable_deposit_file"</span><span class="p">,</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"this is the export of the Scalable overnight account: read it with the Scalable Capital overnight account plugin"</span><span class="p">,</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="nt">"context"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"plugin_code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"broker_scalable_deposit"</span><span class="p">,</span><span class="w"> </span><span class="nt">"plugin_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Scalable Capital overnight account"</span><span class="p">}</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><strong>Nothing is parsed</strong>, and the file keeps its status. The work is <code>check_file_with_plugin</code> (<code>parsing.py</code>), run off
+the event loop (<code>asyncio.to_thread</code>) because the plugin reads the file.</li>
+<li><strong><code>refusal</code></strong> comes only with <code>can_parse: false</code>, and stays <code>null</code> when the plugin has nothing to add.</li>
+<li><strong>Failures are logged, never a 500.</strong> A <code>can_parse</code> that raises counts as <code>false</code>; a <code>cannot_parse_detail</code> that
+raises leaves <code>refusal</code> empty. As in the parse guard, a refusal on a path a concurrent parse has just moved is
+asked again on the new path.</li>
+<li><strong>Access</strong>: any user with a role on the file's broker (VIEWER+), the uploader of a file with no broker, and the
+administrator; 403 otherwise (<a href="../../../../backend/brim/architecture/files/#file-access">Who reaches a report file</a>). 404
+for an id that is not a UUID, an unknown file, an unknown plugin, or a file whose content is gone.</li>
+</ul>
+<p><strong>In the import wizard.</strong> Right after an upload, the wizard asks the endpoint about the broker's default import
+plugin. When that plugin refuses the file, the wizard shows the reason under <em>Notes from the plugin</em> in its
+<a href="../../../../frontend/components/features/import-wizard/broker-mismatch/#broker-mismatch">wrong-broker prompt</a>.</p>
+<ul>
+<li>The reason is translated as <code>importWizard.parseRefusal.&lt;code&gt;</code>, with <code>context</code> as its parameters; the English
+<code>message</code> is the fallback when the refusal has no code or the code no translation.</li>
+<li>A plugin that <code>context</code> names by <code>plugin_code</code> gets its name in the UI language as <code>plugin_name</code>, from its
+<a href="../registration/#plugin-name-i18n">catalogue key</a>. The <code>plugin_name</code> the refusal carries (the named plugin's
+English <code>provider_name</code>) is only the fallback.</li>
+</ul>
+<h3 id="codes-plugins-give-today">🧾 Codes plugins give today</h3>
+<p><strong>Scalable Capital.</strong> One plugin per account, each account in its own LibreFolio broker: <code>broker_scalable</code> reads the
+broker account, <code>broker_scalable_deposit</code> the overnight account, and both import the shared reader <code>_scalable.py</code>.
+Each refuses the other account's file and names the plugin that reads it (<code>_scalable.refusal</code>), as <code>plugin_code</code> and
+<code>plugin_name</code> in <code>context</code>:</p>
+<table>
+<thead>
+<tr>
+<th><code>code</code></th>
+<th>Given by</th>
+<th>For</th>
+<th><code>context</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scalable_deposit_file</code></td>
+<td><code>broker_scalable</code></td>
+<td>the exporter's overnight account file</td>
+<td><code>broker_scalable_deposit</code>, <code>Scalable Capital overnight account</code></td>
+</tr>
+<tr>
+<td><code>scalable_broker_file</code></td>
+<td><code>broker_scalable_deposit</code></td>
+<td>the exporter's broker account file</td>
+<td><code>broker_scalable</code>, <code>Scalable Capital broker</code></td>
+</tr>
+<tr>
+<td><code>scalable_prime_file</code></td>
+<td><code>broker_scalable_deposit</code></td>
+<td>Scalable's own CSV (PRIME)</td>
+<td><code>broker_scalable</code>, <code>Scalable Capital broker</code></td>
+</tr>
+<tr>
+<td><code>scalable_mixed_file</code></td>
+<td>both</td>
+<td>an exporter file mixing the two accounts</td>
+<td>empty: the message asks to export the two accounts separately</td>
+</tr>
+</tbody>
+</table>
+<p>Any other file gets <code>None</code>: the two plugins give a reason only for Scalable's own exports.</p>
+<p><strong>Shared codes.</strong> Some causes belong to no broker: the extension, a file that cannot be read, no header row, missing
+required columns, no movement rows. A plugin that refuses a file for one of these reuses the code, and its
+translation, instead of adding its own.</p>
+<table>
+<thead>
+<tr>
+<th><code>code</code></th>
+<th>Given today by</th>
+<th><code>context</code></th>
+<th>English text</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>csv_only</code></td>
+<td>Generic CSV</td>
+<td><code>plugin_code</code> of the refusing plugin</td>
+<td>The {plugin_name} plugin reads only .csv files.</td>
+</tr>
+<tr>
+<td><code>file_unreadable</code></td>
+<td>Generic CSV, DEGIRO</td>
+<td>empty</td>
+<td>The file could not be read.</td>
+</tr>
+<tr>
+<td><code>no_header_row</code></td>
+<td>Generic CSV</td>
+<td>empty</td>
+<td>The file has no header row.</td>
+</tr>
+<tr>
+<td><code>missing_columns</code></td>
+<td>Generic CSV</td>
+<td><code>columns</code>, the names joined by <code>,</code>; <code>count</code>, an integer that picks the plural</td>
+<td>Required column(s) {columns} not found in the CSV header.</td>
+</tr>
+<tr>
+<td><code>no_movement_rows</code></td>
+<td>DEGIRO</td>
+<td>empty</td>
+<td>The file has no movement rows.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>DEGIRO.</strong> <code>broker_degiro</code> reads only the Account Statement exported as CSV. Besides <code>file_unreadable</code> and
+<code>no_movement_rows</code>, it has two codes of its own, with an empty <code>context</code>:</p>
+<ul>
+<li><code>degiro_csv_only</code>, for a file that is not a <code>.csv</code> (the message asks to download the Account Statement as CSV);</li>
+<li><code>degiro_not_account_statement</code>, for a CSV of another layout (12 columns with the ISIN fifth, unnamed amount columns
+ninth and eleventh, dates as <code>DD-MM-YYYY</code>).</li>
+</ul>
+<p>Unlike its notices, which keep the language of the file
+(<a href="../import_rules/#warning-language">Warning language</a>), a refusal is shown in the UI language: a file the plugin
+refuses has no language it recognised.</p>
+<h3 id="where-the-translations-live">🌐 Where the translations live</h3>
+<p>Every code is a key of <code>importWizard.parseRefusal</code>, in the import wizard's sources
+(<code>frontend/src/lib/features/transactions/import/i18n/{en,it,fr,es}.json</code>), whether shared or a plugin's own: a
+plugin's fragment holds only its <code>brimPlugins.&lt;code&gt;</code> keys (<a href="../../registry_pattern/#plugin-i18n-gate">The Ownership Gate</a>).
+Add one with the i18n tool, which finds the source from the prefix:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>./dev.py<span class="w"> </span>i18n<span class="w"> </span>add<span class="w"> </span><span class="s2">"importWizard.parseRefusal.mybroker_xlsx_only"</span><span class="w"> </span>--en<span class="w"> </span><span class="s2">"…"</span><span class="w"> </span>--it<span class="w"> </span><span class="s2">"…"</span><span class="w"> </span>--fr<span class="w"> </span><span class="s2">"…"</span><span class="w"> </span>--es<span class="w"> </span><span class="s2">"…"</span>
+</code></pre></div>
+<ul>
+<li>A message with a count is an ICU plural, and its text must differ between languages (<em>Locale-Sensitive ICU
+Messages</em>, in the <a href="../../../../frontend/i18n/">frontend i18n guide</a>).</li>
+<li><code>TestGenericCSVRefusesWithACode</code> (<code>test_brim_providers.py</code>) and <code>TestRefusalCodes</code> (<code>test_brim_degiro.py</code>) pin the
+codes and contexts of the two plugins file by file.</li>
+<li><code>defaultPluginCheck.test.ts</code> (<code>./dev.py test front-transaction tx-unit</code>) checks that every code has its key in the
+four languages.</li>
+</ul>
+<hr />
+<h2 id="parse-failed">📮 How a failed parse reaches the wizard</h2>
+<p><code>POST /api/v1/brokers/import/files/{file_id}/parse</code> answers a failed parse with <strong>400</strong> and a <code>detail</code> <strong>object</strong>,
+never an English sentence the wizard would show as it is:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"parse_failed"</span><span class="p">,</span><span class="w"> </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Parse error: …"</span><span class="p">,</span><span class="w"> </span><span class="nt">"plugin_code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"broker_x"</span><span class="p">,</span><span class="w"> </span><span class="nt">"plugin_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Broker X"</span><span class="p">,</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w"> </span><span class="nt">"reason"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"missing_columns"</span><span class="p">,</span><span class="w"> </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"…"</span><span class="p">,</span><span class="w"> </span><span class="nt">"context"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"columns"</span><span class="p">:</span><span class="w"> </span><span class="s2">"date"</span><span class="p">,</span><span class="w"> </span><span class="nt">"count"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">}}}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>The failure</th>
+<th><code>reason</code></th>
+<th><code>message</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BRIMParseError(message, details={"code": …, "context": …})</code></td>
+<td>From its <code>details</code> (<code>code</code> and <code>context</code> are <code>null</code> and <code>{}</code> when the plugin gave none)</td>
+<td><code>Parse error: &lt;message&gt;</code></td>
+</tr>
+<tr>
+<td>The parse guard (<code>can_parse</code> false, <code>BRIMCannotParseError</code>, a <code>ValueError</code>)</td>
+<td>From the plugin's <a href="#cannot-parse-detail"><code>cannot_parse_detail</code></a></td>
+<td>The guard's own sentence</td>
+</tr>
+<tr>
+<td>Any other <code>ValueError</code> (an unknown plugin)</td>
+<td>— (a plain string <code>detail</code>)</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>A missing file is 404. The file goes to <code>failed</code> with the English text as its stored <code>error_message</code>: it is the
+diagnostic, not what the user reads.</p>
+<pre class="mermaid"><code>flowchart LR
+    A["Plugin raises&lt;br/&gt;BRIMParseError(message, details={code, context})"] --&gt; B["API: 400 detail&lt;br/&gt;parse_failed {reason: code, context}"]
+    A -. "English message" .-&gt; L["logs and error_message&lt;br/&gt;of the failed file"]
+    B --&gt; C["Wizard: resolveParseFailureMessage&lt;br/&gt;(parseFailure.ts)"]
+    C --&gt; D["frame importWizard.parseFailed"]
+    C --&gt; E["reason importWizard.parseRefusal.&amp;lt;code&amp;gt;&lt;br/&gt;with context as values"]</code></pre>
+<p><strong>In the wizard.</strong> <code>resolveParseFailureMessage</code> (<code>parseFailure.ts</code>) shows <code>importWizard.parseFailed</code> with the
+plugin's name and the reason, translated as <code>importWizard.parseRefusal.&lt;code&gt;</code> with the <code>context</code> (the keys of the
+<a href="#cannot-parse-detail">refusals</a> and of every <code>BRIMParseError</code> code), else the plugin's own sentence
+(<code>resolveParseRefusalMessage</code>, <code>defaultPluginCheck.ts</code>).</p>
+<ul>
+<li>A failure with no reason at all shows <code>importWizard.parseFailedNoReason</code>.</li>
+<li>The same helper reads the 400 of the two file previews (<code>GET …/files/{file_id}/preview</code> and
+<code>GET /api/v1/uploads/file/{file_id}/preview</code>): <code>{"code": "preview_unsupported" | "preview_unreadable", "message": "…"}</code>,
+translated as <code>importWizard.previewFailed.&lt;code&gt;</code>.</li>
+</ul>
+<h3 id="parse-error-code-rule">📏 The rule: every <code>BRIMParseError</code> carries a code</h3>
+<p>This is <strong>mandatory</strong> for every <code>raise BRIMParseError(...)</code> in a plugin (<code>backend/app/services/brim_providers/</code>,
+shared readers such as <code>_scalable.py</code> included):</p>
+<ul>
+<li><strong>A <code>code</code>.</strong> <code>details={"code": "&lt;code&gt;", ...}</code>: a string constant, or a refusal's code (<code>refused.code</code>, as
+<code>_scalable.py</code> does for <code>scalable_not_export</code>). A raise without one would show the user an English sentence.</li>
+<li><strong>A <code>context</code> when the text has placeholders.</strong> A dict <strong>literal</strong> whose keys are exactly the placeholders of the
+user text (<code>{"file": file_path.name}</code>, <code>{"columns": "date", "count": 1}</code>). <code>plugin_name</code> is the one placeholder you
+never supply: the wizard adds it.</li>
+<li><strong>The English <code>message</code> stays the diagnostic.</strong> It goes to the logs and to the <code>error_message</code> of the failed file;
+the user never needs to read it. Write it for the developer who reads the log.</li>
+<li>
+<p><strong>The user text lives in <code>importWizard.parseRefusal.&lt;code&gt;</code>, in the four languages.</strong> Add it with the i18n tool
+(the placeholders must have the same names in all four):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>./dev.py<span class="w"> </span>i18n<span class="w"> </span>add<span class="w"> </span><span class="s2">"importWizard.parseRefusal.&lt;code&gt;"</span><span class="w"> </span>--en<span class="w"> </span><span class="s2">"…"</span><span class="w"> </span>--it<span class="w"> </span><span class="s2">"…"</span><span class="w"> </span>--fr<span class="w"> </span><span class="s2">"…"</span><span class="w"> </span>--es<span class="w"> </span><span class="s2">"…"</span>
+</code></pre></div>
+</li>
+<li>
+<p><strong>Other <code>details</code> keys stay.</strong> Keys such as <code>"file"</code> or <code>"headers"</code> sit beside <code>code</code> and <code>context</code>; they are for
+diagnostics and are not sent to the wizard.</p>
+</li>
+<li><strong>Do not lose the code on the way out.</strong> A coded raise inside a <code>try</code> needs <code>except BRIMParseError: raise</code>
+<strong>before</strong> any broad <code>except Exception</code>. Otherwise the broad handler re-wraps it in a new <code>BRIMParseError</code> with the
+wrapper's code, not yours (or none).</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>    <span class="n">rows</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_rows</span><span class="p">(</span><span class="n">file_path</span><span class="p">)</span>  <span class="c1"># may raise BRIMParseError(…, details={"code": "header_row_not_found", …})</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    <span class="o">...</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="k">except</span> <span class="n">BRIMParseError</span><span class="p">:</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="k">raise</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="k">raise</span> <span class="n">BRIMParseError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error parsing file: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">details</span><span class="o">=</span><span class="p">{</span><span class="s2">"code"</span><span class="p">:</span> <span class="s2">"file_unreadable"</span><span class="p">,</span> <span class="s2">"context"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)}})</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</code></pre></div>
+<p><strong>Shared codes plugins reuse.</strong> Reuse these, with their translations, before adding a code of your own:</p>
+<table>
+<thead>
+<tr>
+<th><code>code</code></th>
+<th><code>context</code></th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>file_not_found</code></td>
+<td><code>file</code></td>
+<td>the path to parse does not exist (the plugin raises it in its <code>except FileNotFoundError</code>)</td>
+</tr>
+<tr>
+<td><code>file_unreadable</code></td>
+<td><code>error</code></td>
+<td>the file could not be read or decoded</td>
+</tr>
+<tr>
+<td><code>header_mismatch</code></td>
+<td>none</td>
+<td>the header row is not the one of this export</td>
+</tr>
+<tr>
+<td><code>header_row_not_found</code></td>
+<td><code>layout</code>, <code>expected</code> (both optional)</td>
+<td>the table's header row was not found in the file</td>
+</tr>
+<tr>
+<td><code>missing_columns</code></td>
+<td><code>columns</code>, <code>count</code></td>
+<td>required columns are not in the header (<code>count</code> picks the plural)</td>
+</tr>
+<tr>
+<td><code>no_valid_transactions</code></td>
+<td>none</td>
+<td>the file holds no valid transactions</td>
+</tr>
+<tr>
+<td><code>file_empty</code></td>
+<td>none</td>
+<td>the file is empty</td>
+</tr>
+<tr>
+<td><code>no_movement_rows</code></td>
+<td>none</td>
+<td>the file has no movement rows</td>
+</tr>
+<tr>
+<td><code>no_header_row</code></td>
+<td>none</td>
+<td>the file has no header row</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Plugin-specific codes</strong> are prefixed with the plugin's name, so they never collide: <code>credit_agricole_*</code> and
+<code>danske_*</code> (the cash, custody and combined layouts), <code>degiro_*</code> (<code>degiro_csv_only</code>, <code>degiro_not_account_statement</code>),
+<code>intesa_layout_unknown</code>, <code>scalable_*</code> (the <a href="#codes-plugins-give-today">Scalable refusals</a>, plus <code>scalable_not_export</code>)
+and <code>xtb_*</code>. The catalogue <code>frontend/src/lib/features/transactions/import/i18n/en.json</code>, under <code>parseRefusal</code>, is the
+list that is always current.</p>
+<p><strong>The tests that guard it.</strong> <code>./dev.py test services brim-parse-error-codes</code>
+(<code>backend/test_scripts/test_services/test_brim_parse_error_codes.py</code>) reads every plugin file statically (<code>ast</code>), so a
+new plugin or a new raise is caught without anybody remembering it, and names each offender by <code>file:line</code>:</p>
+<ul>
+<li>every <code>BRIMParseError</code> has a <code>code</code> (and a <code>context</code> literal has string-constant keys);</li>
+<li>a coded raise is not swallowed: a broad <code>except Exception</code> after it in the same <code>try</code> must be preceded by an
+<code>except BRIMParseError</code> that re-raises;</li>
+<li>every code has a text in the four languages, with the same placeholders, and the placeholders are all supplied by
+the <code>context</code> of the raise sites of that code.</li>
+</ul>
+<h3 id="gap-fix-failure">🧮 The gap-fix 409 is translated the same way</h3>
+<p><code>POST /brokers/import/gap-fix</code> (<a href="../report_set_zones/">Report-set zones</a>) refuses with <strong>409</strong>
+<code>{code: "ledger_unreadable", message, reason: "values" | "currency_codes", params}</code> when LibreFolio's side of the
+comparison cannot be computed (<code>BRIMLedgerUnreadable</code>, <code>_set_error_detail</code> in <code>api/v1/brokers/sets.py</code>).</p>
+<ul>
+<li>The wizard shows it through <code>resolveGapFixFailureMessage</code> (<code>parseFailure.ts</code>) as
+<code>importWizard.reportSet.gapFix.ledgerUnreadable.&lt;reason&gt;</code> with <code>params</code> (<code>values</code>: <code>count</code>; <code>currency_codes</code>:
+<code>codes</code> and <code>more</code>).</li>
+<li><code>message</code> stays English, the fallback when the key or the <code>reason</code> is missing; every other set error still shows
+its <code>message</code>.</li>
+</ul>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../../javascripts/mathjax.js"></script>
+<script src="../../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../../javascripts/app-sync.js"></script>
+<script src="../../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+tr.profile-change-chosen:not(.selected):not(.highlighted){--dt-row-tint: var(--lf-selected) !important}tr.profile-change-chosen .text-lf-muted{color:var(--lf-text-secondary)}.coupon-table.svelte-13gswnj td[data-column-id]{max-width:none}

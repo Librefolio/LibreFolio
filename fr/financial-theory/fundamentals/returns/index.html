@@ -1,0 +1,965 @@
+
+<!doctype html>
+<html lang="fr" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/fr/financial-theory/fundamentals/returns/">
+<link rel="prev" href="../day-count/">
+<link rel="next" href="../taxation/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/financial-theory/fundamentals/returns/" hreflang="en">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/it/financial-theory/fundamentals/returns/" hreflang="it">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/fr/financial-theory/fundamentals/returns/" hreflang="fr">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/es/financial-theory/fundamentals/returns/" hreflang="es">
+<link rel="icon" href="../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Rendements & Taux de Croissance - LibreFolio</title>
+<link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../javascripts/search-language.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "📚 Théorie Financière",
+      "item": "https://librefolio.github.io/LibreFolio/fr/financial-theory/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "📖 Fondamentaux",
+      "item": "https://librefolio.github.io/LibreFolio/fr/financial-theory/fundamentals/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Rendements & Taux de Croissance",
+      "item": "https://librefolio.github.io/LibreFolio/fr/financial-theory/fundamentals/returns/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#rendements-et-taux-de-croissance" class="md-skip">
+Aller au contenu
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="En-tête">
+<a href="../../../" title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Rendements & Taux de Croissance
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Sélectionner la langue">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="../../../../financial-theory/fundamentals/returns/" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../it/financial-theory/fundamentals/returns/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="./" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../es/financial-theory/fundamentals/returns/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Rechercher" placeholder="Rechercher" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Recherche">
+<button type="reset" class="md-search__icon md-icon" title="Effacer" aria-label="Effacer" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initialisation de la recherche
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Aller au dépôt" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../" class="md-tabs__link">
+Accueil
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../user/" class="md-tabs__link">
+📘 Manuel Utilisateur
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../admin/" class="md-tabs__link">
+🛠️ Manuel Admin
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../" class="md-tabs__link">
+📚 Théorie Financière
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../developer/" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../gallery/" class="md-tabs__link">
+🖼️ Galerie
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../community/faq/" class="md-tabs__link">
+❤️ Communauté
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="fr" data-lf-root="../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../" title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Aller au dépôt" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+Accueil
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 Manuel Utilisateur
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Manuel Admin
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+<label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+<span class="md-ellipsis">
+📚 Théorie Financière
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_4">
+<span class="md-nav__icon md-icon"></span>
+📚 Théorie Financière
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../" class="md-nav__link">
+<span class="md-ellipsis">
+Vue d'ensemble
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4_2">
+<label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="">
+<span class="md-ellipsis">
+🗃️ Instruments
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_4_2">
+<span class="md-nav__icon md-icon"></span>
+🗃️ Instruments
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../instruments/" class="md-nav__link">
+<span class="md-ellipsis">
+Vue d'ensemble
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../instruments/transaction-types/" class="md-nav__link">
+<span class="md-ellipsis">
+🔄 Types de Transactions
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../instruments/asset-types/" class="md-nav__link">
+<span class="md-ellipsis">
+🏷️ Types d'Actifs
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../instruments/asset-events/" class="md-nav__link">
+<span class="md-ellipsis">
+📅 Événements d'Actifs
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4_3">
+<label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+<span class="md-ellipsis">
+📉 Analyse Technique
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_4_3">
+<span class="md-nav__icon md-icon"></span>
+📉 Analyse Technique
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../technical-analysis/" class="md-nav__link">
+<span class="md-ellipsis">
+Vue d'ensemble
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../technical-analysis/indicators/" class="md-nav__link">
+<span class="md-ellipsis">
+📐 Indicateurs
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../technical-analysis/synthetic-benchmarks/" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Benchmarks Synthétiques
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../technical-analysis/performance-metrics/" class="md-nav__link">
+<span class="md-ellipsis">
+⚡ Moteur de Calcul
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../technical-analysis/risk-metrics/" class="md-nav__link">
+<span class="md-ellipsis">
+⚠️ Métriques de Risque
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" checked>
+<label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+<span class="md-ellipsis">
+📖 Fondamentaux
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_4_4">
+<span class="md-nav__icon md-icon"></span>
+📖 Fondamentaux
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Vue d'ensemble
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../day-count/" class="md-nav__link">
+<span class="md-ellipsis">
+Conventions de Décompte des Jours
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Rendements &amp; Taux de Croissance
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Rendements &amp; Taux de Croissance
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table des matières
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#rendement-simple-discret" class="md-nav__link">
+<span class="md-ellipsis">
+📊 Rendement simple (discret)
+</span>
+</a>
+<nav class="md-nav" aria-label="📊 Rendement simple (discret)">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#proprietes" class="md-nav__link">
+<span class="md-ellipsis">
+📊 Propriétés
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#rendement-logarithmique-continu" class="md-nav__link">
+<span class="md-ellipsis">
+📐 Rendement logarithmique (continu)
+</span>
+</a>
+<nav class="md-nav" aria-label="📐 Rendement logarithmique (continu)">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#proprietes_1" class="md-nav__link">
+<span class="md-ellipsis">
+📊 Propriétés
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#conversion" class="md-nav__link">
+<span class="md-ellipsis">
+🔄 Conversion
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#rendement-annualise" class="md-nav__link">
+<span class="md-ellipsis">
+📅 Rendement annualisé
+</span>
+</a>
+<nav class="md-nav" aria-label="📅 Rendement annualisé">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#taux-de-croissance-annuel-compose-cagr" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Taux de croissance annuel composé (CAGR)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#rendement-logarithmique-annualise" class="md-nav__link">
+<span class="md-ellipsis">
+📐 Rendement logarithmique annualisé
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#relation-entre-les-rendements-simples-et-logarithmiques" class="md-nav__link">
+<span class="md-ellipsis">
+🔄 Relation entre les rendements simples et logarithmiques
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#rolling-return" class="md-nav__link">
+<span class="md-ellipsis">
+🔁 Rendement glissant
+</span>
+</a>
+<nav class="md-nav" aria-label="🔁 Rendement glissant">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#rolling-return-calendar" class="md-nav__link">
+<span class="md-ellipsis">
+🗓️ Sur une fenêtre de jours calendaires
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#sessions-or-calendar-days" class="md-nav__link">
+<span class="md-ellipsis">
+⚖️ Jours calendaires, pas séances
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#conventions-de-decompte-des-jours" class="md-nav__link">
+<span class="md-ellipsis">
+📏 Conventions de décompte des jours
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#methodes-de-calcul-du-rendement-dun-portefeuille" class="md-nav__link">
+<span class="md-ellipsis">
+💰 Méthodes de calcul du rendement d’un portefeuille
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#pieges" class="md-nav__link">
+<span class="md-ellipsis">
+⚠️ Pièges
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../taxation/" class="md-nav__link">
+<span class="md-ellipsis">
+Fiscalité &amp; Efficience Fiscale
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4_5">
+<label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="">
+<span class="md-ellipsis">
+🧮 Théorie du Portefeuille
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_4_5">
+<span class="md-nav__icon md-icon"></span>
+🧮 Théorie du Portefeuille
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../portfolio-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+Vue d'ensemble
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../portfolio-theory/diversification/" class="md-nav__link">
+<span class="md-ellipsis">
+Diversification
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../portfolio-theory/asset-allocation/" class="md-nav__link">
+<span class="md-ellipsis">
+Allocation d'Actifs
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../developer/" class="md-nav__link">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Galerie
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Communauté
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../javascripts/nav/nav.fr.7cc7d3a9ae.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table des matières
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#rendement-simple-discret" class="md-nav__link">
+<span class="md-ellipsis">
+📊 Rendement simple (discret)
+</span>
+</a>
+<nav class="md-nav" aria-label="📊 Rendement simple (discret)">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#proprietes" class="md-nav__link">
+<span class="md-ellipsis">
+📊 Propriétés
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#rendement-logarithmique-continu" class="md-nav__link">
+<span class="md-ellipsis">
+📐 Rendement logarithmique (continu)
+</span>
+</a>
+<nav class="md-nav" aria-label="📐 Rendement logarithmique (continu)">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#proprietes_1" class="md-nav__link">
+<span class="md-ellipsis">
+📊 Propriétés
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#conversion" class="md-nav__link">
+<span class="md-ellipsis">
+🔄 Conversion
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#rendement-annualise" class="md-nav__link">
+<span class="md-ellipsis">
+📅 Rendement annualisé
+</span>
+</a>
+<nav class="md-nav" aria-label="📅 Rendement annualisé">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#taux-de-croissance-annuel-compose-cagr" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Taux de croissance annuel composé (CAGR)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#rendement-logarithmique-annualise" class="md-nav__link">
+<span class="md-ellipsis">
+📐 Rendement logarithmique annualisé
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#relation-entre-les-rendements-simples-et-logarithmiques" class="md-nav__link">
+<span class="md-ellipsis">
+🔄 Relation entre les rendements simples et logarithmiques
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#rolling-return" class="md-nav__link">
+<span class="md-ellipsis">
+🔁 Rendement glissant
+</span>
+</a>
+<nav class="md-nav" aria-label="🔁 Rendement glissant">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#rolling-return-calendar" class="md-nav__link">
+<span class="md-ellipsis">
+🗓️ Sur une fenêtre de jours calendaires
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#sessions-or-calendar-days" class="md-nav__link">
+<span class="md-ellipsis">
+⚖️ Jours calendaires, pas séances
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#conventions-de-decompte-des-jours" class="md-nav__link">
+<span class="md-ellipsis">
+📏 Conventions de décompte des jours
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#methodes-de-calcul-du-rendement-dun-portefeuille" class="md-nav__link">
+<span class="md-ellipsis">
+💰 Méthodes de calcul du rendement d’un portefeuille
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#pieges" class="md-nav__link">
+<span class="md-ellipsis">
+⚠️ Pièges
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="rendements-et-taux-de-croissance">📈 Rendements et taux de croissance</h1>
+<p>Cette page présente les fondements mathématiques des <strong>rendements d’investissement</strong> — comment mesurer, comparer et annualiser les taux de croissance. Ces concepts sont utilisés dans l’ensemble des outils de mesure et des analyses de portefeuille de LibreFolio.</p>
+<hr />
+<h2 id="rendement-simple-discret">📊 Rendement simple (discret)</h2>
+<p>Le <strong>rendement simple</strong> sur une période est la variation en pourcentage :</p>
+<div class="arithmatex">\[
+R_{simple} = \frac{P_{end} - P_{start}}{P_{start}} = \frac{P_{end}}{P_{start}} - 1
+\]</div>
+<div class="admonition example">
+<p class="admonition-title">Example</p>
+<p>Si EUR/USD passe de 1,10 à 1,14 :</p>
+<div class="arithmatex">\[R = \frac{1.14 - 1.10}{1.10} = 0.0364 = 3.64\%\]</div>
+</div>
+<h3 id="proprietes">📊 Propriétés</h3>
+<ul>
+<li><strong>Intuitif</strong> : représente directement « combien vous avez gagné/perdu »</li>
+<li><strong>Non additif</strong> : on ne peut pas simplement additionner les rendements simples des différentes périodes pour obtenir le rendement total</li>
+<li><strong>Capitalisation</strong> : les rendements multi-périodes doivent être <strong>multipliés</strong>, pas additionnés</li>
+</ul>
+<div class="arithmatex">\[
+R_{total} = (1 + R_1)(1 + R_2) \cdots (1 + R_n) - 1
+\]</div>
+<hr />
+<h2 id="rendement-logarithmique-continu">📐 Rendement logarithmique (continu)</h2>
+<p>Le <strong>rendement logarithmique</strong> est le logarithme népérien du rapport des prix :</p>
+<div class="arithmatex">\[
+r_{log} = \ln\left(\frac{P_{end}}{P_{start}}\right) = \ln(P_{end}) - \ln(P_{start})
+\]</div>
+<h3 id="proprietes_1">📊 Propriétés</h3>
+<ul>
+<li><strong>Additif dans le temps</strong> : rendement logarithmique total = somme des rendements logarithmiques des sous-périodes</li>
+</ul>
+<div class="arithmatex">\[
+r_{total} = r_1 + r_2 + \cdots + r_n
+\]</div>
+<ul>
+<li><strong>Symétrique</strong> : une variation de +5 % suivie d’une variation de −5 % ramène exactement au point de départ</li>
+<li><strong>Approximativement égal</strong> au rendement simple pour les petites valeurs : <span class="arithmatex">\(r_{log} \approx R_{simple}\)</span> lorsque <span class="arithmatex">\(R_{simple}\)</span> est petit</li>
+</ul>
+<h3 id="conversion">🔄 Conversion</h3>
+<div class="arithmatex">\[
+r_{log} = \ln(1 + R_{simple}) \qquad R_{simple} = e^{r_{log}} - 1
+\]</div>
+<hr />
+<h2 id="rendement-annualise">📅 Rendement annualisé</h2>
+<p>Pour comparer des rendements sur différentes périodes, nous les <strong>annualisons</strong> — en projetant le taux de croissance observé sur une année complète.</p>
+<h3 id="taux-de-croissance-annuel-compose-cagr">📈 Taux de croissance annuel composé (CAGR)</h3>
+<p>La méthode d’annualisation la plus courante. Étant donné un rendement total sur <span class="arithmatex">\(d\)</span> jours calendaires :</p>
+<div class="arithmatex">\[
+R_{annual} = \left(\frac{P_{end}}{P_{start}}\right)^{365/d} - 1
+\]</div>
+<p>C’est ce que l’<a href="../../../user/fx/detail/measures/">outil Mesures</a> de LibreFolio affiche comme variation annuelle, avec deux conditions : les périodes de moins de 30 jours affichent « — » (aucune valeur annualisée), et il en va de même pour une ligne qui change de signe, car un facteur de croissance négatif n’a pas de taux composé.</p>
+<div class="admonition example">
+<p class="admonition-title">Example</p>
+<p>EUR/USD passe de 1,10 à 1,14 sur 90 jours :</p>
+<div class="arithmatex">\[R_{annual} = \left(\frac{1.14}{1.10}\right)^{365/90} - 1 = (1.0364)^{4.056} - 1 \approx 15.5\%\]</div>
+</div>
+<h3 id="rendement-logarithmique-annualise">📐 Rendement logarithmique annualisé</h3>
+<p>Pour les rendements logarithmiques, l’annualisation se résume à une mise à l’échelle :</p>
+<div class="arithmatex">\[
+r_{annual} = r_{log} \times \frac{365}{d}
+\]</div>
+<p>Cette linéarité est l’un des principaux avantages des rendements logarithmiques en finance quantitative.</p>
+<hr />
+<h2 id="relation-entre-les-rendements-simples-et-logarithmiques">🔄 Relation entre les rendements simples et logarithmiques</h2>
+<table>
+<thead>
+<tr>
+<th>Propriété</th>
+<th style="text-align: center;">Rendement simple <span class="arithmatex">\(R\)</span></th>
+<th style="text-align: center;">Rendement logarithmique <span class="arithmatex">\(r\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Capitalisation</strong></td>
+<td style="text-align: center;">Multiplicatif : <span class="arithmatex">\((1+R_1)(1+R_2)\)</span></td>
+<td style="text-align: center;">Additif : <span class="arithmatex">\(r_1 + r_2\)</span></td>
+</tr>
+<tr>
+<td><strong>Symétrie</strong></td>
+<td style="text-align: center;">Asymétrique : +10 % puis −10 % ≠ 0</td>
+<td style="text-align: center;">Symétrique : +10 % puis −10 % = 0</td>
+</tr>
+<tr>
+<td><strong>Annualisation</strong></td>
+<td style="text-align: center;"><span class="arithmatex">\((1+R)^{365/d} - 1\)</span></td>
+<td style="text-align: center;"><span class="arithmatex">\(r \times 365/d\)</span></td>
+</tr>
+<tr>
+<td><strong>Rendements de portefeuille</strong></td>
+<td style="text-align: center;">La somme pondérée fonctionne ✅</td>
+<td style="text-align: center;">La somme pondérée ne fonctionne pas ❌</td>
+</tr>
+<tr>
+<td><strong>Séries temporelles</strong></td>
+<td style="text-align: center;">Non additif ❌</td>
+<td style="text-align: center;">Additif ✅</td>
+</tr>
+<tr>
+<td><strong>Interprétation</strong></td>
+<td style="text-align: center;">« J’ai gagné 5 % »</td>
+<td style="text-align: center;">« Le taux de croissance logarithmique était de 0,0488 »</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition tip">
+<p class="admonition-title">Quand utiliser l’un ou l’autre ?</p>
+<ul>
+<li><strong>Les rendements simples</strong> pour communiquer les résultats aux utilisateurs et calculer les rendements au niveau du portefeuille</li>
+<li><strong>Les rendements logarithmiques</strong> pour l’analyse statistique, l’estimation de la volatilité et les modèles de séries temporelles</li>
+</ul>
+</div>
+<hr />
+<h2 id="rolling-return">🔁 Rendement glissant</h2>
+<p>Un <strong>rendement glissant</strong> est le rendement simple décrit dans les sections ci-dessus, mesuré sur une fenêtre qui glisse le long de la série : une valeur par date, chacune portant sur la même période. LibreFolio compte cette période en <strong>jours calendaires</strong>, et un même calcul alimente deux fonctionnalités de la page d’un actif : le mode <strong>Rendement glissant</strong> du graphique et le signal <strong>Rendement glissant</strong> du panneau Signaux, dans la famille des risques, qui superpose la même série aux prix. Le bouton de guide 📖 sur la carte du signal <strong>Rendement glissant</strong> ouvre cette page.</p>
+<h3 id="rolling-return-calendar">🗓️ Sur une fenêtre de jours calendaires</h3>
+<p>Chaque date est mesurée par rapport à la clôture exactement <span class="arithmatex">\(N\)</span> jours calendaires plus tôt. Avec <span class="arithmatex">\(\hat{P}(d)\)</span> la clôture retenue du jour calendaire <span class="arithmatex">\(d\)</span> — la dernière clôture disponible à la date <span class="arithmatex">\(d\)</span> ou avant, convertie dans la devise du graphique, de sorte qu’un week-end ou un jour férié renvoie à la séance précédente — le rendement au jour <span class="arithmatex">\(d\)</span> est</p>
+<div class="arithmatex">\[
+R^{[N]}(d) = \frac{\hat{P}(d)}{\hat{P}(d - N)} - 1
+\]</div>
+<p>Dans le mode du graphique, les préréglages <strong>1W</strong>, <strong>1M</strong>, <strong>3M</strong> et <strong>1Y</strong> fixent <span class="arithmatex">\(N\)</span> à 7, 30, 90 et 365 jours, et une fenêtre personnalisée compte 7 jours par semaine, 30 par mois et 365 par an ; sur la carte du signal, <span class="arithmatex">\(N\)</span> est la <strong>Fenêtre</strong>, un nombre entier de jours — 30 par défaut, au moins 1. Un point reste vide, jamais estimé, lorsque l’une des deux extrémités n’a pas de clôture retenue ou a une clôture qui n’est pas positive ; lorsque aucun point de la plage ne peut être calculé, le résultat n’est pas disponible. Le mode du graphique affiche aussi, pour chaque point, la date de référence demandée et les dates du prix et du taux de change réellement utilisés — voir le <a href="../../../user/assets/detail/chart/#rolling-return">Graphique interactif</a>.</p>
+<h3 id="sessions-or-calendar-days">⚖️ Jours calendaires, pas séances</h3>
+<p>La fenêtre est une période, pas un nombre de cotations. Les autres indicateurs du panneau Signaux comptent en revanche des cotations : les <a href="../../technical-analysis/indicators/">indicateurs techniques</a> comptent les séances, les jours ayant leur propre cotation, et la volatilité glissante, le ratio de Sharpe et le bêta comptent les observations de rendement. Un même nombre peut alors correspondre à des périodes différentes — 30 séances d’un instrument coté en semaine couvrent environ six semaines, 30 séances d’un instrument coté tous les jours couvrent 30 jours — tandis qu’une fenêtre de <span class="arithmatex">\(N\)</span> jours calendaires couvre exactement <span class="arithmatex">\(N\)</span> jours pour chaque actif, quel que soit son rythme de cotation : deux rendements glissants avec le même <span class="arithmatex">\(N\)</span> comparent toujours la même période. Le rendement est défini à chaque date du graphique, et un jour de fermeture à l’une des extrémités est ramené à la dernière clôture qui le précède.</p>
+<p>Le rendement glissant est un rendement simple fondé uniquement sur les prix : il n’ajoute ni dividendes, ni coupons, ni flux de trésorerie, et il n’est pas annualisé. Pour le comparer à un rendement sur une période différente, annualisez-le avec la formule du CAGR ci-dessus, <span class="arithmatex">\(d\)</span> étant <span class="arithmatex">\(N\)</span> — en gardant à l’esprit le piège des périodes très courtes ci-dessous.</p>
+<hr />
+<h2 id="conventions-de-decompte-des-jours">📏 Conventions de décompte des jours</h2>
+<p>Le nombre de jours <span class="arithmatex">\(d\)</span> peut être calculé différemment selon la convention :</p>
+<ul>
+<li><strong>Actual/365</strong> : jours calendaires (ce que LibreFolio utilise)</li>
+<li><strong>Actual/360</strong> : jours calendaires sur une année de 360 jours (courant sur les marchés monétaires)</li>
+<li><strong>30/360</strong> : suppose des mois de 30 jours et une année de 360 jours</li>
+</ul>
+<p>Pour plus de détails, voir <a href="../day-count/">Conventions de décompte des jours</a>.</p>
+<hr />
+<h2 id="methodes-de-calcul-du-rendement-dun-portefeuille">💰 Méthodes de calcul du rendement d’un portefeuille</h2>
+<p>Lorsqu’un portefeuille présente des <strong>flux de trésorerie</strong> (dépôts, retraits), une seule formule de rendement ne suffit pas, car les apports ou retraits de capital dilueraient ou gonfleraient artificiellement le rendement en pourcentage.</p>
+<p>Pour résoudre ce problème, on utilise des indicateurs de performance avancés :
+- <strong>TWRR (taux de rendement pondéré dans le temps)</strong> : isole la performance des actifs, en ignorant le calendrier des flux de trésorerie de l’investisseur.
+- <strong>MWRR (taux de rendement pondéré par les flux de trésorerie)</strong> : mesure la performance personnelle de l’investisseur, en tenant compte du calendrier des flux de trésorerie.</p>
+<p>Pour approfondir le fonctionnement de ces indicateurs, leurs différences et leur utilisation par LibreFolio, consultez le chapitre dédié <a href="../../technical-analysis/performance-metrics/">Indicateurs de performance</a>.</p>
+<hr />
+<h2 id="pieges">⚠️ Pièges</h2>
+<ol>
+<li><strong>Périodes très courtes</strong> : annualiser un rendement sur 3 jours peut produire des chiffres trompeurs (par exemple, une variation de 0,1 % sur 3 jours → 12,5 % annualisé). Pour cette raison, LibreFolio n’annualise pas les périodes de moins de 30 jours : l’outil Mesures et le CAGR du backend affichent « — » à la place</li>
+<li><strong>Prix négatifs</strong> : les rendements logarithmiques ne sont pas définis pour les valeurs négatives — ce n’est pas un problème pour les taux de change</li>
+<li><strong>Fréquence de capitalisation</strong> : le CAGR suppose une capitalisation continue ; les instruments réels peuvent capitaliser quotidiennement, mensuellement ou trimestriellement</li>
+</ol>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Retour en haut de la page
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
+<script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../javascripts/mathjax.js"></script>
+<script src="../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../javascripts/app-sync.js"></script>
+<script src="../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

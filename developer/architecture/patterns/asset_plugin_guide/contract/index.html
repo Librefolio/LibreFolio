@@ -1,0 +1,1601 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/architecture/patterns/asset_plugin_guide/contract/">
+<link rel="prev" href="../">
+<link rel="next" href="../search/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/architecture/patterns/asset_plugin_guide/contract/" hreflang="en">
+<link rel="icon" href="../../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Plugin Contract - LibreFolio</title>
+<link rel="stylesheet" href="../../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../../javascripts/search-language.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Asset Plugin Guide",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/patterns/asset_plugin_guide/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Plugin Contract",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/patterns/asset_plugin_guide/contract/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#asset-plugin-contract" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Plugin Contract
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../it/developer/architecture/patterns/asset_plugin_guide/contract/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../fr/developer/architecture/patterns/asset_plugin_guide/contract/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../es/developer/architecture/patterns/asset_plugin_guide/contract/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" checked>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_2" checked>
+<label class="md-nav__link" for="__nav_5_4_2" id="__nav_5_4_2_label" tabindex="0">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_4_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_2">
+<span class="md-nav__icon md-icon"></span>
+🧩 Technologies &amp; Patterns
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../async/" class="md-nav__link">
+<span class="md-ellipsis">
+Async Architecture
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_2_2" checked>
+<label class="md-nav__link" for="__nav_5_4_2_2" id="__nav_5_4_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+🔌 Registry &amp; Plugin System
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_4_2_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_2_2">
+<span class="md-nav__icon md-icon"></span>
+🔌 Registry &amp; Plugin System
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../registry_pattern/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../brim_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+BRIM Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_2_2_3" checked>
+<label class="md-nav__link" for="__nav_5_4_2_2_3" id="__nav_5_4_2_2_3_label" tabindex="0">
+<span class="md-ellipsis">
+Asset Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="5" aria-labelledby="__nav_5_4_2_2_3_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_2_2_3">
+<span class="md-nav__icon md-icon"></span>
+Asset Plugin Guide
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Plugin Contract
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Plugin Contract
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#abc-methods" class="md-nav__link">
+<span class="md-ellipsis">
+📋 ABC Methods
+</span>
+</a>
+<nav class="md-nav" aria-label="📋 ABC Methods">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#required-abstract" class="md-nav__link">
+<span class="md-ellipsis">
+✅ Required (Abstract)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#strongly-recommended-override" class="md-nav__link">
+<span class="md-ellipsis">
+💪 Strongly Recommended (Override)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#optional-override" class="md-nav__link">
+<span class="md-ellipsis">
+🔧 Optional (Override)
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#method-details" class="md-nav__link">
+<span class="md-ellipsis">
+🔍 Method Details
+</span>
+</a>
+<nav class="md-nav" aria-label="🔍 Method Details">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#history-points" class="md-nav__link">
+<span class="md-ellipsis">
+📅 History Points
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#params-schema" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Provider Parameters (params_schema)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#coingecko-id" class="md-nav__link">
+<span class="md-ellipsis">
+🪙 COINGECKO_ID
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#call-counting" class="md-nav__link">
+<span class="md-ellipsis">
+🔢 Call Counting
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#attribution" class="md-nav__link">
+<span class="md-ellipsis">
+🏷️ Attribution
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#implementation-example" class="md-nav__link">
+<span class="md-ellipsis">
+💻 Implementation Example
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#plugin-folder" class="md-nav__link">
+<span class="md-ellipsis">
+🗂️ Plugin Folder and Translations
+</span>
+</a>
+<nav class="md-nav" aria-label="🗂️ Plugin Folder and Translations">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#translations" class="md-nav__link">
+<span class="md-ellipsis">
+🌍 Translations
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#settings" class="md-nav__link">
+<span class="md-ellipsis">
+🎛️ Settings
+</span>
+</a>
+<nav class="md-nav" aria-label="🎛️ Settings">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#secrets" class="md-nav__link">
+<span class="md-ellipsis">
+🔐 Secrets Stay Out of the Caller's Reach
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../search/" class="md-nav__link">
+<span class="md-ellipsis">
+Asset Search
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../calls/" class="md-nav__link">
+<span class="md-ellipsis">
+Bulk Calls &amp; Too Many Requests
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../../fx_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+FX Plugin Guide
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../enricher_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+Enricher Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../plugin_settings/" class="md-nav__link">
+<span class="md-ellipsis">
+Plugin Settings
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../signal_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+Signal Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../tool_plugins/" class="md-nav__link">
+<span class="md-ellipsis">
+Tool Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../ai_export_snapshot/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 AI Export
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../alembic/" class="md-nav__link">
+<span class="md-ellipsis">
+Database Migrations (Alembic)
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#abc-methods" class="md-nav__link">
+<span class="md-ellipsis">
+📋 ABC Methods
+</span>
+</a>
+<nav class="md-nav" aria-label="📋 ABC Methods">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#required-abstract" class="md-nav__link">
+<span class="md-ellipsis">
+✅ Required (Abstract)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#strongly-recommended-override" class="md-nav__link">
+<span class="md-ellipsis">
+💪 Strongly Recommended (Override)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#optional-override" class="md-nav__link">
+<span class="md-ellipsis">
+🔧 Optional (Override)
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#method-details" class="md-nav__link">
+<span class="md-ellipsis">
+🔍 Method Details
+</span>
+</a>
+<nav class="md-nav" aria-label="🔍 Method Details">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#history-points" class="md-nav__link">
+<span class="md-ellipsis">
+📅 History Points
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#params-schema" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Provider Parameters (params_schema)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#coingecko-id" class="md-nav__link">
+<span class="md-ellipsis">
+🪙 COINGECKO_ID
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#call-counting" class="md-nav__link">
+<span class="md-ellipsis">
+🔢 Call Counting
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#attribution" class="md-nav__link">
+<span class="md-ellipsis">
+🏷️ Attribution
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#implementation-example" class="md-nav__link">
+<span class="md-ellipsis">
+💻 Implementation Example
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#plugin-folder" class="md-nav__link">
+<span class="md-ellipsis">
+🗂️ Plugin Folder and Translations
+</span>
+</a>
+<nav class="md-nav" aria-label="🗂️ Plugin Folder and Translations">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#translations" class="md-nav__link">
+<span class="md-ellipsis">
+🌍 Translations
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#settings" class="md-nav__link">
+<span class="md-ellipsis">
+🎛️ Settings
+</span>
+</a>
+<nav class="md-nav" aria-label="🎛️ Settings">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#secrets" class="md-nav__link">
+<span class="md-ellipsis">
+🔐 Secrets Stay Out of the Caller's Reach
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="asset-plugin-contract">📋 Asset Plugin Contract</h1>
+<p>What an asset source provider declares and implements: the methods of <code>AssetSourceProvider</code>, a complete example, the
+plugin's folder and translations, and its settings and secrets.</p>
+<hr />
+<h2 id="abc-methods">📋 ABC Methods</h2>
+<h3 id="required-abstract">✅ Required (Abstract)</h3>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>provider_code</code></td>
+<td><code>@property → str</code></td>
+<td>Unique identifier (e.g., <code>"yfinance"</code>)</td>
+</tr>
+<tr>
+<td><code>provider_name</code></td>
+<td><code>@property → str</code></td>
+<td>Display name (e.g., <code>"Yahoo Finance"</code>)</td>
+</tr>
+<tr>
+<td><code>test_cases</code></td>
+<td><code>@property → list[dict]</code></td>
+<td>Test cases for automated testing (<code>identifier</code>, <code>identifier_type</code>, <code>provider_params</code>)</td>
+</tr>
+<tr>
+<td><code>test_search_query</code></td>
+<td><code>@property → str \| None</code></td>
+<td>Search query for automated tests. <code>None</code> if search not supported.</td>
+</tr>
+<tr>
+<td><code>get_current_value(identifier, type, params)</code></td>
+<td><code>async → FACurrentValue</code></td>
+<td>Fetch latest price. Returns <code>value</code>, <code>currency</code>, <code>as_of_date</code>, <code>source</code>. When the quote carries a timestamp, <code>as_of_date</code> is its date in the exchange's timezone, not in UTC.</td>
+</tr>
+<tr>
+<td><code>get_history_value(identifier, type, params, start, end)</code></td>
+<td><code>async → FAHistoricalData</code></td>
+<td>Fetch historical OHLCV data for date range. Return raw data only — no gap filling. How to date and build each point: <a href="#history-points">History Points</a>.</td>
+</tr>
+<tr>
+<td><code>validate_params(params)</code></td>
+<td><code>→ None</code></td>
+<td>Validate provider-specific <code>provider_params</code>. Raise <code>AssetSourceError</code> if invalid. Use <code>pass</code> if no params needed.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="strongly-recommended-override">💪 Strongly Recommended (Override)</h3>
+<div class="admonition tip">
+<p class="admonition-title">Implementing <code>search()</code> is strongly recommended</p>
+<p>Without search, users must know the exact asset identifier (ticker, ISIN, URL) upfront. With search, they can type a name like "Apple" and pick from results.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>search(query)</code></td>
+<td>Raises <code>NOT_SUPPORTED</code></td>
+<td>Search for assets by name, ticker, or ISIN. Returns <code>[{identifier, identifier_type, display_name, currency, type}]</code>; a result may add <code>quote_base_suggestion</code> (<a href="../search/#quote-base-suggestion">Quote Base Suggestion</a>) and <code>icon_url</code>, the asset's icon when the source gives it at search time.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="optional-override">🔧 Optional (Override)</h3>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>get_icon</code></td>
+<td><code>None</code></td>
+<td>Provider icon URL for the UI</td>
+</tr>
+<tr>
+<td><code>supports_history</code></td>
+<td><code>True</code></td>
+<td>Set <code>False</code> for providers that only support current prices (e.g., web scrapers)</td>
+</tr>
+<tr>
+<td><code>supports_bulk_current</code></td>
+<td><code>False</code></td>
+<td>A class attribute: <code>True</code> when <code>get_current_values_bulk</code> prices many assets in one request. Checked when the class is defined: <code>True</code> without an override stops the import. See <a href="../calls/#bulk-current">Current Values in Bulk</a></td>
+</tr>
+<tr>
+<td><code>calls_external_service</code></td>
+<td><code>True</code></td>
+<td>A class attribute: whether the provider reaches an external service, so its calls are counted against the instance's call limits (<a href="#call-counting">Call Counting</a>). <code>False</code> for a provider that computes its answers with no network, such as <code>scheduled_investment</code></td>
+</tr>
+<tr>
+<td><code>bulk_current_max_items</code></td>
+<td><code>100</code></td>
+<td>A class attribute: the most items one <code>get_current_values_bulk</code> call receives, a whole number of at least 1; the core splits a larger group</td>
+</tr>
+<tr>
+<td><code>get_current_values_bulk(items)</code></td>
+<td>Raises <code>NOT_SUPPORTED</code></td>
+<td>The current value of many assets in one call, each answer under its item's <code>key</code>. See <a href="../calls/#bulk-current">Current Values in Bulk</a></td>
+</tr>
+<tr>
+<td><code>current_min_refresh_seconds</code></td>
+<td><code>None</code></td>
+<td>A property: how long a current value stays fresh, in seconds; <code>None</code> keeps two minutes, less than two minutes is ignored. For a source with a budget of calls, read it from a setting (<code>self.settings</code>): the core reads it on the configured instance only, before the call and outside the provider's thread, so no I/O here. See <a href="../../../../backend/assets/architecture/current-quotes/#bulk-current-reads">Asset Architecture → Current Values Read in Bulk</a></td>
+</tr>
+<tr>
+<td><code>params_schema</code></td>
+<td><code>[]</code></td>
+<td>List of field definitions for <code>provider_params</code>, used by the frontend to generate dynamic forms. Never a secret there. See <a href="#params-schema">Provider Parameters</a></td>
+</tr>
+<tr>
+<td><code>get_asset_url(identifier, type, params)</code></td>
+<td><code>None</code></td>
+<td>Generate URL to the provider's page for this asset (e.g., Yahoo Finance quote page). Shown to the user: never a secret in it, see <a href="#secrets">Secrets</a></td>
+</tr>
+<tr>
+<td><code>resolvable_url_domains</code></td>
+<td><code>[]</code></td>
+<td>Domains this provider can turn a page URL back into a search-item for (opt-in). See <a href="../../../../backend/assets/search_link_finder/">Asset Search &amp; Link-Finder</a>.</td>
+</tr>
+<tr>
+<td><code>resolve_url(url)</code></td>
+<td><code>None</code></td>
+<td>Inverse of <code>get_asset_url</code>: open a provider page URL → return one search-item dict, a list of dicts, or <code>None</code>. Enables the <a href="../search/#last-resort-fallback">last-resort external search stack</a>.</td>
+</tr>
+<tr>
+<td><code>accepted_identifier_types</code></td>
+<td><code>[TICKER, ISIN]</code></td>
+<td>Input types accepted by this provider (shown in frontend dropdown), the preferred first: <code>TICKER</code>, <code>ISIN</code>, <code>URL</code>, <code>AUTO_GENERATED</code>, or <code>COINGECKO_ID</code> (<a href="#coingecko-id">below</a>)</td>
+</tr>
+<tr>
+<td><code>fetch_asset_metadata(identifier, type, params)</code></td>
+<td><code>None</code></td>
+<td>Fetch asset metadata (type, currency, name, identifiers) from the provider; never the description, sectors or countries, which are the enrichers'</td>
+</tr>
+<tr>
+<td><code>suggest_quote_base(identifier, type, params)</code></td>
+<td><code>None</code></td>
+<td>How many units one price refers to (the asset's <code>quote_base_quantity</code>), as an <code>FAQuoteBaseSuggestion</code>, when the source's own data says it: Yahoo Finance suggests 100 for a line it quotes in pence. Asked by the probe's <code>metadata</code> operation only: see <a href="../search/#quote-base-suggestion">Quote Base Suggestion</a></td>
+</tr>
+<tr>
+<td><code>cooldown_scope(identifier, type, params)</code></td>
+<td><code>None</code></td>
+<td>The part of the provider a pause after «too many requests» covers, such as a site's host; <code>None</code> pauses the whole provider. Called before every call, so no I/O, and never a secret in the result: see <a href="../calls/#too-many-requests">Too Many Requests</a></td>
+</tr>
+<tr>
+<td><code>provider_help_url</code></td>
+<td><code>None</code></td>
+<td>URL to the provider's documentation page (served by the running instance)</td>
+</tr>
+<tr>
+<td><code>attribution</code></td>
+<td><code>None</code></td>
+<td>The line the source's terms ask to show with its prices, as an <code>FAProviderAttribution</code> (<code>text</code>, an <code>https://</code> <code>url</code>): a constant, never a setting. See <a href="#attribution">Attribution</a></td>
+</tr>
+<tr>
+<td><code>settings_fields</code></td>
+<td><code>()</code></td>
+<td>The values the provider needs from the instance or from each user: an API key, a region, a preference. Read with <code>self.settings</code> in the operations, never in <code>__init__</code>: see <a href="#settings">Settings</a></td>
+</tr>
+<tr>
+<td><code>test_only</code></td>
+<td><code>False</code></td>
+<td><code>True</code> for a provider that exists for the tests: hidden from the provider list and from the settings catalogue and, outside test mode, not served at all (<a href="../../plugin_settings/tests/#test-only">Test-Only Plugins</a>)</td>
+</tr>
+<tr>
+<td><code>tier</code></td>
+<td><code>FAProviderTier.COMMUNITY</code></td>
+<td>Where the provider stands in the asset search: <code>PREMIUM</code> for a source the instance vouches for, such as licensed data; when at least one premium provider is available, its results come first. A class attribute; a valid string (<code>"premium"</code>) is accepted. See <a href="../search/#search-order">Search Order</a></td>
+</tr>
+<tr>
+<td><code>search_priority</code></td>
+<td><code>100</code></td>
+<td>The provider's place in the search inside its tier, lower first: a whole number of at least 0. A class attribute; a wrong value stops the import</td>
+</tr>
+<tr>
+<td><code>shutdown()</code></td>
+<td>no-op</td>
+<td>Called at app teardown to clean up resources (close sessions, stop threads). Override if your provider holds persistent connections.</td>
+</tr>
+<tr>
+<td><code>generate_static_url(path)</code></td>
+<td>—</td>
+<td>Helper to build <code>/api/v1/uploads/plugin/asset/{path}</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="method-details">🔍 Method Details</h2>
+<p>The rules behind the shorter cells of the tables above.</p>
+<h3 id="history-points">📅 History Points</h3>
+<ul>
+<li><strong>The exchange's day.</strong> Date each point and event on its session's day in the exchange's timezone, not on the UTC
+date of a midnight timestamp: the refresh stores the dates as given
+(<a href="../../../../backend/assets/architecture/sync/#exchange-timezone">Dates on the Exchange's Own Day</a>).</li>
+<li><strong>As the source gives it.</strong> <code>FAPricePoint</code> checks no sign. The refresh discards a day with a close of 0 or less, or
+a negative open, high, low or volume, and names it in its result
+(<a href="../../../../backend/assets/architecture/sync/#discarded-provider-days">Discarded Days</a>).</li>
+<li><strong>The source's first day.</strong> A source that has no prices before some day (a plan's window) sets <code>history_starts</code> to
+that day, and the sync tells the user (<a href="../../../../backend/assets/architecture/sync/#history-starts">The Source's First Day</a>).</li>
+</ul>
+<h3 id="params-schema">🧩 Provider Parameters (<code>params_schema</code>)</h3>
+<p>Each field of <code>params_schema</code> has:</p>
+<ul>
+<li>a <code>key</code>;</li>
+<li>a <code>type</code>: <code>string</code>, <code>number</code>, <code>currency</code>, <code>select</code> with <code>options</code> / <code>option_labels</code>, or <code>ui_component</code> for a custom
+editor;</li>
+<li><code>required</code> (shown with a red <code>*</code>);</li>
+<li>optionally <code>default</code>, <code>placeholder</code>, a short <code>label</code> (the caption) and a <code>description</code> (the tooltip).</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Text</th>
+<th>Taken from, first found</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Caption</td>
+<td>the translation <code>assets.providerParams.&lt;code&gt;.label.&lt;key&gt;</code>, else <code>label</code>, else the raw <code>key</code></td>
+</tr>
+<tr>
+<td>Tooltip</td>
+<td>the translation <code>assets.providerParams.&lt;code&gt;.description.&lt;key&gt;</code>, else <code>description</code></td>
+</tr>
+</tbody>
+</table>
+<p>Declare a <code>label</code> so users do not see internal names. Both translations live in the provider's own fragment: see
+<a href="#plugin-folder">Plugin Folder and Translations</a>.</p>
+<p>The parameters belong to one asset and are stored in clear with it: never a secret there, see <a href="#settings">Settings</a>.</p>
+<h3 id="coingecko-id">🪙 <code>COINGECKO_ID</code></h3>
+<p><code>COINGECKO_ID</code> is CoinGecko's own code (<code>bitcoin</code>); it reaches the plugin as <code>IdentifierType.OTHER</code>. The type is named
+after its source on purpose: a generic name stays free for the future, and another source with its own code gets a
+type of its own.</p>
+<p>A provider that accepts <code>COINGECKO_ID</code> gets it as the assignment type of a search row typed <code>OTHER</code>, and
+<code>&lt;provider&gt;:&lt;id&gt;</code> among the asset's other identifiers.</p>
+<h3 id="call-counting">🔢 Call Counting</h3>
+<p>With <code>calls_external_service = True</code>, each call through <code>call_provider()</code> is counted before it leaves, on the
+provider's row or on the shared group whose credits it spends (<code>services/platform/call_counter.py</code>). When an instance
+limit is full, the call is refused with <code>AssetCallLimitError</code>, a <code>RATE_LIMITED</code> refusal, and never leaves.</p>
+<h3 id="attribution">🏷️ Attribution</h3>
+<p><code>GET /assets/provider</code> exposes the <code>attribution</code>, and the interface draws it with <code>ProviderAttributionNote</code> on the
+plugin's card in Settings › Plugins; the screens that show the source's prices carry none. Its user-guide page
+carries it too. CoinGecko's is «Powered by CoinGecko».</p>
+<hr />
+<h2 id="implementation-example">💻 Implementation Example</h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># backend/app/services/asset_source_providers/my_provider/plugin.py</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">date</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">decimal</span><span class="w"> </span><span class="kn">import</span> <span class="n">Decimal</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">backend.app.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">IdentifierType</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">backend.app.db.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProviderInputType</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">backend.app.services.assets.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">AssetSourceError</span><span class="p">,</span> <span class="n">AssetSourceProvider</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="kn">from</span><span class="w"> </span><span class="nn">backend.app.services.assets.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">AssetProviderRegistry</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="kn">from</span><span class="w"> </span><span class="nn">backend.app.services.platform.provider_registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_provider</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="kn">from</span><span class="w"> </span><span class="nn">backend.app.schemas.prices</span><span class="w"> </span><span class="kn">import</span> <span class="n">FACurrentValue</span><span class="p">,</span> <span class="n">FAHistoricalData</span><span class="p">,</span> <span class="n">FAPricePoint</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="nd">@register_provider</span><span class="p">(</span><span class="n">AssetProviderRegistry</span><span class="p">)</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyProvider</span><span class="p">(</span><span class="n">AssetSourceProvider</span><span class="p">):</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="nd">@property</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">provider_code</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>        <span class="k">return</span> <span class="s2">"my_provider"</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="nd">@property</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">provider_name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>        <span class="k">return</span> <span class="s2">"My Data Provider"</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>    <span class="nd">@property</span>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">test_cases</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>        <span class="k">return</span> <span class="p">[</span>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>            <span class="p">{</span><span class="s2">"identifier"</span><span class="p">:</span> <span class="s2">"AAPL"</span><span class="p">,</span> <span class="s2">"identifier_type"</span><span class="p">:</span> <span class="n">IdentifierType</span><span class="o">.</span><span class="n">TICKER</span><span class="p">,</span> <span class="s2">"provider_params"</span><span class="p">:</span> <span class="kc">None</span><span class="p">}</span>
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>        <span class="p">]</span>
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>
+<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>    <span class="nd">@property</span>
+<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">test_search_query</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>        <span class="k">return</span> <span class="s2">"Apple"</span>  <span class="c1"># Return None if search not supported</span>
+<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>
+<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>    <span class="nd">@property</span>
+<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">params_schema</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="w">        </span><span class="sd">"""Optional: define fields for frontend dynamic form."""</span>
+<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>        <span class="c1"># Per-asset parameters, stored in clear with the asset: never a secret here.</span>
+<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>        <span class="c1"># An API key is a plugin setting (settings_fields): see Settings below.</span>
+<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>        <span class="k">return</span> <span class="p">[</span>
+<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>            <span class="p">{</span><span class="s2">"key"</span><span class="p">:</span> <span class="s2">"exchange"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span> <span class="s2">"required"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">:</span> <span class="s2">"Exchange"</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Exchange to price the asset on"</span><span class="p">},</span>
+<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>        <span class="p">]</span>
+<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>
+<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">get_asset_url</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">identifier</span><span class="p">,</span> <span class="n">identifier_type</span><span class="p">,</span> <span class="n">provider_params</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="w">        </span><span class="sd">"""Optional: URL to the provider's page for this asset."""</span>
+<a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a>        <span class="k">return</span> <span class="sa">f</span><span class="s2">"https://myprovider.com/asset/</span><span class="si">{</span><span class="n">identifier</span><span class="si">}</span><span class="s2">"</span>
+<a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a>
+<a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_current_value</span><span class="p">(</span>
+<a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a>        <span class="bp">self</span><span class="p">,</span> <span class="n">identifier</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">identifier_type</span><span class="p">:</span> <span class="n">IdentifierType</span><span class="p">,</span> <span class="n">provider_params</span><span class="p">:</span> <span class="nb">dict</span>
+<a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a>    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FACurrentValue</span><span class="p">:</span>
+<a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a>        <span class="c1"># A synchronous client call stays direct; the service runs this coroutine</span>
+<a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a>        <span class="c1"># in the dedicated provider thread.</span>
+<a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a>        <span class="n">price</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sync_client</span><span class="o">.</span><span class="n">fetch_price</span><span class="p">(</span><span class="n">identifier</span><span class="p">)</span>
+<a id="__codelineno-0-52" name="__codelineno-0-52" href="#__codelineno-0-52"></a>        <span class="k">return</span> <span class="n">FACurrentValue</span><span class="p">(</span>
+<a id="__codelineno-0-53" name="__codelineno-0-53" href="#__codelineno-0-53"></a>            <span class="n">value</span><span class="o">=</span><span class="n">Decimal</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">price</span><span class="p">)),</span>
+<a id="__codelineno-0-54" name="__codelineno-0-54" href="#__codelineno-0-54"></a>            <span class="n">currency</span><span class="o">=</span><span class="s2">"USD"</span><span class="p">,</span>
+<a id="__codelineno-0-55" name="__codelineno-0-55" href="#__codelineno-0-55"></a>            <span class="n">as_of_date</span><span class="o">=</span><span class="n">date</span><span class="o">.</span><span class="n">today</span><span class="p">(),</span>
+<a id="__codelineno-0-56" name="__codelineno-0-56" href="#__codelineno-0-56"></a>            <span class="n">source</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">provider_name</span><span class="p">,</span>
+<a id="__codelineno-0-57" name="__codelineno-0-57" href="#__codelineno-0-57"></a>        <span class="p">)</span>
+<a id="__codelineno-0-58" name="__codelineno-0-58" href="#__codelineno-0-58"></a>
+<a id="__codelineno-0-59" name="__codelineno-0-59" href="#__codelineno-0-59"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_history_value</span><span class="p">(</span>
+<a id="__codelineno-0-60" name="__codelineno-0-60" href="#__codelineno-0-60"></a>        <span class="bp">self</span><span class="p">,</span> <span class="n">identifier</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">identifier_type</span><span class="p">:</span> <span class="n">IdentifierType</span><span class="p">,</span>
+<a id="__codelineno-0-61" name="__codelineno-0-61" href="#__codelineno-0-61"></a>        <span class="n">provider_params</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">start_date</span><span class="p">:</span> <span class="n">date</span><span class="p">,</span> <span class="n">end_date</span><span class="p">:</span> <span class="n">date</span>
+<a id="__codelineno-0-62" name="__codelineno-0-62" href="#__codelineno-0-62"></a>    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FAHistoricalData</span><span class="p">:</span>
+<a id="__codelineno-0-63" name="__codelineno-0-63" href="#__codelineno-0-63"></a>        <span class="c1"># Return ONLY actual trading days; do not add an internal to_thread call.</span>
+<a id="__codelineno-0-64" name="__codelineno-0-64" href="#__codelineno-0-64"></a>        <span class="n">raw_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sync_client</span><span class="o">.</span><span class="n">fetch_history</span><span class="p">(</span><span class="n">identifier</span><span class="p">,</span> <span class="n">start_date</span><span class="p">,</span> <span class="n">end_date</span><span class="p">)</span>
+<a id="__codelineno-0-65" name="__codelineno-0-65" href="#__codelineno-0-65"></a>        <span class="n">prices</span> <span class="o">=</span> <span class="p">[</span>
+<a id="__codelineno-0-66" name="__codelineno-0-66" href="#__codelineno-0-66"></a>            <span class="n">FAPricePoint</span><span class="p">(</span><span class="n">date</span><span class="o">=</span><span class="n">d</span><span class="p">,</span> <span class="n">close</span><span class="o">=</span><span class="n">Decimal</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">)),</span> <span class="nb">open</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">low</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">volume</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">currency</span><span class="o">=</span><span class="s2">"USD"</span><span class="p">)</span>
+<a id="__codelineno-0-67" name="__codelineno-0-67" href="#__codelineno-0-67"></a>            <span class="k">for</span> <span class="n">d</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">raw_data</span>
+<a id="__codelineno-0-68" name="__codelineno-0-68" href="#__codelineno-0-68"></a>        <span class="p">]</span>
+<a id="__codelineno-0-69" name="__codelineno-0-69" href="#__codelineno-0-69"></a>        <span class="k">return</span> <span class="n">FAHistoricalData</span><span class="p">(</span><span class="n">prices</span><span class="o">=</span><span class="n">prices</span><span class="p">,</span> <span class="n">currency</span><span class="o">=</span><span class="s2">"USD"</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">provider_name</span><span class="p">)</span>
+<a id="__codelineno-0-70" name="__codelineno-0-70" href="#__codelineno-0-70"></a>
+<a id="__codelineno-0-71" name="__codelineno-0-71" href="#__codelineno-0-71"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">validate_params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">params</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-72" name="__codelineno-0-72" href="#__codelineno-0-72"></a>        <span class="c1"># No params required — accept anything</span>
+<a id="__codelineno-0-73" name="__codelineno-0-73" href="#__codelineno-0-73"></a>        <span class="k">pass</span>
+</code></pre></div>
+<hr />
+<h2 id="plugin-folder">🗂️ Plugin Folder and Translations</h2>
+<p>A provider is a folder of <code>asset_source_providers/</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>backend/app/services/asset_source_providers/
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>├── static/            ← the family's icons, served under /api/v1/uploads/plugin/asset/… (generate_static_url)
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>└── my_provider/
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    ├── __init__.py    ← its docstring and nothing else
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    ├── plugin.py      ← the code above
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    └── i18n/          ← optional: en.json, it.json, fr.json, es.json
+</code></pre></div>
+<p>Restart the app: <code>AssetProviderRegistry</code> loads <code>plugin.py</code> as
+<code>backend.app.services.asset_source_providers.my_provider.plugin</code>. Import and patch the provider's names from that
+module: the package re-exports nothing.</p>
+<p>A helper only this provider uses sits beside <code>plugin.py</code> as <code>_*.py</code>. Discovery, the layout and the gate that keeps it
+(<code>./dev.py test utils gate-plugin-layout</code>) are in <a href="../../registry_pattern/#plugin-layout">Plugin Folder Layout</a>.</p>
+<h3 id="translations">🌍 Translations</h3>
+<p>A provider has two translation spaces, both keyed by the code <code>provider_code</code> returns, which need not be the folder's
+name — the <code>yahoo_finance/</code> folder registers <code>yfinance</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Space</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>assets.providerParams.&lt;provider_code&gt;</code></td>
+<td>The captions and tooltips of its <code>params_schema</code> fields, <code>label.&lt;key&gt;</code> and <code>description.&lt;key&gt;</code></td>
+</tr>
+<tr>
+<td><code>pluginSettings.asset.&lt;provider_code&gt;</code></td>
+<td>The texts of its <a href="#settings">settings</a>, <code>label.&lt;field&gt;</code>, <code>description.&lt;field&gt;</code> and <code>option.&lt;field&gt;.&lt;value&gt;</code>, the keys its <code>settings_fields</code> declare (<a href="../../plugin_settings/declaring/#translations">Labels and Translations</a>)</td>
+</tr>
+</tbody>
+</table>
+<p>Borsa Italiana's fragment (<code>borsa_italiana/i18n/</code>) holds both; justETF's (<code>justetf/i18n/</code>) holds both too (its
+<code>currency</code> param and its setting). Add the keys in the four languages, naming the folder with <code>--into</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>./dev.py<span class="w"> </span>i18n<span class="w"> </span>add<span class="w"> </span><span class="s2">"assets.providerParams.my_provider.label.exchange"</span><span class="w"> </span>--en<span class="w"> </span><span class="s2">"Exchange"</span><span class="w"> </span>--it<span class="w"> </span><span class="s2">"Borsa"</span><span class="w"> </span>--fr<span class="w"> </span><span class="s2">"Place de cotation"</span><span class="w"> </span>--es<span class="w"> </span><span class="s2">"Bolsa"</span><span class="w"> </span>--into<span class="w"> </span>asset_source_providers/my_provider
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>./dev.py<span class="w"> </span>i18n<span class="w"> </span>add<span class="w"> </span><span class="s2">"assets.providerParams.my_provider.description.exchange"</span><span class="w"> </span>--en<span class="w"> </span><span class="s2">"Exchange to price the asset on"</span><span class="w"> </span>--it<span class="w"> </span><span class="s2">"…"</span><span class="w"> </span>--fr<span class="w"> </span><span class="s2">"…"</span><span class="w"> </span>--es<span class="w"> </span><span class="s2">"…"</span><span class="w"> </span>--into<span class="w"> </span>asset_source_providers/my_provider
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>./dev.py<span class="w"> </span>i18n<span class="w"> </span>where<span class="w"> </span><span class="s2">"assets.providerParams.my_provider.label.exchange"</span><span class="w">   </span><span class="c1"># the file that holds the key</span>
+</code></pre></div>
+<p>Without <code>--into</code>, <code>add</code> refuses:</p>
+<ul>
+<li>a new provider's first key, because the keys under <code>assets.providerParams</code> and <code>pluginSettings.asset</code> belong to
+plugins only;</li>
+<li>every new key of a provider whose keys lie under both branches, as Borsa Italiana's do.</li>
+</ul>
+<p><code>./dev.py test utils gate-plugin-i18n-ownership</code> then keeps every key under the provider's spaces in its fragment
+(<a href="../../registry_pattern/#plugin-translations">A Plugin's Translations</a>).</p>
+<hr />
+<h2 id="settings">🎛️ Settings</h2>
+<p>A provider that needs an API key, a region or a user's preference declares it in <code>settings_fields</code>. The core resolves
+the values (environment variable, saved value, default), decrypts the secret ones and binds them to a new instance
+before each use. The provider reads them in its operations with <code>self.settings.get("key")</code> and
+<code>self.settings.secret("key")</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">backend.app.services.plugin_settings.fields</span><span class="w"> </span><span class="kn">import</span> <span class="n">PluginSettingField</span><span class="p">,</span> <span class="n">SettingScope</span><span class="p">,</span> <span class="n">SettingType</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyProvider</span><span class="p">(</span><span class="n">AssetSourceProvider</span><span class="p">):</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">settings_fields</span> <span class="o">=</span> <span class="p">(</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>        <span class="n">PluginSettingField</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"api_key"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="n">SettingType</span><span class="o">.</span><span class="n">STRING</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="n">SettingScope</span><span class="o">.</span><span class="n">SYSTEM</span><span class="p">,</span> <span class="n">secret</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"API key"</span><span class="p">),</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="p">)</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_current_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">identifier</span><span class="p">,</span> <span class="n">identifier_type</span><span class="p">,</span> <span class="n">provider_params</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FACurrentValue</span><span class="p">:</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>        <span class="n">api_key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">secret</span><span class="p">(</span><span class="s2">"api_key"</span><span class="p">)</span>  <span class="c1"># never in __init__</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>        <span class="o">...</span>
+</code></pre></div>
+<ul>
+<li><strong>Never read settings in <code>__init__</code>.</strong> The core binds them after the instance is created, so <code>__init__</code> sees only
+the declared defaults and no secret. The same holds for the members the core may call on an instance it did not
+configure: properties, <code>params_schema</code>, <code>get_asset_url()</code>, <code>validate_params()</code>.</li>
+<li><strong>A secret is a setting, never a provider parameter</strong>: <code>provider_params</code> are stored in clear with the asset, shared
+by its users and returned by the asset API.</li>
+<li><strong>A required field without a value</strong> makes <code>call_provider()</code> answer <code>NOT_CONFIGURED</code> before any I/O.</li>
+<li><strong>Never return a secret, log it, or put it in a URL you log or in an exception message</strong>: masking is only a safety
+net.</li>
+<li><strong>Texts.</strong> Declare <code>label_key</code> and <code>description_key</code> on each field, and <code>label_key</code> on the options that need a
+translation, under <code>pluginSettings.asset.&lt;provider_code&gt;</code>; the texts go in your fragment
+(<a href="#plugin-folder">Translations</a>). The English <code>label</code> stays the fallback.</li>
+</ul>
+<p><strong>Scopes.</strong> Either kind can be secret.</p>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th>Holds</th>
+<th>Reaches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>system</code></td>
+<td>One value for the instance, saved by an administrator or set by <code>LIBREFOLIO_PLUGIN_ASSET_&lt;CODE&gt;_&lt;FIELD&gt;</code>; a secret one may also name an explicit variable of its own in <code>env</code></td>
+<td>Every operation</td>
+</tr>
+<tr>
+<td><code>user</code></td>
+<td>Each user's own value</td>
+<td>Only <code>search()</code>, <code>resolve_url()</code> and the probe: prices, history and metadata get the instance's values only</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Where users set them.</strong> <strong>Settings › Plugins</strong> lists every provider that declares a field the user may see, and the
+asset dialog shows <strong>Configure</strong> next to the provider. While the provider is not configured, the asset dialog shows
+<strong>To configure</strong> and a search offers <strong>Configure</strong> on a row of its own (<a href="../../plugin_settings/interface/#interface">The Interface</a>).</p>
+<h3 id="secrets">🔐 Secrets Stay Out of the Caller's Reach</h3>
+<p>Any signed-in user can probe a provider with an identifier and parameters of their choosing
+(<code>POST /api/v1/assets/provider/probe</code>, <strong>Test Configuration</strong>), on an instance that carries the instance's secrets.
+So:</p>
+<ul>
+<li><strong>Never put a secret in <code>get_asset_url()</code></strong>: the URL is shown to the user, as the <strong>Provider URL</strong> of the asset
+dialog.</li>
+<li>As a last line of defence, the probe withholds a URL that shows one of the provider's secrets
+(<code>core.public_asset_url()</code>): it answers <code>provider_url: null</code>, and the log has a warning naming the provider,
+<code>Provider asset URL withheld: it shows a secret</code>.</li>
+<li><strong>Never put a secret in <code>cooldown_scope()</code></strong>: the core asks it before the call, outside the masking, and the scope
+keys the pause registry and appears in its log lines.</li>
+<li><strong>Never send a secret in a request whose host comes from the <code>identifier</code> or the <code>provider_params</code></strong>: the caller
+would choose the host, and receive the secret. No masking reaches a request that has left. Send it only to the
+hosts your provider knows.</li>
+</ul>
+<p><strong>A caller's own secret hides the call's errors whole.</strong> When a call carries a <code>user</code> secret, a value its caller chose
+(<code>self.settings.carries_user_secrets</code>), <code>call_provider()</code> turns every text of the error that shows a secret, the
+caller's or the instance's, into <code>***</code> entirely, instead of masking each occurrence in place.</p>
+<ul>
+<li><strong>Why.</strong> Masked in place, the text would tell whether a chosen value occurs next to an instance secret, and so read
+it a guess at a time.</li>
+<li><strong>What stays.</strong> The error's type and <code>error_code</code>, and every <code>details</code> item that shows no secret: put what explains
+a failure there.</li>
+<li><strong>Precise masking</strong> stays in the log lines, and in a call that carries only instance secrets. In both cases every
+occurrence of a secret is found at once, and occurrences that overlap or touch become a single <code>***</code>
+(<a href="../../plugin_settings/secrets/#secrets">Secrets</a>).</li>
+</ul>
+<p>The full contract (types, environment variables, secrets, caching, the API and the security model) is in
+<a href="../../plugin_settings/">Plugin Settings</a>.</p>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../../javascripts/mathjax.js"></script>
+<script src="../../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../../javascripts/app-sync.js"></script>
+<script src="../../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

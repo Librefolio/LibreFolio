@@ -1,0 +1,1418 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/architecture/patterns/brim_plugin_guide/report_set_zones/">
+<link rel="prev" href="../report_sets/">
+<link rel="next" href="../registration/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/architecture/patterns/brim_plugin_guide/report_set_zones/" hreflang="en">
+<link rel="icon" href="../../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Report Sets: Zones & Truth Points - LibreFolio</title>
+<link rel="stylesheet" href="../../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../../javascripts/search-language.js"></script>
+<script src="../../../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../../../stylesheets/diagram-zoom.css">
+<script src="../../../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "BRIM Plugin Guide",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/patterns/brim_plugin_guide/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Report Sets: Zones & Truth Points",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/patterns/brim_plugin_guide/report_set_zones/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#report-sets-zones-and-truth-points" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Report Sets: Zones & Truth Points
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../it/developer/architecture/patterns/brim_plugin_guide/report_set_zones/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../fr/developer/architecture/patterns/brim_plugin_guide/report_set_zones/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../es/developer/architecture/patterns/brim_plugin_guide/report_set_zones/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" checked>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_2" checked>
+<label class="md-nav__link" for="__nav_5_4_2" id="__nav_5_4_2_label" tabindex="0">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_4_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_2">
+<span class="md-nav__icon md-icon"></span>
+🧩 Technologies &amp; Patterns
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../async/" class="md-nav__link">
+<span class="md-ellipsis">
+Async Architecture
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_2_2" checked>
+<label class="md-nav__link" for="__nav_5_4_2_2" id="__nav_5_4_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+🔌 Registry &amp; Plugin System
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_4_2_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_2_2">
+<span class="md-nav__icon md-icon"></span>
+🔌 Registry &amp; Plugin System
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../registry_pattern/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_2_2_2" checked>
+<label class="md-nav__link" for="__nav_5_4_2_2_2" id="__nav_5_4_2_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+BRIM Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="5" aria-labelledby="__nav_5_4_2_2_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_2_2_2">
+<span class="md-nav__icon md-icon"></span>
+BRIM Plugin Guide
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../import_rules/" class="md-nav__link">
+<span class="md-ellipsis">
+Import Rules
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../contract/" class="md-nav__link">
+<span class="md-ellipsis">
+Plugin Contract
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../refusals/" class="md-nav__link">
+<span class="md-ellipsis">
+Refusals &amp; Parse Failures
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../signs_and_pairs/" class="md-nav__link">
+<span class="md-ellipsis">
+Signs &amp; Pairs
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../wizard/" class="md-nav__link">
+<span class="md-ellipsis">
+Talking to the Import Wizard
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../report_sets/" class="md-nav__link">
+<span class="md-ellipsis">
+Report Sets
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Report Sets: Zones &amp; Truth Points
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Report Sets: Zones &amp; Truth Points
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#zones-and-outcomes" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Zones and outcomes
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#truth-points-and-the-safety-rule" class="md-nav__link">
+<span class="md-ellipsis">
+📍 Truth points and the safety rule
+</span>
+</a>
+<nav class="md-nav" aria-label="📍 Truth points and the safety rule">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#danskes-checkpoints" class="md-nav__link">
+<span class="md-ellipsis">
+📌 Danske's checkpoints
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#report-set-history" class="md-nav__link">
+<span class="md-ellipsis">
+⏮️ The history start (H0)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#report-set-ca" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Where Crédit Agricole differs from Danske
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#post-brokersimportgap-fix" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 POST /brokers/import/gap-fix
+</span>
+</a>
+<nav class="md-nav" aria-label="🧮 POST /brokers/import/gap-fix">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#when-librefolios-side-cannot-be-summed" class="md-nav__link">
+<span class="md-ellipsis">
+🛑 When LibreFolio's side cannot be summed
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../registration/" class="md-nav__link">
+<span class="md-ellipsis">
+Registration
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../asset_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+Asset Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../fx_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+FX Plugin Guide
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../enricher_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+Enricher Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../plugin_settings/" class="md-nav__link">
+<span class="md-ellipsis">
+Plugin Settings
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../signal_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+Signal Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../tool_plugins/" class="md-nav__link">
+<span class="md-ellipsis">
+Tool Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../ai_export_snapshot/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 AI Export
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../alembic/" class="md-nav__link">
+<span class="md-ellipsis">
+Database Migrations (Alembic)
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#zones-and-outcomes" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Zones and outcomes
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#truth-points-and-the-safety-rule" class="md-nav__link">
+<span class="md-ellipsis">
+📍 Truth points and the safety rule
+</span>
+</a>
+<nav class="md-nav" aria-label="📍 Truth points and the safety rule">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#danskes-checkpoints" class="md-nav__link">
+<span class="md-ellipsis">
+📌 Danske's checkpoints
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#report-set-history" class="md-nav__link">
+<span class="md-ellipsis">
+⏮️ The history start (H0)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#report-set-ca" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Where Crédit Agricole differs from Danske
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#post-brokersimportgap-fix" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 POST /brokers/import/gap-fix
+</span>
+</a>
+<nav class="md-nav" aria-label="🧮 POST /brokers/import/gap-fix">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#when-librefolios-side-cannot-be-summed" class="md-nav__link">
+<span class="md-ellipsis">
+🛑 When LibreFolio's side cannot be summed
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="report-sets-zones-and-truth-points">🗺️ Report sets: zones and truth points</h1>
+<p>How a report-set plugin places each row of a set, which truth points it derives, where LibreFolio's history starts,
+and how the gap-fix turns truth points into corrections. Part of the <a href="../">BRIM Plugin Guide</a>; the roles, the set
+and its API are in <a href="../report_sets/">Multi-report plugins</a>. The examples are Danske Bank's; Crédit Agricole's
+differences are <a href="#report-set-ca">at the end</a>.</p>
+<hr />
+<h2 id="zones-and-outcomes">🗺️ Zones and outcomes</h2>
+<p>Danske places every row on the <strong>value-date</strong> axis:</p>
+<ul>
+<li>a <strong>segment</strong> is the continuous span covered by the custody files (by trade date). Files that overlap or touch form
+one segment; two segments stay apart only when the cash statement <strong>proves</strong> trades between them (a cash trade row
+without counterpart);</li>
+<li>the <strong>window</strong> of a segment runs from the day after its checkpoint to its last day plus the settlement lag (5
+business days), capped at the next checkpoint. Its <strong>border</strong> is the first 5 business days after the checkpoint;</li>
+<li><strong>before</strong> is up to the first checkpoint, a <strong>gap</strong> lies between a window and the next checkpoint, and <strong>after</strong> is
+beyond the last window.</li>
+</ul>
+<pre class="mermaid"><code>flowchart LR
+    B["before"] --&gt; C1(["checkpoint&lt;br/&gt;eve of segment 1"])
+    C1 --&gt; W1["window 1&lt;br/&gt;border = first 5 business days"]
+    W1 --&gt; G["gap"]
+    G --&gt; C2(["checkpoint&lt;br/&gt;eve of segment 2"])
+    C2 --&gt; W2["window 2"]
+    W2 --&gt; A["after"]</code></pre>
+<p>The axis places the rows; it does not date them. The parse records each transaction on its operation date, under the
+rule <em>The operation date, and only settled rows</em> (<a href="../import_rules/#import-philosophy-currency-rules">Import philosophy</a>):
+the custody trade date (<code>Kauppapäivä</code>) for a pair, or the <code>Pvm</code> of a cash-only row, its only date. Pairing, zones,
+<code>not_yet_settled</code> and <code>deferred</code> read the value date, because the bank moves the cash on that day.</p>
+<p>Every row gets exactly one outcome, with a reason when it is excluded: no row leaves the set's accounting, not even one
+left out without a notice (<code>reservation</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>before</th>
+<th>window</th>
+<th>gap</th>
+<th>after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cash with no counterpart by nature (deposit, withdrawal, tax, fee, interest)</td>
+<td><code>standalone</code>, absorbed by the first checkpoint</td>
+<td><code>standalone</code></td>
+<td><code>standalone</code>, imported with its own date</td>
+<td><code>standalone</code></td>
+</tr>
+<tr>
+<td>Cash trade or income <strong>with</strong> its custody row</td>
+<td>—</td>
+<td><code>pair</code>: one transaction</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Cash trade or income <strong>without</strong> its custody row</td>
+<td><code>summarized</code> in the first checkpoint</td>
+<td>see below</td>
+<td><code>summarized</code> in the next checkpoint</td>
+<td><code>deferred</code>: it comes with the next import</td>
+</tr>
+<tr>
+<td>Custody trade or income without its cash row</td>
+<td>—</td>
+<td><code>excluded</code>: <code>not_yet_settled</code> (settled after the last cash row), <code>outside_cash_coverage</code> (outside the cash statement), otherwise <code>no_counterpart</code></td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Custody demerger line</td>
+<td>—</td>
+<td><code>standalone</code>: a cashless <code>ADJUSTMENT</code></td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Not executed or not booked; reserved (<code>Varaus</code>); unknown type; invalid</td>
+<td><code>excluded</code> (<code>status</code>, <code>reservation</code>, <code>unknown_type</code>, <code>invalid</code>)</td>
+<td>same</td>
+<td>same</td>
+<td>same</td>
+</tr>
+</tbody>
+</table>
+<p>A cash trade or income <strong>without</strong> its custody row, inside a window:</p>
+<ul>
+<li>in the border: <code>summarized</code> in that checkpoint (a trade made before the custody export, settled after its start);</li>
+<li>after the segment's last day: the outcome of the next zone;</li>
+<li>elsewhere: <code>excluded</code> (<code>no_counterpart</code>).</li>
+</ul>
+<p><strong>Pairing</strong> keys on value date, amount to the cent, currency and direction (<code>Osto</code> with a positive quantity, <code>Myynti</code>
+with a negative one, income with a positive amount).</p>
+<ul>
+<li>The name is only a consistency check: the cash statement truncates its labels, so one name must be a prefix of the
+other. A unique key with a different name still pairs, with a <code>name_mismatch</code> notice.</li>
+<li>Pairing is one to one: identical candidates pair in file order; candidates that cannot be told apart are all
+<code>ambiguous</code> (so are more than 8 per side). The plugin never guesses.</li>
+</ul>
+<p><strong>Several files of one role</strong> (rule M): each day belongs to the latest file covering it. Identical rows count once
+(identical partial fills inside one file stay two rows). Where the files disagree on a day, the losing file's rows are
+<code>excluded</code> (<code>superseded</code>) and <code>describe_set</code> reports <code>overlap_mismatch</code>.</p>
+<hr />
+<h2 id="truth-points-and-the-safety-rule">📍 Truth points and the safety rule</h2>
+<p>A truth point is what the bank states at a date. The plugin returns two kinds in <code>BRIMParseOutput</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Fields</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>BRIMCheckpoint</code></strong></td>
+<td><code>as_of</code>; <code>kind</code> (<code>opening</code> for the earliest, <code>gap</code> for later ones); <code>cash</code> (one <code>BRIMTruthCash</code> per currency); <code>positions</code>; <code>absorbed</code>; <code>evidence</code></td>
+<td>The gap-fix compares it with LibreFolio and proposes corrections</td>
+</tr>
+<tr>
+<td><strong><code>BRIMVerification</code></strong></td>
+<td><code>as_of</code>, <code>cash</code>, <code>evidence</code></td>
+<td>Compared, never corrected</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>positions</code> are <code>BRIMTruthPosition</code>: the parse's fake <code>asset_id</code>, a <code>quantity</code>, <code>exactness</code> <code>exact</code> or <code>at_least</code>,
+an optional <code>unit_cost</code>.</li>
+<li><code>absorbed</code> is <code>BRIMAbsorbed</code>: how many rows the checkpoint summarises, their net cash, the rows themselves and, for
+the opening, the balance before them.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">The safety rule</p>
+<p>A truth point may become a <strong>checkpoint</strong> (produce corrections) only if <strong>no future import will bring, one by one,
+the rows it summarises</strong>. Otherwise it is a <strong>verification</strong>.</p>
+<p>Danske's eve of a segment qualifies: it summarises only trades no custody file of the set covers, plus, when the
+cash statement starts after the custody export, the trades settled before the statement's first day, which the set
+leaves out (<code>outside_cash_coverage</code>). The end of the last segment does not: the next import brings its
+<code>not_yet_settled</code> and <code>deferred</code> trades, and a correction there would count them twice.</p>
+</div>
+<pre class="mermaid"><code>flowchart TD
+    T["Truth point"] --&gt; Q{"Will a future import&lt;br/&gt;bring its rows one by one?"}
+    Q --&gt;|no| CP["Checkpoint&lt;br/&gt;gap-fix may correct"]
+    Q --&gt;|yes| V["Verification&lt;br/&gt;compared only"]</code></pre>
+<h3 id="danskes-checkpoints">📌 Danske's checkpoints</h3>
+<p>Danske puts a checkpoint on the eve of each segment, the day before its oldest trade date; the first segment's too,
+even when the cash statement starts after the custody export.</p>
+<ul>
+<li><strong>Cash</strong>: the statement's running balance at the end of that day plus the cash of the segment's border rows. For an
+opening that precedes the statement, that balance is the statement's first balance, the one before its first booked
+row.</li>
+<li><strong>Positions</strong>: from proofs inside the segment, each brought back to the checkpoint by removing the movements imported
+in between.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Proof</th>
+<th>States</th>
+<th>Exactness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>E1</strong></td>
+<td>a <code>Tuotto</code> (income) states the shares held</td>
+<td>exact, unless a movement of that security falls in the 30 days before it</td>
+</tr>
+<tr>
+<td><strong>E2</strong></td>
+<td>the old line of a demerger states the whole holding</td>
+<td>exact</td>
+</tr>
+<tr>
+<td><strong>E3</strong></td>
+<td>selling more than was bought since the segment started</td>
+<td><strong>at least</strong> the largest shortfall</td>
+</tr>
+<tr>
+<td><strong>E4</strong></td>
+<td>an excluded row of the same security between the checkpoint and the proof</td>
+<td>discards the proof, except a trade settled before the cash statement starts (<code>outside_cash_coverage</code>): that one belongs to the opening</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>In flight.</strong> Every truth (a checkpoint's cash and positions, every verification) also adds the cash and, for a
+position, the quantity of the trades the set imports with a trade date up to that day and a value date after it.
+LibreFolio records them on their trade date and the bank books them on their value date, so both sides compare in
+operation-date terms.</li>
+<li>Discarded proofs are reported (<code>proof_discarded</code>).</li>
+<li>A final verification compares the cash at the end of the last segment, or of the cash statement if it ends first.</li>
+<li>The running balance is checked day by day. When it does not add up, the cash of every checkpoint becomes a
+verification (<code>balance_chain_broken</code>).</li>
+</ul>
+<div class="admonition example">
+<p class="admonition-title">Cash in flight</p>
+<p>The set imports a purchase with trade date 30 June and value date 2 July, for 1,000.00 EUR. The bank's balance at
+the end of 30 June does not include it yet; LibreFolio's does. The truth for 30 June therefore adds the
+−1,000.00 in flight to the bank's figure, and both sides compare the same money.</p>
+</div>
+<hr />
+<h2 id="report-set-history">⏮️ The history start (H0)</h2>
+<p><code>history_start()</code> in <code>backend/app/services/brim/brim_report_sets.py</code> is the first day of the broker history LibreFolio
+already holds for the plugin: the date of the oldest broker transaction carrying the plugin's <code>history_tag</code> as an exact
+tag. A <code>gap_fix</code> correction counts from the <strong>day after</strong> its date, since it summarises everything up to the end of
+that day. The preview's <code>history_end</code> and <code>history_count</code> come from the same read of the tagged transactions.</p>
+<p>With no such transaction this is the <strong>first import</strong>, and <code>apply_history()</code> sets H0:</p>
+<ul>
+<li>to the day after the first checkpoint;</li>
+<li>with <code>pre_checkpoint_policy == "import"</code>, to the date of the oldest parsed transaction, but never later than the day
+after the first checkpoint (the opening checkpoint belongs to the history).</li>
+</ul>
+<p>At parse time <code>apply_history()</code>:</p>
+<ul>
+<li>keeps only the checkpoints dated on or after the eve of H0, so a first import keeps its opening checkpoint and a
+segment entirely before the history is dropped;</li>
+<li>on a later import, removes from the kept checkpoints their <code>opening_cash</code> and the absorbed rows dated before H0,
+which are already represented, and turns each kept checkpoint dated from H0 on into a <code>gap</code> checkpoint (the plugin
+cannot know H0);</li>
+<li>returns H0 as <code>BRIMParseResponse.history_start</code>: the wizard never selects a row dated strictly before it.</li>
+</ul>
+<p>The preview reads the same history:</p>
+<ul>
+<li><code>before_history_segment</code> warns about a segment older than the history (it will not be imported);</li>
+<li><code>covers_gap_fix</code> warns about an earlier <code>gap_fix</code> correction inside a segment of the set (remove it by hand, or the
+cash counts twice).</li>
+</ul>
+<p>The days around H0 and around a role's coverage (H0's eve, the day after a correction, the eve of the period a role
+must cover) move with <code>shift_date()</code> (<code>backend/app/utils/datetime_utils.py</code>), which holds them at the calendar's ends.
+A report dated 0001-01-01 or 9999-12-31 is read, and its rows are refused at <strong>Save All</strong> like any date out of range,
+instead of failing the whole parse.</p>
+<hr />
+<h2 id="report-set-ca">🧭 Where Crédit Agricole differs from Danske</h2>
+<p>The second plugin shows which parts of the pattern are the plugin's own. Details:
+<a href="../../../../backend/brim/credit_agricole/">Crédit Agricole Importer</a>.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Danske Bank</th>
+<th>Crédit Agricole</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Roles</td>
+<td><code>custody</code> XLSX, <code>cash</code> CSV</td>
+<td><code>securities</code> and <code>account</code>, each CSV or XLSX</td>
+</tr>
+<tr>
+<td>Rule M</td>
+<td><code>latest</code> / <code>differs</code></td>
+<td><code>most_rows</code> / <code>not_contained</code></td>
+</tr>
+<tr>
+<td>Pairing key</td>
+<td>trade kind + value date + amount + currency + direction</td>
+<td>kind of fact + amount to the cent (half-up) + <strong>same value date</strong> + currency; dividends never pair</td>
+</tr>
+<tr>
+<td>Axis of zones</td>
+<td>value date, over segments of the custody history</td>
+<td>operation date, over the balances of the account (<code>before</code>, <code>window</code>, <code>gap</code>)</td>
+</tr>
+<tr>
+<td>Truth points</td>
+<td>the eve of each segment, positions from proofs E1–E4</td>
+<td>the opening balance, the end of each <strong>hole</strong>, positions of the opening from the transfers; every closing balance is a verification</td>
+</tr>
+<tr>
+<td>Cash correction</td>
+<td>at the eve of a segment</td>
+<td>only for a <code>hole</code> (balances differ and no row lies between them); a <code>broken</code> interval is a warning</td>
+</tr>
+<tr>
+<td><code>pre_checkpoint_policy</code></td>
+<td><code>summarize</code></td>
+<td><code>import</code></td>
+</tr>
+<tr>
+<td>Cash in flight</td>
+<td>trades with a trade date up to the day and a value date after it</td>
+<td>pairs recorded (securities date) and not booked (account date), <strong>and the opposite</strong></td>
+</tr>
+<tr>
+<td>Combined <code>lf_row_kind</code></td>
+<td><code>pair</code>, <code>standalone</code>, <code>excluded</code>, <code>summarized</code>, <code>deferred</code>, <code>truth_cash</code>, <code>truth_position</code>, <code>verification</code></td>
+<td><code>pair</code>, <code>standalone</code>, <code>excluded</code>, <code>truth_cash</code>, <code>truth_position</code>, <code>verification</code></td>
+</tr>
+<tr>
+<td>Automatic cash legs in the parse</td>
+<td>none</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p>The shape of the analysis is the same in both: read the members, apply rule M, classify, pair, decide the outcome of
+<strong>every</strong> row, derive the truth points, write the combined file, parse only that file.</p>
+<hr />
+<h2 id="post-brokersimportgap-fix">🧮 <code>POST /brokers/import/gap-fix</code></h2>
+<p>The wizard calls it after the review, once per broker and plugin, with <code>BRIMGapFixRequest</code>
+<code>{broker_id, plugin_code, checkpoints, verifications, selection, pending_creates, pending_delete_tx_ids}</code>:</p>
+<ul>
+<li>the truth points of the parse, positions already resolved to real assets by the wizard;</li>
+<li>the transactions it is about to hand to the editor (<code>selection</code>);</li>
+<li>the editor's unsaved rows and pending deletions.</li>
+</ul>
+<p>The answer, <code>BRIMGapFixResponse</code>, has one <code>BRIMGapFixCheckpointResult</code> per checkpoint in date order, then the
+verifications. <strong>It writes nothing.</strong> The endpoint accepts any registered plugin, since it reads only <code>history_tag</code> and
+<code>provider_name</code>.</p>
+<p>For each checkpoint, LibreFolio's state at the end of <code>as_of</code> is the sum of:</p>
+<ul>
+<li>the broker's saved transactions (<code>TransactionService.get_balances_at_end_of</code>, without <code>pending_delete_tx_ids</code>);</li>
+<li>the unsaved rows, the selection and the corrections proposed at earlier checkpoints (counted as accepted), dated up
+to <code>as_of</code>.</li>
+</ul>
+<p>Then:</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Cash</strong>, per currency the bank states</td>
+<td>A difference above 0.01 becomes a <code>DEPOSIT</code> (positive) or a <code>WITHDRAWAL</code> (negative) dated <code>as_of</code></td>
+</tr>
+<tr>
+<td><strong>Position</strong>, <code>exact</code></td>
+<td>An <code>ADJUSTMENT</code> of the difference, positive or negative</td>
+</tr>
+<tr>
+<td><strong>Position</strong>, <code>at_least</code></td>
+<td>Only the missing part, never negative</td>
+</tr>
+<tr>
+<td><strong>Position</strong> on an asset still a fake id</td>
+<td>Left out, with an <code>unresolved_asset</code> note</td>
+</tr>
+<tr>
+<td><strong>Explanation</strong></td>
+<td>How many absorbed rows LibreFolio does not have yet (matched on date, currency and amount, one transaction per row) and their cash; the opening balance (opening checkpoint only); the part of the difference these do not explain</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>A positive adjustment without a known <code>unit_cost</code> gets a blocker todo <code>gap_fix_cost</code> on <code>cost_basis_override</code> (its
+<code>tx_index</code> counts within that checkpoint's proposals). A negative one carries no cost.</li>
+<li>Each verification gets the same cash comparison, <code>ok</code> when every currency is within 0.01, and never a proposal.</li>
+<li>Proposals are ordinary <code>TXCreateItem</code>s described as
+<code>Gap-fix &lt;date&gt; — &lt;provider_name&gt;: &lt;what&gt; at the end of the day, as stated by the bank</code>; the bulk editor saves them
+like any other row.</li>
+</ul>
+<div class="admonition example">
+<p class="admonition-title">A cash correction at a checkpoint</p>
+<p>The bank states 5,000.00 EUR at the end of 31 March. LibreFolio's saved rows plus the selection give 4,800.00 EUR,
+and two absorbed rows LibreFolio does not have sum to 150.00. The proposal is a 200.00 EUR <code>DEPOSIT</code> dated
+31 March; the explanation shows the 150.00 from the absorbed rows and 50.00 they do not explain.</p>
+</div>
+<h3 id="when-librefolios-side-cannot-be-summed">🛑 When LibreFolio's side cannot be summed</h3>
+<p>The endpoint answers <strong>409</strong> <code>{"code": "ledger_unreadable", "message": …}</code> instead of comparing, because a wrong
+balance would propose a correction duplicating the money it cannot read. Two causes, both on the broker's transactions
+dated up to a checkpoint's <code>as_of</code> and not among <code>pending_delete_tx_ids</code>:</p>
+<ul>
+<li><strong>A value that is no number</strong>: a quantity or an amount reading <code>None</code>, left by another tool or an older release.
+<code>get_balances_at_end_of</code> raises <code>UnreadableLedgerError</code>; <code>brim_gap_fix</code> turns it into <code>BRIMLedgerUnreadable</code>.</li>
+<li><strong>A cash currency that is not a canonical ISO 4217 code</strong>: a name or number saved as written (<code>978</code>, <code>EURO</code>), or a
+code in another case (<code>eur</code>). Such a balance is a bucket of its own the bank's <code>EUR</code> never meets. The refusal names
+at most five such codes, each with the code it stands for (<code>'978' (EUR)</code>), checked by <code>_refuse_non_iso_cash</code> in
+<code>brim_gap_fix.py</code> after the unreadable-value check. Only <code>Transaction.currency</code> counts: the cost basis is no cash.</li>
+</ul>
+<p>The wizard shows the refusal in that broker's group, in the UI language
+(<a href="../refusals/#gap-fix-failure">how it is translated</a>).</p>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../../javascripts/mathjax.js"></script>
+<script src="../../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../../javascripts/app-sync.js"></script>
+<script src="../../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

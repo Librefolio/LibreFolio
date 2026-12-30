@@ -1,0 +1,1174 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/backend/email/delivery/">
+<link rel="prev" href="../configuration/">
+<link rel="next" href="../messages/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/backend/email/delivery/" hreflang="en">
+<link rel="icon" href="../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Transport & Delivery - LibreFolio</title>
+<link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../javascripts/search-language.js"></script>
+<script src="../../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../../stylesheets/diagram-zoom.css">
+<script src="../../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "📧 Email (SMTP)",
+      "item": "https://librefolio.github.io/LibreFolio/developer/backend/email/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Transport & Delivery",
+      "item": "https://librefolio.github.io/LibreFolio/developer/backend/email/delivery/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#email-transport-and-delivery" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Transport & Delivery
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../it/developer/backend/email/delivery/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../fr/developer/backend/email/delivery/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../es/developer/backend/email/delivery/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_4">
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../architecture/database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" checked>
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6_5" checked>
+<label class="md-nav__link" for="__nav_5_6_5" id="__nav_5_6_5_label" tabindex="0">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_6_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_6_5">
+<span class="md-nav__icon md-icon"></span>
+📧 Email (SMTP)
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../configuration/" class="md-nav__link">
+<span class="md-ellipsis">
+Configuration &amp; Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Transport &amp; Delivery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Transport &amp; Delivery
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#transport" class="md-nav__link">
+<span class="md-ellipsis">
+📡 Transport (smtp.py)
+</span>
+</a>
+<nav class="md-nav" aria-label="📡 Transport (smtp.py)">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#delivery-errors" class="md-nav__link">
+<span class="md-ellipsis">
+❌ Delivery Errors
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#delivery" class="md-nav__link">
+<span class="md-ellipsis">
+📤 Delivery (delivery.py)
+</span>
+</a>
+<nav class="md-nav" aria-label="📤 Delivery (delivery.py)">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#hourly-budget" class="md-nav__link">
+<span class="md-ellipsis">
+⏳ The Hourly Budget
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#send-email" class="md-nav__link">
+<span class="md-ellipsis">
+📨 send_email()
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#logs" class="md-nav__link">
+<span class="md-ellipsis">
+📝 What Is Logged
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../messages/" class="md-nav__link">
+<span class="md-ellipsis">
+Messages
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../flows/" class="md-nav__link">
+<span class="md-ellipsis">
+Links &amp; Flows
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../email-change/" class="md-nav__link">
+<span class="md-ellipsis">
+Email Change
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../verification/" class="md-nav__link">
+<span class="md-ellipsis">
+Email Verification
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../verification-links/" class="md-nav__link">
+<span class="md-ellipsis">
+Verification Links
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../api/" class="md-nav__link">
+<span class="md-ellipsis">
+API
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Frontend
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../verification-frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Verification Frontend
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../limits/" class="md-nav__link">
+<span class="md-ellipsis">
+Rate Limits
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../testing/" class="md-nav__link">
+<span class="md-ellipsis">
+Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#transport" class="md-nav__link">
+<span class="md-ellipsis">
+📡 Transport (smtp.py)
+</span>
+</a>
+<nav class="md-nav" aria-label="📡 Transport (smtp.py)">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#delivery-errors" class="md-nav__link">
+<span class="md-ellipsis">
+❌ Delivery Errors
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#delivery" class="md-nav__link">
+<span class="md-ellipsis">
+📤 Delivery (delivery.py)
+</span>
+</a>
+<nav class="md-nav" aria-label="📤 Delivery (delivery.py)">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#hourly-budget" class="md-nav__link">
+<span class="md-ellipsis">
+⏳ The Hourly Budget
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#send-email" class="md-nav__link">
+<span class="md-ellipsis">
+📨 send_email()
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#logs" class="md-nav__link">
+<span class="md-ellipsis">
+📝 What Is Logged
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="email-transport-and-delivery">📤 Email Transport and Delivery</h1>
+<p><code>delivery.send_email()</code> is the one door every email goes through: it checks the instance, the configuration and the
+hourly budget, composes the message, and hands it to <code>smtp.deliver()</code>, which speaks SMTP in a worker thread. This page
+covers both modules and what they log.</p>
+<hr />
+<h2 id="transport">📡 Transport (<code>smtp.py</code>)</h2>
+<p><code>deliver(server, message)</code> sends one <code>EmailMessage</code> through one <code>SmtpServer</code> with the standard library's <code>smtplib</code>: no
+third-party SMTP client. It <strong>blocks</strong>, so <code>send_email()</code> calls it through <code>asyncio.to_thread()</code>, as the
+<a href="../../../architecture/patterns/async/">Event Loop Blocking Rule</a> requires; a test checks that the connection opens on
+a thread without a running event loop.</p>
+<p><code>SmtpServer</code> is a frozen dataclass: <code>host</code>, <code>port</code>, <code>tls</code> (<code>starttls</code>, <code>tls</code> or <code>none</code>), <code>user</code>, <code>password</code> (kept out
+of <code>repr</code>) and <code>timeout</code>. <code>email_config_state()</code> builds it with <code>SMTP_TIMEOUT_SECONDS</code>, <strong>20 s</strong>, read at call time:
+the socket timeout to connect and for each exchange with the server, not a deadline for the whole conversation.</p>
+<p>The conversation:</p>
+<ol>
+<li><strong>Connect</strong>: <code>smtplib.SMTP_SSL</code> in <code>tls</code> mode, <code>smtplib.SMTP</code> otherwise; then <code>EHLO</code>.</li>
+<li><strong><code>starttls</code> mode</strong>: <code>STARTTLS</code>, then <code>EHLO</code> again. A server that does not offer STARTTLS is refused with
+<code>TLS_FAILED</code> before the password or the message is sent: the mode never falls back to plain text.</li>
+<li><strong>Authentication</strong>, only with a user: <code>login()</code>.</li>
+<li><strong>The message</strong>: <code>send_message()</code>; the envelope sender is the From address, the recipient the To address.</li>
+<li><strong><code>QUIT</code></strong>. Once the server has accepted the message, a failure here — a <code>QUIT</code> answered badly, a dropped
+connection — is not a failure of the delivery: the email counts as sent.</li>
+</ol>
+<p>Both TLS modes use <code>ssl.create_default_context()</code>, which <strong>verifies</strong> the certificate and the host name. <code>smtplib</code>'s
+own default for <code>starttls()</code> and <code>SMTP_SSL</code> is an unverified context (<code>ssl._create_stdlib_context()</code>), which is why
+<code>deliver()</code> always passes its own.</p>
+<h3 id="delivery-errors">❌ Delivery Errors</h3>
+<p>A failure raises <code>SmtpDeliveryError</code> with a code from <code>SmtpErrorCode</code>, a <code>StrEnum</code> whose values are the names:</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CONNECTION_FAILED</code></td>
+<td>The connection could not be opened or was lost: nothing listening, a name that does not resolve, a refused greeting, a network error outside the TLS step</td>
+</tr>
+<tr>
+<td><code>TLS_FAILED</code></td>
+<td>STARTTLS not offered or refused, a failed handshake, a certificate that does not verify (<code>ssl.SSLError</code> at any step)</td>
+</tr>
+<tr>
+<td><code>AUTH_FAILED</code></td>
+<td>The credentials were refused, or another SMTP error ended the login step (a server without <code>AUTH</code>, for one)</td>
+</tr>
+<tr>
+<td><code>SENDER_REFUSED</code></td>
+<td><code>MAIL FROM</code> refused</td>
+</tr>
+<tr>
+<td><code>RECIPIENT_REFUSED</code></td>
+<td><code>RCPT TO</code> refused</td>
+</tr>
+<tr>
+<td><code>TIMEOUT</code></td>
+<td>A <code>TimeoutError</code> anywhere in the exception chain: <code>smtplib</code> turns a read that timed out into <code>SMTPServerDisconnected</code></td>
+</tr>
+<tr>
+<td><code>SEND_FAILED</code></td>
+<td><code>DATA</code> refused, or another protocol error while sending; also an address outside ASCII towards a server that does not advertise <code>SMTPUTF8</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Addresses outside ASCII.</strong> Without <code>SMTPUTF8</code> advertised, <code>smtplib</code> refuses such an address on the client side
+(<code>SMTPNotSupportedError</code>, before <code>MAIL</code>). With it, <code>smtplib</code> sends <code>MAIL FROM:&lt;…&gt; SMTPUTF8 BODY=8BITMIME</code> and the
+message in UTF-8; for ASCII addresses it adds neither.</li>
+<li><strong><code>str()</code> of the error</strong> is the code alone, for the interface. <code>detail</code> holds what the server said (such as
+<code>550 5.1.1 &lt;alice@example.com&gt;: Recipient address rejected</code>), or the exception's text, <strong>raw</strong>: the transport masks
+nothing.</li>
+<li><code>detail</code> leaves the process only through the <code>Email not sent</code> log, which masks it (<a href="#logs">What Is Logged</a>). The
+original exception is dropped (<code>raise … from None</code>).</li>
+</ul>
+<hr />
+<h2 id="delivery">📤 Delivery (<code>delivery.py</code>)</h2>
+<h3 id="hourly-budget">⏳ The Hourly Budget</h3>
+<p><code>INSTANCE_BUDGET</code> is a <a href="../limits/#rate-window"><code>SlidingWindowLimiter</code></a> over 3600 s (<code>BUDGET_WINDOW_SECONDS</code>) with a
+single key, shared by every send of the process.</p>
+<ul>
+<li><code>send_email()</code> hits it with <code>limit=</code> the configured <code>LIBREFOLIO_SMTP_MAX_PER_HOUR</code>, read at call time.</li>
+<li><code>budget_status(max_per_hour=None)</code> peeks it with the limit it is given (the status passes the one of the state it has
+just read), or else the configured one. It returns its <code>RateDecision</code> (<code>allowed</code>, <code>remaining</code>, <code>retry_after</code>) without
+spending anything, for <a href="../api/#api-status"><code>GET /api/v1/email/status</code></a>.</li>
+<li><strong>One unit per attempt.</strong> An attempt that passes the configuration and recipient checks spends one unit before any
+connection, whether the server then accepts the message or not.</li>
+<li><strong>Refusal before any connection.</strong> With the budget spent, <code>send_email()</code> raises <code>EmailRateLimitedError</code> without
+opening a connection. Its <code>retry_after</code> is the number of seconds until the oldest send of the hour leaves the window;
+a refused attempt is not recorded, so it never pushes that moment further.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Per process, not per instance</p>
+<p>The budget lives in the memory of each process: with N worker processes the instance may send N times
+<code>LIBREFOLIO_SMTP_MAX_PER_HOUR</code> emails an hour, and a restart starts from zero. <code>.env.example</code> says so: the limit
+is per server process. <code>GET /api/v1/email/status</code> shows the budget of the process that answers it.</p>
+</div>
+<p><code>delivery.py</code> also holds the per-address counter of registrations, «send the link again» and «forgot password»
+(<code>ADDRESS_BUDGET</code>, <code>address_budget_peek()</code>, <code>address_budget_hit()</code>, <code>longest_wait()</code>) and <code>mailbox_budget_key()</code>:
+see <a href="../limits/">Rate Limits</a>.</p>
+<h3 id="send-email">📨 <code>send_email()</code></h3>
+<p><code>async def send_email(content, *, to, user_id=None)</code> sends one <code>EmailContent</code> to one address.</p>
+<ul>
+<li><strong>A blocked instance sends nothing.</strong> <code>sending_blocked()</code> is true while the hosting provider sets
+<code>LIBREFOLIO_BLOCKED</code>, and also when that variable cannot be read, which the startup checks stop the server on. The
+<code>/api/v1</code> guard already refuses the email routes on a blocked instance
+(<a href="../../../architecture/security/instance-block/#instance-block">Instance Block</a>); the check here holds for any other caller.</li>
+<li><strong>The configuration off the event loop.</strong> <code>send_email()</code> reads it with <code>asyncio.to_thread(email_config_state)</code>: with
+<code>LIBREFOLIO_SMTP_PASSWORD_FILE</code> that read opens a file, and no file is read on the event loop.</li>
+</ul>
+<pre class="mermaid"><code>flowchart TD
+    Call["send_email(content, to, user_id)"] --&gt; Blocked{"sending_blocked()?"}
+    Blocked --&gt;|yes| Held["EmailUnavailableError&lt;br/&gt;INSTANCE_BLOCKED"]
+    Blocked --&gt;|no| State{"email_config_state()&lt;br/&gt;in a worker thread: usable?"}
+    State --&gt;|"no host"| Off["EmailUnavailableError&lt;br/&gt;EMAIL_NOT_CONFIGURED"]
+    State --&gt;|"unusable value"| Bad["EmailUnavailableError&lt;br/&gt;the SMTP_* problem code"]
+    State --&gt;|yes| Compose["compose_message()"]
+    Compose --&gt;|"not exactly one address"| Value["EmailRecipientError&lt;br/&gt;a ValueError"]
+    Compose --&gt; Budget{"INSTANCE_BUDGET.hit()"}
+    Budget --&gt;|refused| Limited["EmailRateLimitedError&lt;br/&gt;retry_after"]
+    Budget --&gt;|"allowed: one unit spent"| Thread["asyncio.to_thread(smtp.deliver)"]
+    Thread --&gt;|"SmtpDeliveryError"| Failed["EmailDeliveryError&lt;br/&gt;the SmtpErrorCode"]
+    Thread --&gt;|accepted| Sent["Email sent"]</code></pre>
+<table>
+<thead>
+<tr>
+<th>Raised</th>
+<th><code>code</code></th>
+<th>When</th>
+<th>Budget</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>EmailUnavailableError</code></td>
+<td><code>INSTANCE_BLOCKED</code>, <code>EMAIL_NOT_CONFIGURED</code>, or the problem code of the configuration</td>
+<td>A blocked instance, no host, or an unusable value</td>
+<td>Not spent</td>
+</tr>
+<tr>
+<td><code>EmailRecipientError</code> (a <code>ValueError</code>)</td>
+<td>—</td>
+<td><code>to</code> is not exactly one address</td>
+<td>Not spent</td>
+</tr>
+<tr>
+<td><code>EmailRateLimitedError</code></td>
+<td><code>EMAIL_RATE_LIMITED</code>; <code>retry_after</code> in seconds</td>
+<td>The hourly budget is spent</td>
+<td>Not spent; no connection</td>
+</tr>
+<tr>
+<td><code>EmailDeliveryError</code></td>
+<td>A <code>SmtpErrorCode</code> value</td>
+<td>The server did not take the message</td>
+<td>Spent</td>
+</tr>
+</tbody>
+</table>
+<p>The three <code>Email*Error</code> classes derive from <code>EmailError</code>, which carries <code>code</code>: a caller needs a single
+<code>except EmailError</code>. <code>EmailRecipientError</code>, from <code>messages.py</code>, is not part of the family: it subclasses <code>ValueError</code>,
+and a caller that maps it to an answer catches it by name, never as any <code>ValueError</code>.</p>
+<h3 id="logs">📝 What Is Logged</h3>
+<p>The events of <code>send_email()</code>, of the configuration and of the administrators' routes:</p>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Level</th>
+<th>Fields</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Email sent</code></td>
+<td><code>info</code></td>
+<td><code>kind</code>, <code>language</code>, <code>user_id</code>, <code>recipient_domain</code></td>
+</tr>
+<tr>
+<td><code>Email not sent</code></td>
+<td><code>warning</code></td>
+<td><code>kind</code>, <code>code</code>, <code>detail</code> (masked), <code>user_id</code>, <code>recipient_domain</code></td>
+</tr>
+<tr>
+<td><code>Email not sent: the hourly limit of the instance is reached</code></td>
+<td><code>warning</code></td>
+<td><code>kind</code>, <code>user_id</code>, <code>recipient_domain</code>, <code>retry_after</code> (rounded)</td>
+</tr>
+<tr>
+<td><code>Email configuration cannot be used: email stays off</code></td>
+<td><code>error</code></td>
+<td><code>variable</code>, <code>problem</code>, <code>reason</code>; once per process for each combination of the three</td>
+</tr>
+<tr>
+<td><code>Test email sent by an administrator</code></td>
+<td><code>info</code></td>
+<td><code>admin_id</code>, <code>language</code>: logged by <a href="../api/#api-test"><code>POST /email/test</code></a> after <code>Email sent</code></td>
+</tr>
+<tr>
+<td><code>Link emailed by an administrator</code></td>
+<td><code>info</code></td>
+<td><code>admin_id</code>, <code>purpose</code>, <code>token_id</code>, <code>user_id</code> (a reset link's account, <code>None</code> for an invitation), <code>language</code>: logged by <a href="../flows/#flow-link"><code>send_link_email()</code></a> after <code>Email sent</code></td>
+</tr>
+</tbody>
+</table>
+<p>The flows log events of their own: <a href="../flows/#flow-forgot-logs">a forgotten password</a>,
+<a href="../email-change/#email-change-logs">an email change</a> and <a href="../verification-links/#verification-logs">email verification</a>.
+Each reset link also leaves the <code>Password reset link created</code> event of <code>create_password_reset()</code>, with <code>user_id</code>,
+<code>token_id</code> and <code>created_by_user_id</code> (<code>None</code> for a forgotten password).</p>
+<p>An unavailable email or a malformed recipient raises without an event of its own, beyond the one-time configuration
+error.</p>
+<p><strong>Never logged</strong> by these events:</p>
+<ul>
+<li>the body (text and HTML), the link it carries and its token, the SMTP password;</li>
+<li>the recipient's full address, the new address of an email change (not even its domain);</li>
+<li>the identifier of a «forgot password» request or of a «send the link again».</li>
+</ul>
+<p>The recipient appears as the domain of its address and as the <code>user_id</code> the caller passes; a link, as the <code>token_id</code>
+of its row. Outside this package, <code>deliver_setup_link()</code> writes the setup link of the initial administrator to the log
+once, on purpose: without email, the log is how it reaches whoever runs the server.</p>
+<p>That holds for the server's own words too. Servers quote the address they refuse, so before <code>detail</code> reaches the
+<code>Email not sent</code> event, <code>_redacted()</code> replaces the SMTP password with <code>***</code> and the recipient's address with
+<code>***@&lt;domain&gt;</code>, both matched case-insensitively.</p>
+<div class="admonition example">
+<p class="admonition-title">A refusal in the log</p>
+<p>The server answers <code>550 5.1.1 &lt;alice@example.com&gt;: Recipient address rejected</code>. The log reads
+<code>550 5.1.1 &lt;***@example.com&gt;: Recipient address rejected</code>.</p>
+</div>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../javascripts/mathjax.js"></script>
+<script src="../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../javascripts/app-sync.js"></script>
+<script src="../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../javascripts/home-stats.js"></script>
+</body>
+</html>
