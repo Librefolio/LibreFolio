@@ -62,6 +62,10 @@
  *   - FBKP-109: a wrong password: the case's own secure archive, made with the page's session through the API, chosen in
  *     the restore card; a wrong password refused (400 `wrong_password`) and asked again, the right one checking the same
  *     upload — one `PUT` of the archive, two `POST`s of its check —; dropped, the check and the upload gone.
+ * And, measured in the four languages on narrow and wide screens, what the window or the table shows being faked:
+ *   - FBKP-110: the table of the kept backups cuts no date and no badge;
+ *   - FBKP-111: in the restore's report, the two fields of «check a password» have the same height, one above the other too;
+ *   - FBKP-112: in the choice of the owner, a row with every badge shows the whole name and address.
  * FBKP-103 to FBKP-105 restart a restore found waiting on a faked status: none of them confirms anything on the server,
  * nor do FBKP-108 and FBKP-109, which drop what they check.
  * Not here either: the restore's states one by one, which restoreFlow.test.ts, RestoreCard.test.ts,
@@ -638,9 +642,10 @@ function watchTheTicket(page: Page, lane: RestoreLane): void {
 /**
  * Answer the upload and the check of one archive in the server's place, so that its report opens without the lane's
  * server ever seeing the archive: `PUT /upload` 201, `POST /stage` 202 and running, the check's first read done with a
- * restorable report, its drop 204. Anything else under `/stage` — a confirmation above all — is refused here, recorded.
+ * restorable report (`fields` over the ordinary one), its drop 204. Anything else under `/stage` — a confirmation above
+ * all — is refused here, recorded.
  */
-async function fakeTheCheck(page: Page, size: number): Promise<{calls: string[]}> {
+async function fakeTheCheck(page: Page, size: number, fields: Record<string, unknown> = {}): Promise<{calls: string[]}> {
     const uploadId = randomBytes(16).toString('hex');
     const stageId = randomBytes(16).toString('hex');
     const createdAt = '2026-10-15T09:41:20Z';
@@ -678,6 +683,7 @@ async function fakeTheCheck(page: Page, size: number): Promise<{calls: string[]}
             control_totals_differences_count: 0,
             restorable: true,
             expires_at: '2026-10-16T09:41:31Z',
+            ...fields,
         },
     });
     const calls: string[] = [];
@@ -1723,5 +1729,153 @@ test.describe('Settings › Backup — the kept backups on any width', () => {
             }
             await page.setViewportSize({width: 1280, height: 720});
         }
+    });
+});
+
+// ---------------------------------------------------------------------------
+// The restore's windows on a narrow screen
+// ---------------------------------------------------------------------------
+
+/** Two phones, a tablet, a desktop: from the third on a window has its own width, and the choice of the owner stays narrow (512 px). */
+const WINDOW_WIDTHS = [320, 375, 768, 1280] as const;
+
+/** Layout boxes are fractional: half a pixel of rounding is allowed. */
+const ROUNDING_PX = 0.5;
+
+/** The account with the owner's address and every badge, its name as long as a username may be; neither has a place to break. */
+const WIDE_OWNER = {
+    user_id: 1,
+    username: 'administratoroffamilyportfolioandsavingsaccounts01',
+    email: 'administrationportfolioowner@longcompanyname.example.com',
+    owner_email: true,
+    administrator: false,
+    is_superuser: true,
+    is_active: false,
+} as const;
+
+/** Resize the page and wait until it is still: the sidebar slides (a CSS transition), a window opens (an animation). */
+async function resizeTo(page: Page, width: number): Promise<void> {
+    await page.setViewportSize({width, height: 900});
+    const moving = () => page.evaluate(() => document.getAnimations().filter((one) => one.playState === 'running' && one.effect?.getComputedTiming().iterations !== Infinity).length);
+    await expect.poll(moving, {message: `at ${width} px: the layout has settled`}).toBe(0);
+}
+
+/** Choose the archive of a faked check: its report opens. */
+async function openFakedReport(page: Page, card: Locator, archive: ArchiveFile): Promise<void> {
+    await expect(card, 'the card takes an archive').toHaveAttribute('data-state', 'idle', {timeout: PAGE_MS});
+    await chooseArchive(page, archive);
+    await expect(card).toHaveAttribute('data-state', 'report', {timeout: PAGE_MS});
+    await expect(page.getByTestId('restore-report')).toBeVisible();
+}
+
+/**
+ * What the rows of the owner's choice hide, as readable strings: a name, an address or a badge drawn narrower than its
+ * text or past its row, a badge over a text, a badge beside the text at a width where it must stand under it (`under`),
+ * a list that scrolls sideways. Geometry only: the same check holds in every language.
+ */
+async function ownerRowSpills(list: Locator, under: boolean): Promise<string[]> {
+    return list.evaluate(
+        (element, {tolerance, under}) => {
+            const spills: string[] = [];
+            const sideways = element.scrollWidth - element.clientWidth;
+            if (sideways > 0) spills.push(`the list scrolls ${sideways}px sideways`);
+            for (const row of element.querySelectorAll<HTMLElement>('[data-testid="owner-choice-option"]')) {
+                const box = row.getBoundingClientRect();
+                const texts = [...row.querySelectorAll<HTMLElement>('[data-testid="owner-choice-name"], [data-testid="owner-choice-email"]')];
+                const badges = [...row.querySelectorAll<HTMLElement>('[data-testid="owner-choice-badge"]')];
+                for (const part of [...texts, ...badges]) {
+                    const content = document.createRange();
+                    content.selectNodeContents(part);
+                    const rect = part.getBoundingClientRect();
+                    const shown = Math.min(rect.right, box.right) - Math.max(rect.left, box.left);
+                    const needed = content.getBoundingClientRect().width;
+                    if (shown <= 0 || needed - shown > tolerance || part.scrollWidth > part.clientWidth) spills.push(`${part.dataset.testid} «${part.textContent?.trim()}»: ${Math.round(shown)}px shown of ${Math.round(needed)}`);
+                }
+                for (const badge of badges) {
+                    const rect = badge.getBoundingClientRect();
+                    for (const text of texts) {
+                        const other = text.getBoundingClientRect();
+                        const below = rect.top >= other.bottom - tolerance;
+                        const beside = rect.left >= other.right - tolerance;
+                        if (!below && (under || !beside)) spills.push(`the badge «${badge.textContent?.trim()}» is ${beside ? 'beside' : 'over'} ${text.dataset.testid}`);
+                    }
+                }
+            }
+            return spills;
+        },
+        {tolerance: ROUNDING_PX, under},
+    );
+}
+
+restoreTest.describe("Settings › Backup — the restore's windows on any width", () => {
+    restoreTest.describe.configure({timeout: RESTORE_TEST_MS});
+    // As in the restore's block: every request of these cases meets `page.route`, and nothing reaches the lane's server.
+    restoreTest.use({serviceWorkers: 'block'});
+
+    const archive = {name: 'librefolio-backup-e2e.zip', mimeType: 'application/zip', buffer: Buffer.from('PK\u0003\u0004 checked by the faked check')};
+
+    restoreTest('FBKP-111: the two fields of «check a password» have the same height at 320, 375, 768 and 1280 px, in the four languages', async ({page, lane}) => {
+        const check = await fakeTheCheck(page, archive.buffer.length);
+        const card = await openRestoreCard(page);
+        for (const lang of ['en', 'it', 'fr', 'es'] satisfies Language[]) {
+            await setLanguage(page, lang);
+            await openFakedReport(page, card, archive);
+            const height = async (testId: string) => page.getByTestId(testId).evaluate((element) => element.getBoundingClientRect().height);
+            const buttons: number[] = [];
+            for (const width of WINDOW_WIDTHS) {
+                await resizeTo(page, width);
+                const [user, password] = [await height('restore-verify-user'), await height('restore-verify-password')];
+                expect(Math.abs(user - password), `${lang} at ${width} px: the list of administrators ${user}px, the password ${password}px`).toBeLessThanOrEqual(ROUNDING_PX);
+                buttons.push(await height('restore-verify-button'));
+            }
+            expect(Math.max(...buttons) - Math.min(...buttons), `${lang}: the button keeps its own height (${buttons.join(', ')})`).toBeLessThanOrEqual(ROUNDING_PX);
+            await resizeTo(page, 1280);
+            await page.getByTestId('restore-drop').click();
+        }
+        await expect(card).toHaveAttribute('data-state', 'idle', {timeout: PAGE_MS});
+        expect(
+            check.calls.filter((call) => call.endsWith('/confirm')),
+            'nothing was confirmed',
+        ).toEqual([]);
+        expect(lane.restarts).toBe(0);
+    });
+
+    restoreTest('FBKP-112: the owner to choose shows the whole name and address, whatever the badges, at 320, 375, 768 and 1280 px, in the four languages', async ({page, lane}) => {
+        const check = await fakeTheCheck(page, archive.buffer.length, {owner_choice: {owner_email: WIDE_OWNER.email, forced_user_id: WIDE_OWNER.user_id, candidates: [WIDE_OWNER]}});
+        const card = await openRestoreCard(page);
+        for (const lang of ['en', 'it', 'fr', 'es'] satisfies Language[]) {
+            await setLanguage(page, lang);
+            await openFakedReport(page, card, archive);
+            const input = page.getByTestId('restore-confirm-input');
+            await expect(input, 'the word of the language before is gone').toHaveValue('');
+            await input.pressSequentially(await confirmationWord(page));
+            await page.getByTestId('restore-confirm').click();
+
+            // Precondition: one account, with the three badges.
+            const option = page.getByTestId('owner-choice-option');
+            await expect(option).toHaveCount(1);
+            await expect(option).toHaveAttribute('data-matches-owner', 'true');
+            await expect(option).toHaveAttribute('data-admin', 'true');
+            await expect(option).toHaveAttribute('data-active', 'false');
+            await expect(option.getByTestId('owner-choice-badge')).toHaveCount(3);
+            await expect(option.getByTestId('owner-choice-name')).toHaveText(WIDE_OWNER.username);
+            await expect(option.getByTestId('owner-choice-email')).toHaveText(WIDE_OWNER.email);
+
+            const list = page.getByTestId('owner-choice-modal').getByRole('radiogroup');
+            for (const width of WINDOW_WIDTHS) {
+                await resizeTo(page, width);
+                expect(await ownerRowSpills(list, width < 640), `${lang} at ${width} px: the row shows its whole content`).toEqual([]);
+            }
+            await resizeTo(page, 1280);
+            await page.getByTestId('owner-choice-cancel').click();
+            await expect(page.getByTestId('owner-choice-modal')).toHaveCount(0);
+            await page.getByTestId('restore-drop').click();
+        }
+        await expect(card).toHaveAttribute('data-state', 'idle', {timeout: PAGE_MS});
+        expect(
+            check.calls.filter((call) => call.endsWith('/confirm')),
+            'nothing was confirmed',
+        ).toEqual([]);
+        expect(lane.restarts).toBe(0);
     });
 });

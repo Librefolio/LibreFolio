@@ -87,7 +87,7 @@
                     {@const matches = holder !== null && user.id === holder.id}
                     <button
                         aria-checked={selected === user.id}
-                        class="flex w-full items-center gap-3 rounded-md border px-3 py-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50 {selected === user.id ? 'border-lf-focus bg-lf-selected' : 'border-lf-input bg-lf-card hover:bg-lf-hover'}"
+                        class="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border px-3 py-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50 {selected === user.id ? 'border-lf-focus bg-lf-selected' : 'border-lf-input bg-lf-card hover:bg-lf-hover'}"
                         data-active={String(user.is_active)}
                         data-admin={String(user.is_superuser)}
                         data-matches-owner={String(matches)}
@@ -99,18 +99,25 @@
                         role="radio"
                         type="button"
                     >
-                        <span class="min-w-0 flex-1">
-                            <span class="block truncate font-medium">{user.username}</span>
-                            <span class="block truncate text-xs {selected === user.id ? 'text-lf-secondary' : 'text-lf-muted'}">{user.email}</span>
+                        <!-- The badges stand beside the name and the address only where both fit whole, otherwise under them. -->
+                        <span class="min-w-0 max-w-full flex-auto">
+                            <span class="block break-words font-medium" data-testid="owner-choice-name">{user.username}</span>
+                            <span class="block break-words text-xs {selected === user.id ? 'text-lf-secondary' : 'text-lf-muted'}" data-testid="owner-choice-email">{user.email}</span>
                         </span>
-                        {#if matches}
-                            <span class="inline-flex items-center gap-1 rounded-full border border-lf-subtle bg-lf-neutral px-2 py-0.5 text-xs text-lf-secondary"><Crown aria-hidden="true" class="h-3 w-3" />{$_('backup.ownerChoice.ownerBadge')}</span>
-                        {/if}
-                        {#if user.is_superuser}
-                            <span class="inline-flex items-center gap-1 rounded-full border border-lf-info-line bg-lf-info-soft px-2 py-0.5 text-xs text-lf-info-on-soft"><ShieldCheck aria-hidden="true" class="h-3 w-3" />{$_('backup.ownerChoice.adminBadge')}</span>
-                        {/if}
-                        {#if !user.is_active}
-                            <span class="inline-flex items-center gap-1 rounded-full border border-lf-subtle bg-lf-neutral px-2 py-0.5 text-xs text-lf-secondary"><UserX aria-hidden="true" class="h-3 w-3" />{$_('backup.ownerChoice.inactiveBadge')}</span>
+                        {#if matches || user.is_superuser || !user.is_active}
+                            <span class="flex flex-wrap gap-1.5">
+                                {#if matches}
+                                    <span class="inline-flex items-center gap-1 rounded-full border border-lf-subtle bg-lf-neutral px-2 py-0.5 text-xs text-lf-secondary" data-testid="owner-choice-badge"><Crown aria-hidden="true" class="h-3 w-3" />{$_('backup.ownerChoice.ownerBadge')}</span>
+                                {/if}
+                                {#if user.is_superuser}
+                                    <span class="inline-flex items-center gap-1 rounded-full border border-lf-info-line bg-lf-info-soft px-2 py-0.5 text-xs text-lf-info-on-soft" data-testid="owner-choice-badge"
+                                        ><ShieldCheck aria-hidden="true" class="h-3 w-3" />{$_('backup.ownerChoice.adminBadge')}</span
+                                    >
+                                {/if}
+                                {#if !user.is_active}
+                                    <span class="inline-flex items-center gap-1 rounded-full border border-lf-subtle bg-lf-neutral px-2 py-0.5 text-xs text-lf-secondary" data-testid="owner-choice-badge"><UserX aria-hidden="true" class="h-3 w-3" />{$_('backup.ownerChoice.inactiveBadge')}</span>
+                                {/if}
+                            </span>
                         {/if}
                     </button>
                 {/each}
