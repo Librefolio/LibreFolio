@@ -121,6 +121,8 @@ async function visit(page: Page, daysLater: number): Promise<string[]> {
 }
 
 const logOf = (page: Page) => page.evaluate(() => (globalThis as unknown as DemoPage).__lfDemo.log.map(({outcome, method, url}) => ({outcome, method, url})));
+/** The longest a page waits before it asks, after a choice: the reader may still be typing. */
+const PAUSE = 1_000;
 const still = async (page: Page) => {
     // What a page left behind was still reading is cut off, and the app calls it a network error: a visitor's click does the same.
     await page.waitForLoadState('networkidle');
@@ -136,7 +138,11 @@ const still = async (page: Page) => {
         before = (reads?.begun ?? 0) + asking.begun;
         return [...busy, ...asking.now.map((url) => `asked: ${url}`), ...[...(reads?.open ?? [])].map((file) => `being read: ${file.url()}`), ...(before === last ? [] : ['something new was asked'])];
     };
-    await expect.poll(whatGoesOn, {message: 'the page comes to rest', timeout: 60_000, intervals: [50]}).toEqual([]);
+    const comesToRest = () => expect.poll(whatGoesOn, {message: 'the page comes to rest', timeout: 60_000, intervals: [50]}).toEqual([]);
+    await comesToRest();
+    // At rest, or in one of its pauses: only the page's own clock tells them apart.
+    await page.clock.runFor(PAUSE);
+    await comesToRest();
 };
 /** At rest means that nothing more is asked, whatever time passes: a page that reloads itself never stops. */
 const askedAtRest = async (page: Page) => {
@@ -555,11 +561,19 @@ const closestSince = async (page: Page, from: number) => {
     const lines = await page.evaluate((start) => (globalThis as unknown as DemoPage).__lfDemo.log.slice(start).filter(({outcome}) => outcome === 'nearest'), from);
     return [...new Set(lines.flatMap(({url, notices = []}) => notices.map((notice) => (notice.kind === 'period' ? notice.start! : `${url}: ${notice.kind}`))))];
 };
+const LABORATORY = '/assets?tab=correlation';
 /** What the log says of a set cut from the recorded one. */
 const SET_CUT = '/api/v1/risk/query: example';
-const LABORATORY = '/assets?tab=correlation';
-/** The periods over which the laboratory leaves out some of its assets, for want of rates: only the whole set is recorded. Over any other, a set cut is a hole. */
-const LEAVES_SOME_OUT = ['2Y', '3Y', '5Y', '10Y'];
+/** The dollar as the visitor's own currency, until the page is loaded again. */
+async function chooseDollars(page: Page): Promise<void> {
+    await page.goto('/settings/preferences');
+    await still(page);
+    const row = page.getByTestId('preference-currency');
+    await row.getByRole('combobox').click();
+    await page.getByTestId('search-select-option-USD').click();
+    await row.getByTestId('setting-save').click();
+    await expect.poll(async () => page.evaluate(async () => ((await (await fetch('/api/v1/settings/user')).json()) as {base_currency: string}).base_currency), {message: 'the dollar is kept'}).toBe('USD');
+}
 /** Each ready period in turn, on the page that is open: exact when it was recorded, the closest one and the bar otherwise. */
 async function choosePeriods(page: Page, where: string, chosen: readonly string[], recorded: readonly string[]): Promise<string[]> {
     const wrong: string[] = [];
@@ -568,28 +582,19 @@ async function choosePeriods(page: Page, where: string, chosen: readonly string[
         const reports = Object.keys(answers).filter((key) => key.includes('/portfolio/report '));
         return {starts: Object.fromEntries(periods.map(({name, start, firstDay}) => [name, firstDay ?? start])), reports: reports.map((key) => /"start":"([^"]+)"/.exec(key)?.[1]), recordedOn};
     });
-    let isPart = false;
     for (const preset of chosen) {
         const before = (await logOf(page)).length;
+        const wasPart = where === LABORATORY && (await page.getByTestId('risk-selected-count').getAttribute('data-parked')) !== '0';
         await page.getByTestId('date-range-picker-root').first().getByTestId(`date-preset-${preset.toLowerCase()}`).click();
-        await still(page);
-        // The laboratory waits a moment before it asks which assets have prices enough, and asks its figures again for those.
-        await page.clock.runFor(1_000);
         await still(page);
         // Not a day for «everything»: it is never short.
         const isShort = Date.parse(recordedOn) - Date.parse(starts[preset]) <= SHORT_DAYS * 86_400_000;
         wrong.push(...(await failures(page, isShort ? TOO_SHORT : '')).map((line) => `${where}, ${preset}: ${line}`));
         const closest = await closestSince(page, before);
         // On some days of the year two ready periods begin together: recorded as one, they are both.
-        const wasPart = isPart;
-        isPart = where === LABORATORY && LEAVES_SOME_OUT.includes(preset);
-        if (isPart) {
-            // Its calendar is not the recorded set's, so the figures are close and not the same: the bar must not be silent.
-            await expect(page.getByTestId('demo-bar'), `${where}, ${preset}: some of the assets`).toHaveAttribute('data-state', 'example');
-            expect(closest, `${where}, ${preset}: nothing else is the closest`).toEqual([SET_CUT]);
-        } else if (recorded.some((name) => starts[name] === starts[preset])) {
+        if (recorded.some((name) => starts[name] === starts[preset])) {
             await expect(page.getByTestId('demo-bar'), `${where}, ${preset}: recorded`).toHaveAttribute('data-state', 'normal');
-            // Until it knows better the laboratory asks for the assets of the period before. The bar has just said that the answer in its place is exact.
+            // Until it knows which assets can be measured, the laboratory asks for those of the period before. The bar has just said that the answer in its place is exact.
             wrong.push(...closest.filter((one) => !(wasPart && one === SET_CUT)).map((one) => `${where}, ${preset}: the closest answered, ${one}`));
         } else {
             await expect(page.getByTestId('demo-bar'), `${where}, ${preset}: left out`).toHaveAttribute('data-state', 'period');
@@ -866,16 +871,16 @@ test('a ready window taken away from the recording is seen: the bar says it, and
     expect(wrong.map((line) => line.slice(line.indexOf(': ') + 2))).toEqual(expect.arrayContaining(['not recorded: POST /api/v1/fx/currencies/convert', 'the page shows fx-calendar-return-error']));
 });
 
-test('a ready period is the one recorded; one left out for the portfolio is the closest, and the bar says so', async ({page}, info) => {
-    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
-    test.setTimeout(300_000);
-    const wrong = await visit(page, 40);
-    for (const [path, recorded] of [
-        ['/dashboard', PORTFOLIO_PERIODS[3]],
-        ['/assets', PERIODS],
-        [LABORATORY, PERIODS],
-        ['/fx', PERIODS],
-    ] as Array<[string, readonly string[]]>) {
+for (const [path, recorded] of [
+    ['/dashboard', PORTFOLIO_PERIODS[3]],
+    ['/assets', PERIODS],
+    [LABORATORY, PERIODS],
+    ['/fx', PERIODS],
+] as Array<[string, readonly string[]]>)
+    test(`${path}: a ready period is the one recorded; one left out for the portfolio is the closest, and the bar says so`, async ({page}, info) => {
+        test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+        test.setTimeout(180_000);
+        const wrong = await visit(page, 40);
         await page.goto(path);
         await still(page);
         const offered = await readyPeriods(page);
@@ -886,7 +891,19 @@ test('a ready period is the one recorded; one left out for the portfolio is the 
             `${path}: the periods it always offers`,
         ).toEqual([]);
         wrong.push(...(await choosePeriods(page, path, offered, recorded)));
-    }
+        expect([...new Set(wrong)]).toEqual([]);
+    });
+
+test('in dollars the laboratory leaves out other assets, and every ready period is recorded all the same', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.skip(!(await currenciesOf(page, 'assets laboratory')).includes('USD'), 'the dollar is not recorded in this site');
+    test.setTimeout(180_000);
+    const wrong = await visit(page, 40);
+    await chooseDollars(page);
+    await page.getByTestId('nav-assets').click();
+    await page.getByTestId('assets-tab-correlation').click();
+    await still(page);
+    wrong.push(...(await choosePeriods(page, LABORATORY, await readyPeriods(page), PERIODS)));
     expect([...new Set(wrong)]).toEqual([]);
 });
 
@@ -1015,13 +1032,7 @@ test('in dollars, the other currency of the demo, every page has its figures', a
         await expect(bar, where).toHaveAttribute('data-state', 'normal');
         wrong.push(...(await missing(page)).map((line) => `${where}: ${line}`));
     };
-    await page.goto('/settings/preferences');
-    await still(page);
-    const row = page.getByTestId('preference-currency');
-    await row.getByRole('combobox').click();
-    await page.getByTestId('search-select-option-USD').click();
-    await row.getByTestId('setting-save').click();
-    await expect.poll(async () => page.evaluate(async () => ((await (await fetch('/api/v1/settings/user')).json()) as {base_currency: string}).base_currency), {message: 'the dollar is kept'}).toBe('USD');
+    await chooseDollars(page);
     // Through the menu: what is kept lasts until the page is loaded again.
     const open = async (path: string, ready: string) => {
         await page.getByTestId(`nav-${path}`).click();
@@ -1164,8 +1175,9 @@ test('the administration is there to be looked at: one save in each tab is refus
     );
     await expect(invite).toContainText(said);
 
-    // These two have a sentence of the app's own for a failed save, and the bar has the demo's.
-    await refused('/settings/admin/backup', 'backup-tab', () => page.getByTestId('backup-create').click(), page.getByTestId('backup-error'));
+    // These two read the code of the answer, never its text: the sentence is the app's own for it.
+    const byCode = (testid: string) => page.locator(`[data-testid="${testid}"][data-error-code="demo_read_only"]`);
+    await refused('/settings/admin/backup', 'backup-tab', () => page.getByTestId('backup-create').click(), byCode('backup-error'));
     await refused(
         '/files?tab=backup',
         'files-backup-panel',
@@ -1174,7 +1186,7 @@ test('the administration is there to be looked at: one save in each tab is refus
             await page.getByTestId('backup-cleanup-max-days').fill('30');
             await page.getByTestId('backup-cleanup-save').click();
         },
-        page.getByTestId('backup-cleanup-error'),
+        byCode('backup-cleanup-error'),
     );
 
     const isRefusal = (line: string) => /^console: \[API\] 400 (?:PATCH|POST) \/api\/v1\/(?:settings\/global\/bulk|users\/invites|backup\/instance) /.test(line);
