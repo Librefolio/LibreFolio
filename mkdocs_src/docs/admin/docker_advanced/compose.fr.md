@@ -74,10 +74,11 @@ L’utilisateur et le groupe qui possèdent les fichiers de données, lus unique
 
 **Valeur par défaut** : `full`. Les deux variantes : [Variantes de l’image](../../user/installation.md#image-variants-full-and-light).
 
-Deux changements ne sont pas des variables :
+Trois changements ne sont pas des variables :
 
 - 📂 **Le chemin des données** : le bind mount dans `docker-compose.yml`, par exemple `./my-data:/app/backend/data/prod-docker`.
 - 📝 **Toute la configuration** : dans `.env`, copié depuis `.env.example` ([Variables d’environnement](#4-environment-variables)).
+- 🧠 **Une limite de mémoire**, facultative : voir [Mémoire](../../user/installation.md#memory).
 
 Le premier compte créé dans le navigateur devient l’administrateur : aucune commande. Pour que LibreFolio le crée au premier démarrage, à partir de `LIBREFOLIO_ADMIN_EMAIL` : [L’administrateur initial](../configuration_accounts/initial_admin.md#initial-admin).
 

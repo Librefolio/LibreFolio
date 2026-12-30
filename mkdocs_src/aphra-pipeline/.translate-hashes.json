@@ -464,7 +464,7 @@
     "last_translated": "2026-11-05T11:30:00.713344+00:00"
   },
   "user/installation.en.md": {
-    "md5": "c9f2c06468992982443634713d5cf46a",
+    "md5": "543b9cd8f1105782d435bc13cf63cc34",
     "langs_done": [
       "es",
       "fr",
@@ -484,7 +484,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 306.5,
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-30T12:36:53.194556+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -497,7 +497,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 275.5,
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-30T12:36:53.194556+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -510,7 +510,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 251.0,
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-30T12:36:53.194556+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17985,7 +17985,7 @@
     }
   },
   "admin/docker_advanced/compose.en.md": {
-    "md5": "cdabdd6fe6b5dd0a6ad59a379bffe9ae",
+    "md5": "b055f3438a89c648cae9029d715e5de3",
     "langs_done": [
       "es",
       "fr",
@@ -17994,15 +17994,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T19:16:10.756773+00:00",
+        "stamped_at": "2026-12-30T12:24:48.666587+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T19:16:10.756773+00:00",
+        "stamped_at": "2026-12-30T12:24:48.666587+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T19:16:10.756773+00:00",
+        "stamped_at": "2026-12-30T12:24:48.666587+00:00",
         "stamped_by": "translate-stamp"
       }
     }
