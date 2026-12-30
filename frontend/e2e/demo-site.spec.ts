@@ -140,8 +140,8 @@ const still = async (page: Page) => {
     };
     const comesToRest = () => expect.poll(whatGoesOn, {message: 'the page comes to rest', timeout: 60_000, intervals: [50]}).toEqual([]);
     await comesToRest();
-    // At rest, or in one of its pauses: only the page's own clock tells them apart.
-    await page.clock.runFor(PAUSE);
+    // At rest, or in one of its pauses: only the page's own clock tells them apart. A jump, or every frame of that second would be drawn.
+    await page.clock.fastForward(PAUSE);
     await comesToRest();
 };
 /** At rest means that nothing more is asked, whatever time passes: a page that reloads itself never stops. */
