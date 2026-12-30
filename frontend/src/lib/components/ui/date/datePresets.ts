@@ -92,6 +92,37 @@ export function computeCustomStart(amount: number, granularity: Granularity): st
     return today;
 }
 
+/** The longest period of one's own, in any unit: the picker takes no larger number. */
+export const MAX_CUSTOM_AMOUNT = 999;
+const GRANULARITIES: readonly Granularity[] = ['days', 'weeks', 'months', 'years'];
+
+/** A length of one's own, back from today: «45 days». */
+export interface CustomWindow {
+    amount: number;
+    granularity: Granularity;
+}
+
+/** A period chosen by its badge: it always ends today, whatever day it is. Two dates picked by hand are not one. */
+export type PeriodChoice = {preset: QuickPreset} | CustomWindow;
+
+/** The dates a badge stands for today; «All» stays the `min`/`max` sentinels. */
+export function periodOf(choice: PeriodChoice): {start: string; end: string} {
+    if (!('preset' in choice)) return {start: computeCustomStart(choice.amount, choice.granularity), end: todayIso()};
+    if (choice.preset === 'MAX') return {start: 'min', end: 'max'};
+    return {start: computeStartDate(choice.preset), end: todayIso()};
+}
+
+/** A stored value as a choice; null for anything the picker cannot make. */
+export function readPeriodChoice(value: unknown): PeriodChoice | null {
+    if (value === null || typeof value !== 'object') return null;
+    const {preset, amount, granularity} = value as Record<string, unknown>;
+    const known = PRESET_ORDER.find((one) => one === preset);
+    if (known) return {preset: known};
+    const unit = GRANULARITIES.find((one) => one === granularity);
+    if (unit && Number.isInteger(amount) && (amount as number) >= 1 && (amount as number) <= MAX_CUSTOM_AMOUNT) return {amount: amount as number, granularity: unit};
+    return null;
+}
+
 /**
  * The preset a range stands for (± 1 day tolerance), so that a badge lights up even when the dates come
  * from URL params. `min` is the MAX/"All" sentinel, still pending or not; every other preset ends today.

@@ -216,6 +216,8 @@
      * that used to be duplicated per-page — see dateRangeController.svelte.ts).
      */
     const dateRangeCtl = createDateRangeController(() => void pageBusy.track(busy('period'), () => loadAll()));
+    // A chosen badge stays true when the day changes with the page open.
+    onMount(() => dateRangeCtl.followToday());
     /** ALF-4: the Allocation tab holds its question while the report still has to bring «All» its first day. */
     const allocationWaits = $derived(waitsForFirstDay(dateRangeCtl.historyStart, reportLoading));
     // The preset the automatic window is, for the controls to show it picked: the same period the request is asked for.
@@ -457,6 +459,7 @@
 
     async function handleSync() {
         refreshing = true;
+        dateRangeCtl.rollToToday();
         // The user's Refresh: the lazy sections may be asked again whatever failed before (Y-24).
         data.resetRetries();
         requestPortfolioRefresh();
