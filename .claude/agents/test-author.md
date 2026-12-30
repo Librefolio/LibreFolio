@@ -246,10 +246,10 @@ beside a flag.
 
 ### 12. A captured fixture that fails the schema is a STOP, not an edit
 
-Some fixtures are **real snapshots captured by a human from a real system** (e.g.
-`frontend/e2e/dashboard-report.json` — a user's actual dashboard report). When such a
-fixture stops validating against the current schema (zodios rejects it, the page renders
-zeroed data):
+The gallery's dashboards come from «Demo» (`demo_year.py`), on its live report: no real capture in the repo.
+
+Should a fixture ever be a **snapshot captured from a running system**, and stop validating against the current schema
+(zodios rejects it, the page renders zeroed data):
 
 - **Never** patch, trim or "sanitize" the snapshot to make it pass. Deleting the
   offending blocks fabricates a system state that never occurred, and the screenshots/
@@ -258,11 +258,6 @@ zeroed data):
   purpose and the fixture owner should re-record it). If the snapshot can be
   regenerated deterministically from the populated test backend, regenerate it — same
   shape, fresh data — otherwise it is the user's call.
-- When a fresh capture of `dashboard-report.json` lands (it's a REAL user snapshot):
-  **renormalize it before commit** with `./dev.py mkdocs normalize-dashboard-fixture`
-  (scales every monetary figure so net worth = 50 000, keeping quantities, percents and
-  ids invariant; verify with `--dry-run` first). If the report schema changed and the
-  script fails its invariant checks, update the script — same logic — until it passes.
 - Until the fresh capture lands, prefer the test **failing loudly** over passing on
   fabricated input.
 - Synthetic mocks you author yourself (in-spec objects) are exempt — they are yours to

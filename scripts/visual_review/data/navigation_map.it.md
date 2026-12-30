@@ -31,8 +31,7 @@
   - Usano **e2e_test_user** solo la scheda «Plugin» delle Impostazioni e il popup «Novità».
   - `dashboard/empty-state` usa **e2e_test_empty**.
   - Onboarding, Danske Bank, le spese collegate e «Ricollega eventi» usano **account usa-e-getta** registrati via API, poi cancellati.
-  - **MOCK** = dati finti o replay, non riproducibili tali e quali con il DB di test normale.
-  - **Replay `dashboard-report.json`** = la risposta di `/api/v1/portfolio/report` sostituita dal file `frontend/e2e/dashboard-report.json`, con le date spostate a oggi.
+  - **MOCK** = dati finti, non riproducibili tali e quali con il DB di test normale.
 - **Prerequisito:** `./dev.py db populate --force`.
 - **Nota sulle schede:** gli id `dashboard-tab-posizioni`, `dashboard-tab-transazioni` e `dashboard-tab-risk` corrispondono alle schede «Posizioni», «Transazioni» e «Rischio». Le etichette italiane del menu laterale non le ho verificate una per una; ho usato il nome della pagina.
 
@@ -59,7 +58,7 @@
 
 ## dashboard
 
-Quasi tutti gli shot usano l'utente **Demo** con i suoi dati LIVE (preset 1A selezionato); fanno eccezione i lotti FIFO, la qualità dati, le cedole e l'effetto cambio sulla liquidità (admin) e la Dashboard vuota (e2e_test_empty). Dove indicato, il rapporto viene dal **REPLAY** `dashboard-report.json`.
+Quasi tutti gli shot usano l'utente **Demo** con i suoi dati LIVE (preset 1A selezionato); fanno eccezione i lotti FIFO (admin) e la Dashboard vuota (e2e_test_empty).
 
 | Shot | Viewport/lingue | Route | Come arrivarci (IT) | Utente / dati | Componenti |
 |---|---|---|---|---|---|
@@ -91,19 +90,19 @@ Quasi tutti gli shot usano l'utente **Demo** con i suoi dati LIVE (preset 1A sel
 | dashboard/fifo-lots-custody-modal | entrambi / 4 | `/dashboard` | Tabella lotti → prima riga ⋮ → «Vedi dettagli» → modale custodia | admin, dati LIVE | `lots/LotCustodyModal.svelte` |
 | dashboard/transactions-tab | entrambi / 4 | `/dashboard` | Scheda «Transazioni» della dashboard | **Demo** (`signInAsDemo`), dati LIVE | `dashboard/+page.svelte`, `transactions/TransactionsTable.svelte` |
 | dashboard/empty-state | entrambi / 4 | `/dashboard` | Accedere con un account senza dati → Dashboard vuota | **e2e_test_empty** | `dashboard/+page.svelte` |
-| dashboard/data-quality-banner | entrambi / 4 | `/dashboard` | Banner «Qualità dati» in alto → espanderlo: prezzi vecchi (Apple, Microsoft) e coppia FX USD-CHF mancante | admin. **MOCK** (issues iniettate nel REPLAY) | `ui/feedback/DataQualityBanner.svelte` |
-| dashboard/data-quality-sync-rates | entrambi / 4 | `/dashboard` | Banner espanso → problema «Tassi di cambio mancanti» (EUR-GBP, EUR-USD) con pulsante «Sincronizza tassi» | admin. **MOCK** (issues iniettate nel REPLAY) | `DataQualityBanner.svelte` |
+| dashboard/data-quality-banner | entrambi / 4 | `/dashboard` | Banner «Qualità dati» in alto → espanderlo: prezzi vecchi (Apple, Microsoft) e coppia FX USD-CHF mancante | **Demo** (`signInAsDemo`), dati LIVE. **MOCK**: gli avvisi, aggiunti al rapporto | `ui/feedback/DataQualityBanner.svelte` |
+| dashboard/data-quality-sync-rates | entrambi / 4 | `/dashboard` | Banner espanso → problema «Tassi di cambio mancanti» (EUR-GBP, EUR-USD) con pulsante «Sincronizza tassi» | **Demo** (`signInAsDemo`), dati LIVE. **MOCK**: l'avviso, aggiunto al rapporto | `DataQualityBanner.svelte` |
 | dashboard/risk-hurt | entrambi / 4 | `/dashboard` | Periodo 1A → scheda «Rischio» → «Perdite»: «Quanto può fare male?» (card, sott'acqua, istogramma) | **Demo** (`TEST_DEMO`), dati LIVE (benchmark azzerato in localStorage) | `risk/levels/RiskLevelsPanel.svelte` |
 | dashboard/risk-diversification | entrambi / 4 | `/dashboard` | Rischio → «Diversificazione»: «Sono diversificato come credo?» | **Demo** (`TEST_DEMO`), dati LIVE (benchmark azzerato in localStorage) | `RiskLevelsPanel.svelte` |
 | dashboard/risk-paid | entrambi / 4 | `/dashboard` | Rischio → «Rendimento»: «Sto venendo pagato per questo rischio?» con benchmark «MSCI World Index» | **Demo** (`TEST_DEMO`), dati LIVE (benchmark preimpostato in localStorage: sceglierlo a mano) | `RiskLevelsPanel.svelte` |
 | dashboard/risk-whatif | entrambi / 4 | `/dashboard` | Rischio → «Scenari»: «Cosa succede se…?» → aprirlo → «+ Replay storico» → preset «Crisi finanziaria globale» → «Esegui» | **Demo** (`TEST_DEMO`). **MOCK** (finestra della crisi iniettata via route sulla query di rischio) | `risk/levels/l4/L4Replay.svelte`, `RiskLevelsPanel.svelte` |
-| dashboard/coupons-months, -bonds | entrambi / 4 | `/dashboard` | Periodo 1A → card «Calendario delle cedole» → «Per mese» / «Per obbligazione» | admin. **MOCK**: REPLAY con una sezione cedole inventata | `lib/features/coupon-calendar/PortfolioCouponsCard.svelte`, `CouponCalendar.svelte` |
+| dashboard/coupons-months, -bonds | entrambi / 4 | `/dashboard` | Periodo 1A → card «Calendario delle cedole» → «Per mese» / «Per obbligazione» | **Demo** (`signInAsDemo`), dati LIVE | `lib/features/coupon-calendar/PortfolioCouponsCard.svelte`, `CouponCalendar.svelte` |
 | dashboard/allocation-tab | entrambi / 4 | `/dashboard` | Periodo 1A → scheda «Allocazione»: riquadri della base, filtri, grafico e tabella («Dove sono esposto?») | **Demo** (`signInAsDemo`), dati LIVE | `lib/features/portfolio-view/PortfolioAllocationTab.svelte`, `lib/features/allocation/AllocationResults.svelte` |
 | dashboard/allocation-filters | entrambi / 4 | `/dashboard` | Scheda «Allocazione» → colonna dei filtri (classi e asset compresi). Su telefono si apre dal pulsante «Filtri» | **Demo** (`signInAsDemo`), dati LIVE | `lib/features/allocation/AllocationFilterPanel.svelte` |
 | dashboard/allocation-matrix | entrambi / 4 | `/dashboard` | Scheda «Allocazione» → in fondo, la griglia «Classe × Settore» | **Demo** (`signInAsDemo`), dati LIVE | `lib/features/allocation/AllocationMatrix.svelte` |
 | dashboard/positions-yoc | entrambi / 4 | `/dashboard` | Scheda «Posizioni» → «Portafoglio» → «Tabella» → dal selettore delle colonne (occhio) lasciare Asset, YoC e, su desktop, Valore | **Demo** (`signInAsDemo`), dati LIVE | `lib/features/dashboard/ExposureTable.svelte` |
 | dashboard/positions-return-chart | entrambi / 4 | `/dashboard` | Posizioni → «Portafoglio» → «Tabella» → spuntare Apple Inc. e Microsoft → grafico «Rendimento delle posizioni» sotto la tabella | **Demo** (`signInAsDemo`), dati LIVE | `lib/features/dashboard/PositionsReturnChart.svelte` |
-| dashboard/positions-fx-on-cash | entrambi / 4 | `/dashboard` | Posizioni → «Periodo» → «Tabella» → tabella «Altri effetti del periodo», riga «Effetto cambio sulla liquidità» | admin. **MOCK**: REPLAY con un effetto cambio inventato | `lib/features/dashboard/OtherPeriodEffectsTable.svelte` |
+| dashboard/positions-fx-on-cash | entrambi / 4 | `/dashboard` | Posizioni → «Periodo» → «Tabella» → tabella «Altri effetti del periodo», riga «Effetto cambio sulla liquidità» | **Demo** (`signInAsDemo`), dati LIVE | `lib/features/dashboard/OtherPeriodEffectsTable.svelte` |
 | dashboard/risk-questions | entrambi / 4 | `/dashboard` | Periodo 1A → scheda «Rischio» → barra delle domande → «Diversificazione». Su telefono: toccare il nome della domanda, resta aperto il menu | **Demo** (`TEST_DEMO`), dati LIVE, senza benchmark | `lib/features/risk/levels/RiskLevelNav.svelte` |
 | dashboard/risk-move | entrambi / 4 | `/dashboard` | Periodo 1A → scheda «Rischio» → «Movimenti»: il blocco «Come si muove?» | **Demo** (`TEST_DEMO`), dati LIVE, senza benchmark | `lib/features/risk/levels/RiskLevelsPanel.svelte` |
 | dashboard/risk-paid-time | entrambi / 4 | `/dashboard` | Periodo 1A → scheda «Rischio» → «Rendimento» con benchmark «MSCI World Index» → grafico «Rischio e rendimento, nel tempo», con il cursore del tempo | **Demo** (`TEST_DEMO`), dati LIVE (benchmark preimpostato: sceglierlo a mano) | `lib/features/risk/levels/RiskLevelsPanel.svelte` |
@@ -113,8 +112,8 @@ Quasi tutti gli shot usano l'utente **Demo** con i suoi dati LIVE (preset 1A sel
 
 | Shot | Viewport/lingue | Route | Come arrivarci (IT) | Utente / dati | Componenti |
 |---|---|---|---|---|---|
-| security/connection-indicator | entrambi / 4 | `http://lf-e2e.lan:<porta>/dashboard` | Aprire l'app da un nome di rete locale (non localhost) → periodo 1A → (mobile: ☰) → clic sull'indicatore di sicurezza della connessione → dettagli aperti, col puntatore sopra | admin + REPLAY. Serve un hostname LAN (regola di risoluzione del browser) | `layout/ConnectionSecurityIndicator.svelte`, `layout/Header.svelte`, `layout/Sidebar.svelte` |
-| security/connection-indicator-attention | entrambi / 4 | `http://lf-e2e.lan:<porta>/dashboard` | Come `connection-indicator`, ma l'istanza ha controlli di sicurezza da guardare: punto rosso sullo scudo e riga «avvisi di sicurezza» nei dettagli | admin + REPLAY. **MOCK** (risultati dei controlli serviti da fixture). Serve un hostname LAN | `layout/ConnectionSecurityIndicator.svelte` |
+| security/connection-indicator | entrambi / 4 | `http://lf-e2e.lan:<porta>/dashboard` | Aprire l'app da un nome di rete locale (non localhost) → periodo 1A → (mobile: ☰) → clic sull'indicatore di sicurezza della connessione → dettagli aperti, col puntatore sopra | **Demo** (`TEST_DEMO`), dati LIVE. Serve un hostname LAN (regola di risoluzione del browser) | `layout/ConnectionSecurityIndicator.svelte`, `layout/Header.svelte`, `layout/Sidebar.svelte` |
+| security/connection-indicator-attention | entrambi / 4 | `http://lf-e2e.lan:<porta>/dashboard` | Come `connection-indicator`, ma l'istanza ha controlli di sicurezza da guardare: punto rosso sullo scudo e riga «avvisi di sicurezza» nei dettagli | **Demo** (`TEST_DEMO`), dati LIVE. **MOCK**: la pagina lo crede amministratore e legge i controlli da una fixture. Serve un hostname LAN | `layout/ConnectionSecurityIndicator.svelte` |
 
 ## settings
 

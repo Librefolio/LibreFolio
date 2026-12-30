@@ -248,7 +248,7 @@ Several coordinators and many children share one 15 GB laptop. Lanes keep the da
     | The lot touches… | The train also runs… |
     |---|---|
     | `backend/app/schemas/` | `schemas all` |
-    | `backend/app/schemas/portfolio/` | the dashboard E2E of `front-portfolio` (the captured `dashboard-report.json`) |
+    | `backend/app/schemas/portfolio/` | the dashboard E2E of `front-portfolio` |
     | a plugin (added or moved) | every plugin gate (`gate-plugin-i18n-ownership`, `gate-plugin-layout`) |
     | a route's signature | the suites of the tests that call the route body directly (grep them) |
     | an importer of a helper with a consumer registry | the units of the tests that name the helper (grep them) |
