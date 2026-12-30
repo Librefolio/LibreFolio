@@ -261,7 +261,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Il backup di un database danneggiato non resta più sul server**: puoi scaricarlo per un'ora, o finché LibreFolio non si riavvia. `backup create` senza `--output` termina con codice di uscita 1.
 - Un backup nuovo che non ci sta sul disco dei tuoi dati prima cancella i vecchi che i limiti della tua pulizia cancellerebbero comunque, quando questo fa abbastanza posto.
 - Quando il database non può essere aggiornato, il log ora termina con poche righe chiare: LibreFolio non si è avviato, perché, che cosa digitare quando l'aggiornamento lo indica, e la pagina della guida. L'errore completo resta sopra.
-- Istanze gestite: prima di un ripristino LibreFolio dice che il nuovo titolare entra con una password nuova, scelta dal link inviato per email, e che la password di prima e i collegamenti a un provider non valgono più.
+- **Istanze gestite: dopo un ripristino il titolare può tenere una password che conosce.** Quando ripristini dall'app scegli quale utente del backup diventa il titolare. Se il titolare di adesso sei tu e scrivi la password di quell'utente, resta valida, e un'email all'indirizzo del titolare dice che è stato ripristinato un backup. Con **Non ho questa password** il titolare ne sceglie una nuova dal link inviato per email, come prima. In tutti e due i casi i collegamenti di quell'utente a un provider non valgono più.
+- Istanze gestite: dove si sceglie il titolare, il rapporto del ripristino non ha più **Verifica una password prima di ripristinare**: la password che conta viene chiesta, e controllata, quando confermi.
 - L'immagine Docker completa è più leggera di circa 60 MB: gli screenshot della guida sono compressi di più, e a occhio sono uguali.
 - La guida online è molto più leggera: pubblica gli screenshot solo in WebP. Chi usa ancora un'immagine light 1.2.1 o precedente non vede più gli screenshot nella guida finché non aggiorna.
 - I diagrammi della guida e i suoi riquadri di nota, consiglio, esempio, attenzione e pericolo seguono i colori dell'app in entrambi i temi, e i suoi grafici si leggono anche in quello scuro.
@@ -517,7 +518,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Quando lo stato di un ripristino non si può leggere, `backup pending` scrive un comando che ripristina il backup di sicurezza così com'è.
 - Nel rapporto del ripristino, i due campi di **Verifica una password prima di ripristinare** ora hanno la stessa altezza e sono allineati, affiancati o uno sopra l'altro.
 - **Un backup conservato di cui non si leggono i dettagli non blocca più gli altri.** Quando il file con i suoi dettagli, `state.json`, era danneggiato in un certo modo, l'elenco dei backup non si caricava, la pulizia automatica si fermava e, con un ripristino in attesa, LibreFolio non si avviava. Quel backup non compare nell'elenco e resta sul disco; gli altri funzionano come sempre.
-- **Istanze gestite, ripristino sul telefono.** «Chi è il titolare di questa istanza?» mostra per intero il nome e l'email di ogni account: prima le etichette potevano nasconderli del tutto.
+- **Istanze gestite, ripristino sul telefono.** «Chi è il titolare di questa istanza?» mostra per intero il nome e l'email di ogni account: prima le etichette potevano nasconderli del tutto. Su uno schermo basso la finestra ora scorre, e i suoi pulsanti si raggiungono sempre.
 
 #### 🛠️ Server, API e riga di comando
 

@@ -261,7 +261,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A backup of a damaged database is no longer kept on the server**: you can download it for an hour, or until LibreFolio restarts. `backup create` without `--output` ends with exit code 1.
 - A new backup that does not fit on the disk of your data first deletes the old ones your clean-up limits would delete anyway, when that makes enough room.
 - When the database cannot be upgraded, the log now ends with a few plain lines: LibreFolio did not start, why, what to type when the upgrade says so, and the page of the guide. The full error stays above.
-- Managed instances: before a restore, LibreFolio says that the new owner signs in with a new password, chosen from the link sent by email, and that their old password and their links to a sign-in provider stop working.
+- **Managed instances: the owner can keep a password they know after a restore.** When you restore from the app you choose which user of the backup becomes the owner. If you are the owner now and you enter that user's password, it stays valid, and an email to the owner's address says that a backup was restored. With **I do not have this password**, the owner chooses a new one from the link sent by email, as before. Either way, that user's links to a sign-in provider stop working.
+- Managed instances: where the owner is chosen, the restore report no longer has **Check a password before you restore**: the password that counts is asked, and checked, when you confirm.
 - The full Docker image is about 60 MB smaller: the guide's screenshots are compressed more, and by eye they look the same.
 - The online guide is much lighter: it publishes its screenshots only as WebP. If you still run a light image of 1.2.1 or earlier, its guide shows no screenshots until you update.
 - The guide's diagrams and its note, tip, example, warning and danger boxes follow the app's colours in both themes, and its charts are readable in the dark one.
@@ -517,7 +518,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When the state of a restore cannot be read, `backup pending` prints a command that restores the safety backup as it is.
 - In the restore report, the two fields of **Check a password before you restore** now have the same height and line up, side by side or one above the other.
 - **A kept backup whose details cannot be read no longer blocks the others.** When the file with its details, `state.json`, was damaged in a certain way, the list of backups failed to load, the automatic clean-up stopped, and LibreFolio did not start while a restore was waiting. That backup is left out of the list and stays on the disk; the others work as usual.
-- **Managed instances, restore on a phone.** «Who is the owner of this instance?» shows the whole name and email address of each account: before, the badges could cover them entirely.
+- **Managed instances, restore on a phone.** «Who is the owner of this instance?» shows the whole name and email address of each account: before, the badges could cover them entirely. On a low screen the window now scrolls, and its buttons can always be reached.
 
 #### 🛠️ Server, API and command line
 

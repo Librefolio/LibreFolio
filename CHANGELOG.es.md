@@ -261,7 +261,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **La copia de una base de datos dañada ya no se conserva en el servidor**: puedes descargarla durante una hora, o hasta que LibreFolio se reinicie. `backup create` sin `--output` termina con código de salida 1.
 - Una copia nueva que no cabe en el disco de tus datos borra primero las antiguas que tus límites de limpieza borrarían de todos modos, cuando eso hace sitio suficiente.
 - Cuando no se puede actualizar la base de datos, el registro termina ahora con unas pocas líneas claras: LibreFolio no arrancó, por qué, qué escribir cuando la actualización lo indica y la página de la guía. El error completo queda encima.
-- Instancias gestionadas: antes de una restauración, LibreFolio dice que el nuevo titular entra con una contraseña nueva, elegida desde el enlace enviado por correo, y que su contraseña anterior y sus vínculos con un proveedor de acceso dejan de ser válidos.
+- **Instancias gestionadas: tras una restauración, el titular puede conservar una contraseña que conoce.** Cuando restauras desde la aplicación eliges qué usuario de la copia pasa a ser el titular. Si el titular actual eres tú y escribes la contraseña de ese usuario, sigue siendo válida, y un correo a la dirección del titular dice que se ha restaurado una copia de seguridad. Con **No tengo esta contraseña**, el titular elige una nueva desde el enlace enviado por correo, como antes. En ambos casos, los vínculos de ese usuario con un proveedor de acceso dejan de ser válidos.
+- Instancias gestionadas: donde se elige el titular, el informe de la restauración ya no tiene **Comprueba una contraseña antes de restaurar**: la contraseña que cuenta se pide, y se comprueba, al confirmar.
 - La imagen Docker completa pesa unos 60 MB menos: las capturas de la guía se comprimen más y a simple vista se ven igual.
 - La guía en línea pesa mucho menos: publica sus capturas solo en WebP. Con una imagen ligera 1.2.1 o anterior, la guía no muestra capturas hasta que actualices.
 - Los diagramas de la guía y sus recuadros de nota, consejo, ejemplo, advertencia y peligro siguen los colores de la app en los dos temas, y sus gráficos se leen bien en el oscuro.
@@ -517,7 +518,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Cuando no se puede leer el estado de una restauración, `backup pending` muestra un comando que restaura la copia de seguridad previa tal como está.
 - En el informe de la restauración, los dos campos de **Comprueba una contraseña antes de restaurar** ahora tienen la misma altura y quedan alineados, uno al lado del otro o uno encima del otro.
 - **Una copia de seguridad conservada cuyos detalles no se pueden leer ya no bloquea las demás.** Cuando el archivo con sus detalles, `state.json`, estaba dañado de cierta manera, la lista de copias no se cargaba, la limpieza automática se detenía y, con una restauración en espera, LibreFolio no arrancaba. Esa copia no aparece en la lista y se queda en el disco; las demás funcionan como siempre.
-- **Instancias gestionadas, restauración en el teléfono.** «¿Quién es el titular de esta instancia?» muestra enteros el nombre y el correo de cada cuenta: antes, las etiquetas podían taparlos por completo.
+- **Instancias gestionadas, restauración en el teléfono.** «¿Quién es el titular de esta instancia?» muestra enteros el nombre y el correo de cada cuenta: antes, las etiquetas podían taparlos por completo. En una pantalla baja la ventana ahora se desplaza, y sus botones siempre se pueden alcanzar.
 
 #### 🛠️ Servidor, API y línea de comandos
 
