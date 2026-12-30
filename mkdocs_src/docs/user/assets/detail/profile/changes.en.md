@@ -36,7 +36,8 @@ table):
   only the ones whose weight moved, the three largest moves, then how many more, and **Show the chart** opens under the
   row the same chart as in the [history](#data-history). A short note under **After** says
   what the two values do not: *First value read*, *Written by hand*, *Corrected by hand*, *Left empty on purpose*, *Back to
-  the value of …*, *Data of … (before, of …)*;
+  the value of …*, *Confirmed by …* (a source reads the value you had written by hand), *Data of … (before, of …)*.
+  A value written by hand on another day than its **True from** also says *Written by hand on …*;
 - **Who** — the person who wrote it by hand, or the source that gave it, with its icon; a value that was already there
   before the profile existed reads **System**.
 

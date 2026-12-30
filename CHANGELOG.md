@@ -39,7 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Coupons in a bond's profile**: the «Coupons» card shows the next coupon (its day and the days to it), the bond's rule, a chart of the rate and the coupons, and the table of the payment days per 100 of nominal, from the start of the page's period to maturity. A click on a coupon in the chart picks its row, and a click on a row picks its coupon; without enough data the card says what is missing and opens «Edit data».
 - **Classification over time**: the Classification card has a «Versions over time» panel, and a «‹ data as of … ›» switcher replaces the dropdown to move between versions. In the panel, countries and sectors each have a line that takes the colour of who wrote the version in force: a source (a circle) or a hand (a diamond), grey where neither has written. The day shown stands out as a column, and a legend names the signs.
-- **«True from» and «Correct» in the asset profile**: a value written by hand in «Edit data» can say the day it is true from (not after today), so the history and the portfolio read it from that day. In a data item's history, a row's menu has «Correct», which changes its value or its day; a row read from a source stays as it is, and the correction is written beside it on that day. A source that repeats a value written by hand is noted «Confirmed by …».
+- **«True from» and «Correct» in the asset profile**: a value written by hand in «Edit data» can say the day it is true from (not after today), so the history and the portfolio read it from that day. In a data item's history, whose table lists the values by that day, a row's menu has «Correct», which changes its value or its day; a row read from a source stays as it is, and the correction is written beside it on that day. A source that repeats a value written by hand is noted «Confirmed by …».
 - **A data item’s history on a time axis**: the window the clock opens now starts with a lane, a band for each period a value was true, in the colour of who wrote it, with the value inside and, where it fits, the name of the source; a mark says a source (a circle), a hand (a diamond) or the value from before the profile (a hollow diamond). A figure that does not fit is left to the tooltip, never cut short. The page’s period is shaded. A click on a row of the table chooses that day on the lane, with its date above, a click on a mark picks its row.
 - **Borsa Italiana fills more of a bond's coupons**: it now gives the interest start date and, for BTP Valore and BTP Più, the step-up coupon schedule and the loyalty bonus when the bond has one, so the coupon calendar shows their amounts.
 - The guide explains an asset's profile over time: the day a value holds from, how to correct a row, and the versions by date.
@@ -82,7 +82,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The invitation, password reset and first setup pages say when their link expires.
 - **Download my data**, in the profile: a ZIP with the transactions of every broker, the reports, the prices, the exchange rates and the files you uploaded, all of which can be imported again.
 - **Turn off the check for new versions** with **Check for a new version** in Settings › Administration › Global Settings. An administrator can still check by hand from the changelog.
-- Administrators see a dot on **Settings**, and in Settings › Administration, when something needs a look: a scheduled job that failed 3 times in a row, the space above 90 % of its limit, or a restore that was rolled back. The status of the scheduler now counts the failures of whichever job fails the most. A dot goes off once you open the place it points to, for you only, and comes back only for something new.
+- Administrators see a dot on **Settings**, and a number on the tabs of Settings › Administration, when something needs a look: a scheduled job that failed 3 times in a row, the space above 90 % of its limit, or a restore that was rolled back. The status of the scheduler now counts the failures of whichever job fails the most. Dots and numbers go off once you open the place they point to, for you only, and come back only for something new.
 - **Sign in with your own provider**: LibreFolio can let people in through an OpenID Connect provider such as Authelia, Authentik, Keycloak, Pocket ID or Rauthy, set up with the `LIBREFOLIO_OIDC_*` variables.
   - New people follow the registration mode and the invitations, and you can ask for a group.
   - A session opened there lasts 24 hours at most.
@@ -102,7 +102,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A nearly full disk refuses what would fill it**: with a space limit or without one, an upload, a broker report, a backup started by hand or a restore is refused when it would leave less than 64 MB free on the disk; the message says how much to free.
 - **A check without room says how much to free.** When the work folder lacks space to check an archive, the restore card names how much space to free there before you check it again.
 - **Hosting panels see which disk lacks room.** `GET /api/v1/panel/status` gives `space_needed`: how much the data volume and the work folder must still gain for the jobs stopped for want of space, or `null`. The check of a restore sent by the panel also says whether the space limit or the disk stops it, and how much room is missing.
-- **Reminder to back up.** After 30 days without a backup, administrators see a dot on the Backup tab, again every 30 days; the tab says how old the last backup is.
+- **Reminder to back up.** After 30 days without a backup, administrators see a number on the Backup tab, again every 30 days; the tab says how old the last backup is.
 - **A damaged database**: a backup that fails because of it says so, and links the page of the guide that explains what to do.
 - **A restore can delete old backups to make room for its safety backup.** When the disk is almost full, LibreFolio lists the backups that may go, so that you can download them first, and deletes only as many as it needs: first those with a damaged database, then the oldest. Without your permission, only those your clean-up limits would delete go. A restore left waiting for room says on its card what it needs now: how much to free, or which backups would have to go, with their downloads and a box to tick to allow it before the restart.
 - The guide has a privacy page for whoever hosts LibreFolio: who can read the data, what the browser stores, what leaves the server and how to answer a request.
@@ -364,6 +364,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Assets table.** The «Tx» filter no longer covers the «Type» title, and the type badge is shown whole. The columns you can switch on (risk figures, «Units/quote») have room for their titles too.
 - **Assets and exchange rates.** Opened directly, by a reload or a saved link, their lists and pages now show the flag of each currency instead of a white one. On the Dashboard and a broker's page, an amount drawn before the list of currencies has loaded no longer stays without its symbol and flag.
 
+#### 🗓️ Asset events and the data editor
+
+- **New event from a dividend or an interest**: the proposed value is now per unit (the amount received ÷ the quantity held, times the quote base: per 100 of nominal for a bond quoted that way). It used to be the whole amount received. When it cannot be worked out, as with an amount in another currency, the field stays empty.
+
 #### 💱 Exchange rates
 
 - **Exchange-rate pair page**: opening another pair shows its own providers, the «All» history and the saved view, and closes the data editor, or the open rates editor of the pair before.
@@ -538,6 +542,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Other pages can no longer show LibreFolio in a frame**, such as a Home Assistant dashboard. To keep doing it, add that page's address to `LIBREFOLIO_FRAME_ANCESTORS`.
 
+#### 🐳 Docker, backups and documentation
+
+- **The Docker image now starts through `python -m backend.app.launcher`**: if your Compose file sets its own `command:`, use the image's one. Otherwise a restore stops the container, which your restart policy has to start again, instead of restarting in place.
+
 #### 🛠️ Server, API and command line
 
 - Every on/off setting now reads the same values as on: `1`, `true`, `on` or `yes`, in any case, spaces around ignored. `LIBREFOLIO_TEST_MODE`, `LIBREFOLIO_DISABLE_DONATION_POPUP` and `LIBREFOLIO_DISABLE_WHATS_NEW` set to `on`, or with spaces around, are now on; a scheduler switch stored as `1`, `yes` or `on` now turns the scheduler on.
@@ -569,7 +577,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The server exits with status 78 when a restore made by 1.3 or 1.4 was left half way, and touches nothing: start once the version you used before.
 - `./dev.py backup pending --recover previous` sets the unreadable state aside and moves no data.
 - In `./dev.py backup pending --json`, `safety_copy` is about the safety backup of that restore, no longer about `.restore/previous/`.
-- **`dev.py backup restore` restarts LibreFolio at once**, also with `--yes` in a script: everybody is stopped while the restore is applied. The command waits for the outcome, five minutes at most. Exit code 0 means that the restore was applied, or that LibreFolio is stopped or blocked and the restore waits for its next start; 1, that it was not applied; 6, that it is confirmed but not applied yet, and needs a look. `--yes` alone never allows deleting backups: when the safety backup may need their room, nothing is restored unless you add `--allow-removing-backups`. Before, the restore waited until you restarted LibreFolio yourself: remove that restart from your scripts, and schedule them for a moment when nobody is working. With LibreFolio stopped, the restore still waits for its next start, 24 hours at most.
+- **`dev.py backup restore` restarts LibreFolio at once**, also with `--yes` in a script: everybody is stopped while the restore is applied. The command waits for the outcome, five minutes at most. Exit code 0 means that the restore was applied, or that LibreFolio is stopped or blocked and the restore waits for its next start; 1, that it was not applied; 6, that it is confirmed but not applied yet, and needs a look. `--yes` alone never allows deleting backups: when the safety backup surely needs their room, nothing is restored unless you add `--allow-removing-backups`; when it only may need it, the restore goes on, and waits if the room is not enough. Before, the restore waited until you restarted LibreFolio yourself: remove that restart from your scripts, and schedule them for a moment when nobody is working. With LibreFolio stopped, the restore still waits for its next start, 24 hours at most.
 
 ## [1.4.0] - 2026-12-14
 

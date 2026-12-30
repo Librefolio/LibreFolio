@@ -74,10 +74,11 @@ The user and group that own the data files, read only when the image is built fr
 
 **Default**: `full`. The two variants: [Image Variants](../../user/installation.md#image-variants-full-and-light).
 
-Two changes are not variables:
+Three changes are not variables:
 
 - 📂 **The data path**: the bind mount in `docker-compose.yml`, for example `./my-data:/app/backend/data/prod-docker`.
 - 📝 **All the configuration**: in `.env`, copied from `.env.example` ([Environment Variables](#4-environment-variables)).
+- 🧠 **A memory limit**, optional: see [Memory](../../user/installation.md#memory).
 
 The first account created in the browser becomes the administrator: no command. To have LibreFolio create it at the first start, from `LIBREFOLIO_ADMIN_EMAIL`: [The Initial Administrator](../configuration_accounts/initial_admin.md#initial-admin).
 

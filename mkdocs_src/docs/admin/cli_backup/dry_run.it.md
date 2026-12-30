@@ -137,7 +137,7 @@ I blocchi fermano il ripristino:
 
 - 🚦 Un archivio alla volta: se è in corso un altro controllo, `❌ Another archive is being checked (from the web interface or another command): try again when it ends`.
 - 🆕 È necessaria solo la directory dei dati, altrimenti `❌ No data directory at <path>`. Come con `-o`, un percorso relativo parte dalla radice del progetto.
-- 🔗 Mantieni `.restore/` e `.restore/stage/`, dove è conservato il rapporto della verifica, come cartelle reali: un collegamento, o un file, al loro posto → `❌ <path> is not a plain folder (a link, or a file): the copy is made in a folder of the data directory`.
+- 🔗 Mantieni come cartelle reali `.restore/` e `.restore/stage/` nella directory dei dati, e `jobs/` nella [cartella di lavoro](../filesystem.md#work-folder): un collegamento, o un file, al loro posto → `❌ <path> is not a plain folder (a link, or a file): the check needs plain folders in the data and work folders`.
 
 ---
 

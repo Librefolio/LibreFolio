@@ -204,6 +204,30 @@ Chaque version est publiée avec ces tags :
 
 ---
 
+## 🧠 Mémoire {: #memory }
+
+LibreFolio n'a pas besoin d'une limite de mémoire : Docker n'en met aucune si vous ne la demandez pas, le fichier Compose non plus, et le serveur prend donc ce qu'il lui faut.
+
+**Si vous fixez une limite, qu'elle soit d'au moins 2 Go.** Mesures dans Docker, avec des données inventées :
+
+| Ce que fait LibreFolio | Mémoire |
+| --- | --- |
+| Rien : il attend | environ 260 Mo |
+| Un [Export IA](ai-export/index.md) de 40 actifs | environ 900 Mo avec un seul cœur de processeur, 1,1 Go avec quatre ou plus |
+| Un grand plan du [Rééquilibreur](tools/portfolio-rebalancer/index.md) : 40 actifs, 5 courtiers | environ 1 Go |
+
+Un seul travail de ce genre peut remplir 1 Go, et deux à la fois peuvent en demander plus : Docker peut alors arrêter le serveur.
+
+Pour fixer une limite, ajoutez cette ligne au service `librefolio` dans `docker-compose.yml`, puis exécutez `docker compose up -d` :
+
+```yaml
+services:
+  librefolio:
+    mem_limit: 2g  # facultatif : sans cette ligne, il n'y a aucune limite
+```
+
+---
+
 ## ⚙️ Options de configuration
 
 Tous les paramètres de LibreFolio, comme le port et la clé de sécurité de session, se trouvent dans le fichier `.env` sous forme de variables d'environnement.

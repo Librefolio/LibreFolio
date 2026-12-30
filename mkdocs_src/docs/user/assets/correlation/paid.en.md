@@ -27,6 +27,8 @@ This section sets risk against reward — how much each asset swung, and what it
 
     On a very volatile asset, the return actually lived through is lower: do not read the height of a dot as what the asset earned. It also comes from prices alone — coupons and dividends are not included yet.
 
+    Under a year, the figure is a projection, not what the asset actually returned, and it can fall below −100 %: the column's help then says so.
+
 ## ⏳ The same figures through time {: #through-time }
 
 1. Choose the **Window**: 3 months, 6 months, 1 year, the page's whole **Period**, or your own from 3 months to 3 years.

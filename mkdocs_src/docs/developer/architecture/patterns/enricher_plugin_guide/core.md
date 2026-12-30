@@ -204,6 +204,29 @@ opening only.
 
 ---
 
+## ✍️ Writing by Hand {: #by-hand }
+
+Two requests write a value in the user's name.
+
+**`POST /assets` and `PATCH /assets`** take `profile` (voice → value) and, beside it, `profile_since` (voice → the day
+that value is true from). A voice without a day takes today.
+
+On `PATCH /assets` a day is refused (`profileSinceInvalid`) when it is in the future, when `profile` has no value for
+that voice, or when the value was taken from a source.
+
+**`PATCH /assets/profile`** («Correct») changes a row that is already there: `value`, `since`, or both. A `value` of
+`null` empties it on purpose.
+
+| The row | What happens |
+|---|---|
+| Written by hand, or from before the profile | Changed in place; a new day writes it again, with a new id |
+| Written by a source | Left as it is: a row by hand is written beside it |
+
+The answer's `row_id` is the row the value is in now. As «Dimentica» does, the request sends back `as_of`, and a row
+written after it is refused (409 `PROFILE_UPDATES_NEWER`). The whole request is applied, or none of it.
+
+---
+
 ## 🦎 Case Study: CoinGecko, a Shared Account {: #coingecko }
 
 `backend/app/services/enricher_providers/coingecko/plugin.py` reads the profile of a cryptocurrency beside the
