@@ -1,9 +1,7 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import {fileURLToPath} from 'node:url';
 import {expect, test, type Page} from '../fixtures/playwright';
 import {waitForSettled} from '../fixtures/app-events';
 import {login} from '../fixtures/auth-helpers';
+import {ANSWER_TIMEOUT, fulfillWith, isRecord, jsonOf} from '../fixtures/galleryRiskLab';
 import {TEST_USER} from '../fixtures/test-users';
 
 /**
@@ -11,14 +9,12 @@ import {TEST_USER} from '../fixtures/test-users';
  *
  * The dashboard is served a synthetic report whose history is one step a day for 26 years (the shape of a real history: the
  * value changes whenever a price does). On a plot a few hundred pixels wide that is far over the density a line takes, so the
- * chart groups the days into weeks or months, and the badge says so. The report is the captured `dashboard-report.json` with
+ * chart groups the days into weeks or months, and the badge says so. The report is the user's own, asked of the server, with
  * its `history` replaced, so every other section keeps the shape the schema accepts. Nothing here reads a number or a
  * translated word: the badge's own `data-resolution` is the contract.
  *
  * Own browser context and an intercepted response, nothing shared: parallel by default.
  */
-
-const FIXTURE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dashboard-report.json');
 
 /** A served history: one step every `everyDays` days, `count` of them, from `firstDay`. */
 interface Shape {
@@ -38,12 +34,10 @@ function dayAt(firstDay: string, days: number): string {
     return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }
 
-/** The captured report with a history of this shape in place of its own year. */
-function longHistoryReport(shape: Shape): Record<string, unknown> {
-    const report = JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as {history: Array<Record<string, unknown>>; range: {start: string; end: string}; mwrr_line: unknown[]} & Record<string, unknown>;
-    const template = report.history[0];
+/** A history of this shape, each step written over `template`, a step the server sent. */
+function longHistory(template: Record<string, unknown>, shape: Shape): Array<Record<string, unknown>> {
     const amount = (value: number) => ({code: 'EUR', amount: value.toFixed(2)});
-    report.history = Array.from({length: shape.count}, (_, index) => ({
+    return Array.from({length: shape.count}, (_, index) => ({
         ...template,
         date: dayAt(shape.firstDay, index * shape.everyDays),
         through: dayAt(shape.firstDay, index * shape.everyDays + shape.everyDays - 1),
@@ -53,14 +47,19 @@ function longHistoryReport(shape: Shape): Record<string, unknown> {
         twrr: (index / 1e5).toFixed(6),
         roi: (index / 1e5).toFixed(6),
     }));
-    report.range = {start: shape.firstDay, end: dayAt(shape.firstDay, shape.count * shape.everyDays - 1)};
-    report.mwrr_line = [];
-    return report;
 }
 
+/** Every report with a history reaches the page with the long one; the others (the positions, the candles) as they came. */
 async function serveLongHistory(page: Page, shape: Shape): Promise<void> {
-    const body = JSON.stringify(longHistoryReport(shape));
-    await page.route('**/api/v1/portfolio/report', (route) => route.fulfill({status: 200, contentType: 'application/json', body}));
+    await page.route('**/api/v1/portfolio/report', async (route) => {
+        const response = await route.fetch({timeout: ANSWER_TIMEOUT});
+        const report = await jsonOf(response);
+        if (!response.ok() || !isRecord(report) || !Array.isArray(report.history) || report.history.length === 0) return route.fulfill({response});
+        report.history = longHistory(report.history[0], shape);
+        report.range = {start: shape.firstDay, end: dayAt(shape.firstDay, shape.count * shape.everyDays - 1)};
+        report.mwrr_line = [];
+        await fulfillWith(route, response, report);
+    });
 }
 
 test.describe('the growth chart on a 26-year history', () => {

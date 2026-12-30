@@ -6,7 +6,8 @@ import {withoutGrowthOperations} from '../fixtures/growthOperations';
 import {showChartTooltip} from '../fixtures/charts';
 import {optionsClosed} from '../fixtures/probe';
 import {focusHeaderControlByKeyboard} from '../fixtures/headerKeyboardFocus';
-import {TEST_USER} from '../fixtures/test-users';
+import {daysAgoIso, todayIso} from '../fixtures/dates';
+import {TEST_DEMO, TEST_USER} from '../fixtures/test-users';
 
 /**
  * Dashboard charts & view matrix.
@@ -2840,5 +2841,61 @@ test.describe('Dashboard — the Transactions tab has checkboxes and a selection
 
         await expect(checkbox).toHaveAttribute('data-state', 'checked');
         await expect(table.getByTestId('selection-toolbar'), 'the selection bar counts the ticked row').toHaveAttribute('data-selected-count', '1', {timeout: 5_000});
+    });
+});
+
+/**
+ * The whole report of «Demo» (demo_year.py), as the guide's pictures and the public demo show it, against the schema the client
+ * applies to every answer: a report it refuses reaches no card, and a section the schema no longer knows is dropped in silence.
+ * Read only, on brokers nobody else can open.
+ */
+test.describe('The report of «Demo» with every section', () => {
+    const SECTIONS = ['summary', 'history', 'allocation_history', 'breakdown', 'positions_contribution', 'broker_pnl_history', 'pnl_candles', 'income_history', 'cost_history', 'deposit_history', 'acquisition_funding', 'coupon_calendar'];
+
+    test('is accepted by the client, fills every section, and each allocation adds up to 100 %', async ({page}) => {
+        await login(page, TEST_DEMO);
+        const response = await page.request.post('/api/v1/portfolio/report', {
+            data: {date_range: {start: daysAgoIso(365), end: todayIso()}, ...Object.fromEntries(SECTIONS.map((section) => [`include_${section}`, true]))},
+        });
+        expect(response.ok(), `POST /portfolio/report answered HTTP ${response.status()}`).toBe(true);
+        const parsed = schemas.PortfolioReportResponse.safeParse(await response.json());
+        expect(parsed.success ? [] : parsed.error.issues.map(({code, path}) => `${code} at ${path.join('.')}`)).toEqual([]);
+
+        type Slice = {value: string | null; amount: string};
+        const report = parsed.data as unknown as {
+            summary: {holdings: unknown[]; by_broker: unknown[]} & Record<'allocation_by_type' | 'allocation_by_sector' | 'allocation_by_geography', Slice[]>;
+            history: unknown[];
+            allocation_history: Record<'type' | 'sector' | 'geography', Array<{components: Slice[]}>>;
+            positions_contribution: {positions: unknown[]; other_effects: unknown[]};
+            pnl_candles: {points: unknown[]};
+            income_history: {points: unknown[]};
+            coupon_calendar: {bonds: unknown[]; months: unknown[]};
+        };
+        const {summary, history, allocation_history: days} = report;
+        const filled = {
+            holdings: summary.holdings,
+            brokers: summary.by_broker,
+            history,
+            types: days.type,
+            sectors: days.sector,
+            countries: days.geography,
+            positions: report.positions_contribution.positions,
+            effects: report.positions_contribution.other_effects,
+            candles: report.pnl_candles.points,
+            income: report.income_history.points,
+            bonds: report.coupon_calendar.bonds,
+            months: report.coupon_calendar.months,
+        };
+        expect(
+            Object.entries(filled).flatMap(([name, rows]) => (rows?.length > 0 ? [] : [name])),
+            'sections missing or empty once the schema has read them',
+        ).toEqual([]);
+
+        // Each share is rounded to two decimals, so a list is off by half a hundredth per slice at most. One worth nothing has no shares.
+        const lists = [summary.allocation_by_type, summary.allocation_by_sector, summary.allocation_by_geography, ...[...days.type, ...days.sector, ...days.geography].map(({components}) => components)];
+        const worth = lists.filter((slices) => slices.some(({value}) => value !== null));
+        expect(worth.length, 'no allocation has a share').toBeGreaterThan(3);
+        const total = (slices: Slice[]) => slices.reduce((sum, {value}) => sum + Number(value ?? 0), 0);
+        expect(worth.filter((slices) => Math.abs(total(slices) - 100) > 0.005 * slices.length + 1e-9).length, 'allocations whose shares do not add up to 100 %').toBe(0);
     });
 });

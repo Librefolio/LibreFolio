@@ -114,7 +114,7 @@ function paymentDay(spec: Day, reference: string, isNext: boolean) {
 }
 
 /** The invented `coupon_calendar` section, checked against the API's own schema. */
-export function inventedCouponSection(options: InventedCouponOptions = {}) {
+function inventedCouponSection(options: InventedCouponOptions = {}) {
     const today = dayFromToday(0);
     const reference = dayFromToday(-(options.periodToDaysAgo ?? 0));
     const days = (specs: Day[]) => {

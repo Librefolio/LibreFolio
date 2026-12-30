@@ -55,7 +55,7 @@ LOOK = {
         "Lotti FIFO: colori dei broker generati dalla posizione in lista, quindi cambiano se si elimina un broker. SPLIT nel Gantt è `#ca8a04` (contrasto 2.94:1, già scartato a ottobre) (P9). Il grafico WAC usa verdi e rossi chiari diversi (`#86efac` / `#fca5a5`).",
         "Scheda Rischio: istogrammi, sott'acqua, simulazioni; confrontare i colori con quelli di Asset e Laboratorio di rischio.",
         "Menu laterale (mobile `menu-open`): `bg-libre-green`, forzato in scuro a `#166534`.",
-        "Attenzione: quasi tutta la dashboard della gallery usa dati registrati (REPLAY); dal vivo i numeri e le forme saranno diversi.",
+        "La dashboard della gallery usa i dati di «Demo»: dal vivo, con altri dati, i numeri e le forme saranno diversi.",
     ],
     "security": [
         "Indicatore di sicurezza della connessione: nessuna variante scura nel componente (`ConnectionSecurityIndicator.svelte`); verificarlo in scuro.",
@@ -196,7 +196,7 @@ NOTES_HEADER = """# Note della designer — Review colori LibreFolio
 - Dispositivi: **desktop 1280×720** (alcune schermate desktop sono più alte per mostrare un blocco intero;
   dal vivo bisogna scorrere) e **mobile 430×932** (iPhone 14 Pro Max).
 - Le schermate hanno animazioni ferme, puntatore fuori dall'area e dati di esempio. Alcune usano dati
-  **REPLAY/MOCK** (indicati nelle tabelle) che dal vivo non si vedono identici.
+  **MOCK** (indicati nelle tabelle) che dal vivo non si vedono identici.
 - I file originali sono in `{snap_rel}/png/<dispositivo>/<lingua>/<tema>/<area>/<nome>.png`.
 
 ### 1.2 App dal vivo (per hover, focus, menu e interazioni)
@@ -294,7 +294,7 @@ Per ognuna: ✏️ **Decisione** e ✏️ **Perché**. Le domande vengono dalla 
 
 Ogni area ha: tabella di navigazione (🖥 desktop · 📱 mobile apre la gallery), «Cosa guardare» (spunti
 dall'analisi, da confermare a schermo) e le righe ✏️ per le note.
-**REPLAY/MOCK** = dati finti o registrati: dal vivo non si vede identico.
+**MOCK** = dati finti: dal vivo non si vede identico.
 """
 
 NOTES_FOOTER = """
