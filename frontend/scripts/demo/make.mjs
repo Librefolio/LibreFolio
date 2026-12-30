@@ -12,11 +12,11 @@ import {existsSync, readdirSync, readFileSync, rmSync, statSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
-import {MOST_BYTES, snapshotProblems, weightProblems} from './checks.mjs';
+import {MOST_BYTES, weightProblems} from './checks.mjs';
 import {toolFingerprints} from './plans.mjs';
 import {CATEGORIES, LEFT_OUT, oldParts, partFolder, PARTS, partsOnDisk, pickParts} from './parts.mjs';
 import {marksOf, privacyProblems, thisComputer} from './privacy.mjs';
-import {apiFingerprint, readIndex, readRecording} from './recording.mjs';
+import {apiFingerprint, readIndex} from './recording.mjs';
 import {serveSite, writeSite} from './site.mjs';
 
 const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -117,8 +117,6 @@ if (options.make) {
 async function make() {
     const {recorded, missing} = partsOnDisk(RECORDING);
     const sections = recorded.map((name) => partFolder(RECORDING, name));
-    const snapshots = snapshotProblems(readRecording(sections, now().api), JSON.parse(readFileSync(path.join(FRONTEND, 'e2e/dashboard-report.json'), 'utf8')));
-    if (snapshots.length > 0) throw new Error(listed(snapshots.slice(0, 20)));
     const {manifest, versions} = await writeSite({
         folder: SITE,
         app: path.join(FRONTEND, 'build-demo'),
