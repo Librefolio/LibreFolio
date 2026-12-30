@@ -61,7 +61,7 @@ distribución sectorial, la distribución geográfica y la descripción; hacer c
   **Área** muestra todo el historial, apilado, como en el panel. Una entrada tiene el mismo color en ambos gráficos. La
   ventana recuerda tu elección en este navegador.
   Una participación con un solo país o sector no tiene gráfico.
-- Debajo, la misma tabla que en **Últimos cambios**, con todos los cambios de este dato, y el mismo **Olvidar**.
+- Debajo, la misma tabla que en **Últimos cambios**, con todos los cambios de este dato, en el orden de **Cierto desde**: una corrección del pasado queda en su día. Tiene el mismo **Olvidar**.
 - Un texto no tiene gráfico.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">

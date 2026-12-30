@@ -62,7 +62,7 @@ distribuzione settoriale, della distribuzione geografica e della descrizione; an
   **Area** mostra l'intera cronologia, impilata, come nella dashboard. Una voce ha lo stesso colore in entrambi i grafici. La
   finestra ricorda la tua scelta in questo browser.
   Una quota con un solo paese o settore non ha grafico.
-- Sotto, la stessa tabella di **Ultime variazioni**, con ogni modifica di questa singola voce, e lo stesso comando **Dimentica**.
+- Sotto, la stessa tabella di **Ultime variazioni**, con ogni modifica di questa singola voce, in ordine di **Vero dal**: una correzione del passato sta al suo giorno. C'è lo stesso comando **Dimentica**.
 - Un testo non ha grafico.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">

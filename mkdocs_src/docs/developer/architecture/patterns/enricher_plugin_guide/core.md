@@ -152,12 +152,12 @@ So a source that goes silent shows up within a month, while one that gives the s
 
 ## 🧾 Latest Changes and «Dimentica» {: #changes }
 
-`POST /assets/profile/query` with `changes` adds one page of changes (twenty, newest first in (`read_on`, `id`) order):
+`POST /assets/profile/query` with `changes` adds one page of changes (twenty, newest first):
 
-| Request | What it lists |
-|---|---|
-| `changes: {}` | The «Latest changes» panel of the «Profile» tab. For a volatile voice, only the rows written by hand and the source row that replaces one |
-| `changes: {"key": k}` | Every row of one voice («History of the data») |
+| Request | What it lists | Order |
+|---|---|---|
+| `changes: {}` | The «Latest changes» panel of the «Profile» tab. For a volatile voice, only the rows written by hand and the source row that replaces one | When each row was written (`created_at`, `id`): a correction of the past, made today, is on top |
+| `changes: {"key": k}` | Every row of one voice («History of the data») | The day each value is true from (`read_on`, `id`), as its lane draws it |
 
 Each change (`FAProfileChange`) carries:
 
