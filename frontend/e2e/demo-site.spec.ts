@@ -557,12 +557,9 @@ const closestSince = async (page: Page, from: number) => {
 };
 /** What the log says of a set cut from the recorded one. */
 const SET_CUT = '/api/v1/risk/query: example';
-/** Whether the laboratory leaves out some of the assets chosen, for want of prices or of rates in the period: only the whole set is recorded. */
-const isPartOfASet = (page: Page) =>
-    page.evaluate(() => {
-        const {selected = '0', parked = '0'} = document.querySelector<HTMLElement>('[data-testid="risk-selected-count"]')?.dataset ?? {};
-        return Number(selected) > 0 && Number(parked) > 0;
-    });
+const LABORATORY = '/assets?tab=correlation';
+/** The periods over which the laboratory leaves out some of its assets, for want of rates: only the whole set is recorded. Over any other, a set cut is a hole. */
+const LEAVES_SOME_OUT = ['2Y', '3Y', '5Y', '10Y'];
 /** Each ready period in turn, on the page that is open: exact when it was recorded, the closest one and the bar otherwise. */
 async function choosePeriods(page: Page, where: string, chosen: readonly string[], recorded: readonly string[]): Promise<string[]> {
     const wrong: string[] = [];
@@ -585,7 +582,7 @@ async function choosePeriods(page: Page, where: string, chosen: readonly string[
         const closest = await closestSince(page, before);
         // On some days of the year two ready periods begin together: recorded as one, they are both.
         const wasPart = isPart;
-        isPart = await isPartOfASet(page);
+        isPart = where === LABORATORY && LEAVES_SOME_OUT.includes(preset);
         if (isPart) {
             // Its calendar is not the recorded set's, so the figures are close and not the same: the bar must not be silent.
             await expect(page.getByTestId('demo-bar'), `${where}, ${preset}: some of the assets`).toHaveAttribute('data-state', 'example');
@@ -876,7 +873,7 @@ test('a ready period is the one recorded; one left out for the portfolio is the 
     for (const [path, recorded] of [
         ['/dashboard', PORTFOLIO_PERIODS[3]],
         ['/assets', PERIODS],
-        ['/assets?tab=correlation', PERIODS],
+        [LABORATORY, PERIODS],
         ['/fx', PERIODS],
     ] as Array<[string, readonly string[]]>) {
         await page.goto(path);
