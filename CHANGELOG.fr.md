@@ -185,6 +185,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Le portefeuille est mesuré tel que vous l'avez vraiment détenu** : dans « Suis-je payé pour ce risque ? », ses chiffres, son bêta, sa corrélation et les barres par année face à un indice de référence lisent maintenant son histoire réelle, jour par jour, et non plus les positions actuelles projetées dans le passé. La contribution au risque et « Que se passe-t-il si… ? » utilisent toujours les positions que vous avez aujourd'hui.
 - Sur un écran large, « Suis-je payé pour ce risque ? » dessine le rendement par année à côté du graphique risque/rendement, qui a désormais son propre titre.
 - **L'onglet Risque sur téléphone, une question à la fois** : sur un écran étroit l'onglet — Tableau de bord, courtiers, un actif — affiche une question, avec des flèches vers la suivante et un menu qui les énumère toutes, chacune avec ses chiffres principaux. Sur un écran large toutes les questions restent sur la page et une barre avec leurs noms suit le défilement.
+- **Le rendement annuel sur moins d'un an dit qu'il est une projection** : l'aide de « Rend. annuel », dans le laboratoire de risque et dans l'onglet **Risque**, explique que la moyenne d'une courte période est ramenée à une année ; ce n'est donc pas ce que l'actif a rapporté, et elle peut même descendre sous −100 %.
 
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 

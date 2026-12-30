@@ -185,6 +185,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **La cartera se mide como la tuviste de verdad**: en «¿Me están pagando por este riesgo?» sus cifras, su beta, su correlación y las barras por año frente a un índice de referencia leen ahora su historia real, día a día, y ya no las posiciones de hoy proyectadas al pasado. La contribución al riesgo y «¿Qué pasa si…?» siguen usando las posiciones que tienes hoy.
 - En una pantalla ancha, «¿Me están pagando por este riesgo?» dibuja la rentabilidad por año junto al gráfico de riesgo y rentabilidad, que ahora tiene su propio título.
 - **La pestaña Riesgo en el teléfono, una pregunta cada vez**: en una pantalla estrecha la pestaña — Panel, brókers, un activo — muestra una pregunta, con flechas a la siguiente y un menú que las enumera todas, cada una con sus cifras principales. En una pantalla ancha todas las preguntas siguen en la página y una barra con sus nombres acompaña el desplazamiento.
+- **La rentabilidad anual de menos de un año dice que es una proyección**: la ayuda de «Rent. anual», en el laboratorio de riesgo y en la pestaña **Riesgo**, explica que la media de un periodo corto se lleva a un año, así que no es lo que rindió el activo y puede incluso bajar de −100 %.
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 

@@ -185,6 +185,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The portfolio is measured as you really held it**: in «Am I being paid for this risk?» its figures, its beta and correlation, and the yearly bars against a benchmark now read its real history, day by day, no longer today's holdings projected into the past. Risk contribution and «What if…?» still use the holdings you have today.
 - On a wide screen, «Am I being paid for this risk?» draws the return by year beside the risk/return chart, which now has a title of its own.
 - **The Risk tab on a phone, one question at a time**: on a narrow screen the tab — Dashboard, brokers, an asset — shows one question, with arrows to the next and a menu that lists them all, each with its main figures. On a wide screen every question stays on the page and a bar with their names follows the scroll.
+- **The annual return over less than a year says it is a projection**: the help on «Ann. return», in the risk lab and in the **Risk** tab, explains that the average of a short period is scaled to a year, so it is not what the asset returned and can even fall below −100%.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
