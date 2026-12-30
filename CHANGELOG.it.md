@@ -515,8 +515,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Una nuova installazione il cui primissimo avvio viene interrotto mentre crea il database non resta più inutilizzabile: l'avvio successivo lo crea di nuovo. LibreFolio lo fa solo quando il database contiene soltanto le proprie impostazioni predefinite; altrimenti lo lascia com'è, e il log dice cosa fare.
 - Dopo **Ripristina e riavvia**, un ripristino che è ancora in attesa lo dice, invece di «Il ripristino non è riuscito».
 - Quando lo stato di un ripristino non si può leggere, `backup pending` scrive un comando che ripristina il backup di sicurezza così com'è.
-- Nel rapporto del ripristino, i due campi di **Verifica una password prima di ripristinare** ora sono allineati quando stanno affiancati.
+- Nel rapporto del ripristino, i due campi di **Verifica una password prima di ripristinare** ora hanno la stessa altezza e sono allineati, affiancati o uno sopra l'altro.
 - **Un backup conservato di cui non si leggono i dettagli non blocca più gli altri.** Quando il file con i suoi dettagli, `state.json`, era danneggiato in un certo modo, l'elenco dei backup non si caricava, la pulizia automatica si fermava e, con un ripristino in attesa, LibreFolio non si avviava. Quel backup non compare nell'elenco e resta sul disco; gli altri funzionano come sempre.
+- **Istanze gestite, ripristino sul telefono.** «Chi è il titolare di questa istanza?» mostra per intero il nome e l'email di ogni account: prima le etichette potevano nasconderli del tutto.
 
 #### 🛠️ Server, API e riga di comando
 
