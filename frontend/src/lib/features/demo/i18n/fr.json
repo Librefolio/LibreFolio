@@ -18,7 +18,7 @@
       },
       "example": {
         "title": "Chiffres d’exemple.",
-        "body": "La démo ne recalcule pas : ce résultat est enregistré et ne suit pas les valeurs saisies."
+        "body": "La démo ne recalcule pas : ce résultat est enregistré et peut être différent dans l’app."
       },
       "download": {
         "title": "Pas de téléchargement dans la démo.",
