@@ -100,9 +100,10 @@ Sans message, LibreFolio signale quelques points qu'un administrateur devrait re
 | Une tâche des données de marché a échoué trois fois de suite ou plus | **Paramètres Globaux** › **Tâche de mise à jour** |
 | L'espace utilisé dépasse 90 % de sa limite | **Paramètres Globaux** › **Mémoire** |
 | Une restauration a été annulée | **Sauvegarde** |
+| Aucune sauvegarde saine depuis plus de 30 jours, ou aucune restante après qu'une restauration a fait de la place | **Sauvegarde** |
 
 - 👁️ Ouvrez cet endroit et ses points s'éteignent, pour vous, sur tous vos appareils. Les autres administrateurs gardent les leurs.
-- 🔁 Ils reviennent pour du nouveau : une autre restauration annulée, des échecs qui recommencent après une exécution réussie, ou l'espace de nouveau au-dessus du seuil après être passé dessous.
+- 🔁 Ils reviennent pour du nouveau : une autre restauration annulée, des échecs qui recommencent après une exécution réussie, l'espace de nouveau au-dessus du seuil après être passé dessous, ou 30 jours de plus sans sauvegarde.
 - 🛡️ Le nombre des contrôles de sécurité est différent : il reste tant qu'ils ne sont pas résolus.
 
 ---

@@ -101,9 +101,10 @@ Without a message, LibreFolio marks a few things an administrator should look at
 | A market data job failed three runs in a row or more | **Global Settings** › **Update Job** |
 | The space used is above 90 % of its limit | **Global Settings** › **Memory** |
 | A restore was rolled back | **Backup** |
+| No sound backup for more than 30 days, or none left after a restore made room | **Backup** |
 
 - 👁️ Open that place and its dots go off, for you, on every device. The other administrators keep theirs.
-- 🔁 They come back for something new: another rolled-back restore, failures that start again after a run that ended well, or the space back above the line after it was below.
+- 🔁 They come back for something new: another rolled-back restore, failures that start again after a run that ended well, the space back above the line after it was below, or another 30 days without a backup.
 - 🛡️ The number of the security checks is different: it stays until they are solved.
 
 ---
