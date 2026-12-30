@@ -102,7 +102,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A nearly full disk refuses what would fill it**: with a space limit or without one, an upload, a broker report, a backup started by hand or a restore is refused when it would leave less than 64 MB free on the disk; the message says how much to free.
 - **A check without room says how much to free.** When the work folder lacks space to check an archive, the restore card names how much space to free there before you check it again.
 - **Hosting panels see which disk lacks room.** `GET /api/v1/panel/status` gives `space_needed`: how much the data volume and the work folder must still gain for the jobs stopped for want of space, or `null`. The check of a restore sent by the panel also says whether the space limit or the disk stops it, and how much room is missing.
-- **Reminder to back up.** After 30 days without a backup, administrators see a dot on the Backup tab, again every 30 days; the tab says how old the last backup is.
+- **Reminder to back up.** After 30 days without a backup, administrators see a number on the Backup tab, again every 30 days; the tab says how old the last backup is.
 - **A damaged database**: a backup that fails because of it says so, and links the page of the guide that explains what to do.
 - **A restore can delete old backups to make room for its safety backup.** When the disk is almost full, LibreFolio lists the backups that may go, so that you can download them first, and deletes only as many as it needs: first those with a damaged database, then the oldest. Without your permission, only those your clean-up limits would delete go. A restore left waiting for room says on its card what it needs now: how much to free, or which backups would have to go, with their downloads and a box to tick to allow it before the restart.
 - The guide has a privacy page for whoever hosts LibreFolio: who can read the data, what the browser stores, what leaves the server and how to answer a request.
@@ -536,6 +536,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Other pages can no longer show LibreFolio in a frame**, such as a Home Assistant dashboard. To keep doing it, add that page's address to `LIBREFOLIO_FRAME_ANCESTORS`.
 
+#### 🐳 Docker, backups and documentation
+
+- **The Docker image now starts through `python -m backend.app.launcher`**: if your Compose file sets its own `command:`, use the image's one. Otherwise a restore stops the container, which your restart policy has to start again, instead of restarting in place.
+
 #### 🛠️ Server, API and command line
 
 - Every on/off setting now reads the same values as on: `1`, `true`, `on` or `yes`, in any case, spaces around ignored. `LIBREFOLIO_TEST_MODE`, `LIBREFOLIO_DISABLE_DONATION_POPUP` and `LIBREFOLIO_DISABLE_WHATS_NEW` set to `on`, or with spaces around, are now on; a scheduler switch stored as `1`, `yes` or `on` now turns the scheduler on.
@@ -567,7 +571,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The server exits with status 78 when a restore made by 1.3 or 1.4 was left half way, and touches nothing: start once the version you used before.
 - `./dev.py backup pending --recover previous` sets the unreadable state aside and moves no data.
 - In `./dev.py backup pending --json`, `safety_copy` is about the safety backup of that restore, no longer about `.restore/previous/`.
-- **`dev.py backup restore` restarts LibreFolio at once**, also with `--yes` in a script: everybody is stopped while the restore is applied. The command waits for the outcome, five minutes at most. Exit code 0 means that the restore was applied, or that LibreFolio is stopped or blocked and the restore waits for its next start; 1, that it was not applied; 6, that it is confirmed but not applied yet, and needs a look. `--yes` alone never allows deleting backups: when the safety backup may need their room, nothing is restored unless you add `--allow-removing-backups`. Before, the restore waited until you restarted LibreFolio yourself: remove that restart from your scripts, and schedule them for a moment when nobody is working. With LibreFolio stopped, the restore still waits for its next start, 24 hours at most.
+- **`dev.py backup restore` restarts LibreFolio at once**, also with `--yes` in a script: everybody is stopped while the restore is applied. The command waits for the outcome, five minutes at most. Exit code 0 means that the restore was applied, or that LibreFolio is stopped or blocked and the restore waits for its next start; 1, that it was not applied; 6, that it is confirmed but not applied yet, and needs a look. `--yes` alone never allows deleting backups: when the safety backup surely needs their room, nothing is restored unless you add `--allow-removing-backups`; when it only may need it, the restore goes on, and waits if the room is not enough. Before, the restore waited until you restarted LibreFolio yourself: remove that restart from your scripts, and schedule them for a moment when nobody is working. With LibreFolio stopped, the restore still waits for its next start, 24 hours at most.
 
 ## [1.4.0] - 2026-12-14
 

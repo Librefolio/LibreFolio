@@ -102,7 +102,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Un disco quasi pieno rifiuta ciò che lo riempirebbe**: con un limite di spazio o senza, un caricamento, un report del broker, un backup avviato a mano o un ripristino vengono rifiutati quando lascerebbero meno di 64 MB liberi sul disco; il messaggio dice quanto liberare.
 - **Un controllo senza spazio dice quanto liberare.** Quando nella cartella di lavoro manca lo spazio per controllare un archivio, la scheda del ripristino dice quanto spazio liberare lì prima di controllarlo di nuovo.
 - **I pannelli di hosting vedono quale disco è a corto di spazio.** `GET /api/v1/panel/status` dà `space_needed`: quanto devono ancora guadagnare il volume dei dati e la cartella di lavoro per i lavori fermati per mancanza di spazio, oppure `null`. Il controllo di un ripristino inviato dal pannello dice anche se lo ferma il limite di spazio o il disco, e quanto spazio manca.
-- **Promemoria del backup.** Dopo 30 giorni senza un backup gli amministratori vedono un puntino sulla scheda Backup, e di nuovo ogni 30 giorni; la scheda dice quanto è vecchio l'ultimo backup.
+- **Promemoria del backup.** Dopo 30 giorni senza un backup gli amministratori vedono un numero sulla scheda Backup, e di nuovo ogni 30 giorni; la scheda dice quanto è vecchio l'ultimo backup.
 - **Database danneggiato**: un backup che fallisce per questo motivo lo dice, e porta alla pagina della guida che spiega che cosa fare.
 - **Un ripristino può cancellare vecchi backup per fare posto al suo backup di sicurezza.** Se il disco è quasi pieno, LibreFolio elenca i backup che potrebbero andare via, così puoi scaricarli prima, e cancella solo quelli che servono: prima quelli con il database danneggiato, poi i più vecchi. Senza il tuo permesso vanno via solo quelli che i tuoi limiti di pulizia cancellerebbero. Un ripristino rimasto in attesa di spazio dice nella sua scheda che cosa serve ora: quanto spazio liberare, oppure quali backup dovrebbero andare via, da scaricare lì stesso, con una casella da spuntare per permetterlo prima del riavvio.
 - La guida ha una pagina sulla privacy per chi ospita LibreFolio: chi può leggere i dati, che cosa conserva il browser, che cosa esce dal server e come rispondere a una richiesta.
@@ -536,6 +536,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - **LibreFolio non si lascia più mostrare nel riquadro di un'altra pagina**, come un pannello di Home Assistant. Per continuare a farlo, aggiungi l'indirizzo di quella pagina a `LIBREFOLIO_FRAME_ANCESTORS`.
 
+#### 🐳 Docker, backup e documentazione
+
+- **L'immagine Docker ora si avvia con `python -m backend.app.launcher`**: se il tuo file Compose imposta un proprio `command:`, usa quello dell'immagine. Altrimenti un ripristino ferma il container, che la tua politica di riavvio deve far ripartire, invece di riavviare sul posto.
+
 #### 🛠️ Server, API e riga di comando
 
 - Ogni impostazione acceso/spento ora legge gli stessi valori come acceso: `1`, `true`, `on` o `yes`, in maiuscolo o minuscolo, con gli spazi attorno ignorati. `LIBREFOLIO_TEST_MODE`, `LIBREFOLIO_DISABLE_DONATION_POPUP` e `LIBREFOLIO_DISABLE_WHATS_NEW` impostate su `on`, o con spazi attorno, ora sono accese; un interruttore dello scheduler salvato come `1`, `yes` o `on` ora accende lo scheduler.
@@ -567,7 +571,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Il server termina con stato di uscita 78 quando un ripristino della 1.3 o della 1.4 è rimasto a metà, e non tocca niente: avvia una volta la versione che usavi prima.
 - `./dev.py backup pending --recover previous` mette da parte lo stato illeggibile e non sposta nessun dato.
 - In `./dev.py backup pending --json`, `safety_copy` riguarda il backup di sicurezza di quel ripristino, non più `.restore/previous/`.
-- **`dev.py backup restore` riavvia subito LibreFolio**, anche con `--yes` in uno script: tutti restano fermi mentre il ripristino viene applicato. Il comando attende l'esito, al massimo cinque minuti. Il codice di uscita 0 dice che il ripristino è stato applicato, o che LibreFolio è fermo o bloccato e il ripristino attende il suo prossimo avvio; 1 che non è stato applicato; 6 che è confermato ma non ancora applicato, e va controllato. `--yes` da solo non permette mai di cancellare backup: se al backup di sicurezza può servire il loro spazio, non viene ripristinato niente, a meno di aggiungere `--allow-removing-backups`. Prima il ripristino aspettava che riavviassi tu LibreFolio: togli quel riavvio dai tuoi script e pianificali per un momento in cui nessuno lavora. Con LibreFolio fermo, il ripristino attende ancora il suo prossimo avvio, al massimo 24 ore.
+- **`dev.py backup restore` riavvia subito LibreFolio**, anche con `--yes` in uno script: tutti restano fermi mentre il ripristino viene applicato. Il comando attende l'esito, al massimo cinque minuti. Il codice di uscita 0 dice che il ripristino è stato applicato, o che LibreFolio è fermo o bloccato e il ripristino attende il suo prossimo avvio; 1 che non è stato applicato; 6 che è confermato ma non ancora applicato, e va controllato. `--yes` da solo non permette mai di cancellare backup: se al backup di sicurezza serve di sicuro il loro spazio, non viene ripristinato niente, a meno di aggiungere `--allow-removing-backups`; se invece può soltanto servirgli, il ripristino va avanti, e aspetta se lo spazio non basta. Prima il ripristino aspettava che riavviassi tu LibreFolio: togli quel riavvio dai tuoi script e pianificali per un momento in cui nessuno lavora. Con LibreFolio fermo, il ripristino attende ancora il suo prossimo avvio, al massimo 24 ore.
 
 ## [1.4.0] - 2026-12-14
 
