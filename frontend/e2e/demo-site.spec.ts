@@ -555,6 +555,14 @@ const closestSince = async (page: Page, from: number) => {
     const lines = await page.evaluate((start) => (globalThis as unknown as DemoPage).__lfDemo.log.slice(start).filter(({outcome}) => outcome === 'nearest'), from);
     return [...new Set(lines.flatMap(({url, notices = []}) => notices.map((notice) => (notice.kind === 'period' ? notice.start! : `${url}: ${notice.kind}`))))];
 };
+/** What the log says of a set cut from the recorded one. */
+const SET_CUT = '/api/v1/risk/query: example';
+/** Whether the laboratory leaves out some of the assets chosen, for want of prices or of rates in the period: only the whole set is recorded. */
+const isPartOfASet = (page: Page) =>
+    page.evaluate(() => {
+        const {selected = '0', parked = '0'} = document.querySelector<HTMLElement>('[data-testid="risk-selected-count"]')?.dataset ?? {};
+        return Number(selected) > 0 && Number(parked) > 0;
+    });
 /** Each ready period in turn, on the page that is open: exact when it was recorded, the closest one and the bar otherwise. */
 async function choosePeriods(page: Page, where: string, chosen: readonly string[], recorded: readonly string[]): Promise<string[]> {
     const wrong: string[] = [];
@@ -563,18 +571,29 @@ async function choosePeriods(page: Page, where: string, chosen: readonly string[
         const reports = Object.keys(answers).filter((key) => key.includes('/portfolio/report '));
         return {starts: Object.fromEntries(periods.map(({name, start, firstDay}) => [name, firstDay ?? start])), reports: reports.map((key) => /"start":"([^"]+)"/.exec(key)?.[1]), recordedOn};
     });
+    let isPart = false;
     for (const preset of chosen) {
         const before = (await logOf(page)).length;
         await page.getByTestId('date-range-picker-root').first().getByTestId(`date-preset-${preset.toLowerCase()}`).click();
+        await still(page);
+        // The laboratory waits a moment before it asks which assets have prices enough, and asks its figures again for those.
+        await page.clock.runFor(1_000);
         await still(page);
         // Not a day for «everything»: it is never short.
         const isShort = Date.parse(recordedOn) - Date.parse(starts[preset]) <= SHORT_DAYS * 86_400_000;
         wrong.push(...(await failures(page, isShort ? TOO_SHORT : '')).map((line) => `${where}, ${preset}: ${line}`));
         const closest = await closestSince(page, before);
         // On some days of the year two ready periods begin together: recorded as one, they are both.
-        if (recorded.some((name) => starts[name] === starts[preset])) {
+        const wasPart = isPart;
+        isPart = await isPartOfASet(page);
+        if (isPart) {
+            // Its calendar is not the recorded set's, so the figures are close and not the same: the bar must not be silent.
+            await expect(page.getByTestId('demo-bar'), `${where}, ${preset}: some of the assets`).toHaveAttribute('data-state', 'example');
+            expect(closest, `${where}, ${preset}: nothing else is the closest`).toEqual([SET_CUT]);
+        } else if (recorded.some((name) => starts[name] === starts[preset])) {
             await expect(page.getByTestId('demo-bar'), `${where}, ${preset}: recorded`).toHaveAttribute('data-state', 'normal');
-            wrong.push(...closest.map((one) => `${where}, ${preset}: the closest answered, ${one}`));
+            // Until it knows better the laboratory asks for the assets of the period before. The bar has just said that the answer in its place is exact.
+            wrong.push(...closest.filter((one) => !(wasPart && one === SET_CUT)).map((one) => `${where}, ${preset}: the closest answered, ${one}`));
         } else {
             await expect(page.getByTestId('demo-bar'), `${where}, ${preset}: left out`).toHaveAttribute('data-state', 'period');
             // One period for the whole page, and one of those recorded: «everything» begins on the first day of any broker.
