@@ -8,6 +8,10 @@ gives that account the owner's address, makes it a protected administrator, make
 owner a link to choose a new one: workstream A's ``assign_owner_and_send_reset``. Whoever prepared the backup cannot sign
 in as the owner.
 
+When the owner of now confirmed with the password of that account, checked on the copy, the account keeps it and no link
+goes out: ``assign_owner_keeping_password``, everything else the same. Only this step calls it
+(``apply.owner_keeps_password``).
+
 A restore confirmed on the command line or by the hosting panel has nobody to ask (B5-1j): the confirmation picks the
 account itself from the checked copy (``apply.pick_owner``: the account that holds the owner's address, else the one
 active administrator the backup marks as its owner), and everything else is the same. The link goes to
@@ -20,10 +24,10 @@ account that holds the owner's address (``apply.reset_owner_assignment``). When 
 ``backup pending --recover new_owner`` creates the owner's account (``create_owner_by_command``). A start gives the account
 the state names; it never picks nor creates one.
 
-The step ``restore-owner`` runs right after ``restore-commit``; it never raises. What it did (``sent``, ``link_only``, or
-``error:<CODE>``) is kept in the state of the restore (``owner_outcome``). A does the whole treatment at every call and
-repeating it is harmless (it revokes the old link and sends a new one), so a start that dies after the call and before the
-record simply calls again. ``link_only`` means that the email did not go: ``./dev.py user owner-link`` sends a new link. The
+The step ``restore-owner`` runs right after ``restore-commit``; it never raises. What it did (``sent``, ``link_only``,
+``password_kept``, or ``error:<CODE>``) is kept in the state of the restore (``owner_outcome``). A does the whole treatment
+at every call and repeating it is harmless (it revokes the old link and sends a new one, or sends its notice again), so a
+start that dies after the call and before the record simply calls again. ``link_only`` means that the email did not go: ``./dev.py user owner-link`` sends a new link. The
 link is never kept here, logged, shown in the report or answered by the API: every administrator reads the report, the one
 who prepared the backup included. A restore
 confirmed by the hosting panel or on the command line names it through ``apply.pick_owner``.
@@ -176,6 +180,13 @@ def _assign_owner():
     return assign_owner_and_send_reset, OwnerAssignmentError
 
 
+def _assign_owner_keeping_password():
+    """Its sister for an account whose password was proved, looked up at each call; its refusals are the same."""
+    from backend.app.services.accounts.instance_owner import assign_owner_keeping_password  # noqa: PLC0415
+
+    return assign_owner_keeping_password
+
+
 async def assign_restored_owner(data_dir: Path | None = None):
     """The startup step ``restore-owner``: give the owner the account they chose, once the restore is committed.
 
@@ -241,7 +252,7 @@ def _own_engine(data_dir: Path):
 
 async def _assign_locked(data_dir: Path):
     """``assign_restored_owner`` once its lock is held: the pending owner read again, A called, its outcome recorded."""
-    from backend.app.services.platform.instance_backup.apply import owner_pending, record_owner_outcome  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.apply import owner_keeps_password, owner_pending, record_owner_outcome  # noqa: PLC0415
 
     pending = await asyncio.to_thread(owner_pending, data_dir)
     if pending is None:
@@ -249,6 +260,8 @@ async def _assign_locked(data_dir: Path):
     stage_id, user_id = pending
     try:
         assign, refusal = _assign_owner()
+        if await asyncio.to_thread(owner_keeps_password, data_dir, stage_id):
+            assign = _assign_owner_keeping_password()
     except ImportError as exc:
         logger.error("The owner of the restored data cannot be set: this LibreFolio lacks the function", stage_id=stage_id, error=type(exc).__name__)
         return None

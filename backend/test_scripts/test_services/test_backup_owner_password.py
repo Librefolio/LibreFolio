@@ -31,7 +31,7 @@ account they choose, and it is right, that password stays valid. Everything else
 (d) The report says for each account offered whether it has a password (``OwnerCandidate.has_password``); a report written
     before reads true, since the confirmation looks at the copy anyway.
 
-What this lot does not do: the first start still calls A's function, which closes the password and sends the link (161-H2).
+What the first start then does with the account: ``test_backup_owner_real.py``, (k), and ``test_owner_assignment.py`` (161-H2).
 
 Pure: every data directory under ``tmp_path`` (the helpers of ``test_backup_apply.py``), real databases at the head made once
 by alembic in a process of their own, real bcrypt hashes (cost 4). No lane database, no server, no network.
@@ -421,6 +421,40 @@ def test_an_owner_named_by_hand_drops_the_proof(tmp_path, databases, checked, mo
     record = record_of(instance)
     assert (record["owner_user_id"], record["owner_outcome"], record[PROVED]) == (user_id, "sent", False), f"named by hand, nothing proved: {record}"
     print_success("by hand: the proof is dropped")
+
+
+def keeps(instance: base.Instance, stage_id: str | None = None) -> bool:
+    """Whether the first start would leave the owner's account its password (161-H2)."""
+    ask = getattr(base.apply_module(), "owner_keeps_password", None)
+    assert ask is not None, "[new] 161-H2: apply has no owner_keeps_password"
+    return ask(instance.root, stage_id or instance.stage_id)
+
+
+def test_the_first_start_keeps_the_password_of_the_restore_it_was_proved_for_alone(tmp_path, databases, checked, monkeypatch):
+    instance = committed_with_a_proof(tmp_path, databases, checked, monkeypatch, "error:EMAIL_TAKEN")
+    assert (keeps(instance), keeps(instance, base.OTHER_STAGE)) == (True, False), "that restore, no other"
+    base.apply_module().reset_owner_assignment(instance.root)
+    assert keeps(instance) is False, "--recover owner: a link goes out"
+    print_success("its own restore, until a command")
+
+
+@pytest.mark.parametrize("state", ["not-json", "not-readable", "gone"])
+def test_when_the_state_cannot_tell_the_first_start_sends_the_link(tmp_path, databases, checked, monkeypatch, state):
+    instance = committed_with_a_proof(tmp_path, databases, checked, monkeypatch, None)
+    assert keeps(instance) is True, "precondition"
+    if state == "not-json":
+        base.state_file(instance.root).write_text('{"status": "comm', encoding="utf-8")
+    elif state == "gone":
+        base.state_file(instance.root).unlink()
+    else:
+        apply = base.apply_module()
+
+        def refused_by_the_disk(*_args: Any, **_keywords: Any) -> Any:
+            raise apply.RestoreStateUnreadableError("io")
+
+        monkeypatch.setattr(apply, "_stored_state", refused_by_the_disk)
+    assert keeps(instance) is False
+    print_success(f"{state}: the link")
 
 
 # =============================================================================

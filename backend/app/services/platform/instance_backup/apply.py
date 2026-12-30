@@ -245,8 +245,8 @@ class RestoreState(BaseModel):
     session_version: int | None = None
     #: B5-1: the account of the backup the owner chose (a restore confirmed from the app of a managed instance), or that
     #: B5-1j picked (confirmed on the command line or by the hosting panel); what the first start did with it (``sent``,
-    #: ``link_only`` or ``error:<CODE>``), or ``none`` recorded at the confirmation when nobody could be picked. The
-    #: owner's link is never kept nor logged: after ``link_only`` ``./dev.py user owner-link`` sends a new one.
+    #: ``link_only``, ``password_kept`` or ``error:<CODE>``), or ``none`` recorded at the confirmation when nobody could
+    #: be picked. The owner's link is never kept nor logged: after ``link_only`` ``./dev.py user owner-link`` sends a new one.
     owner_user_id: int | None = None
     owner_outcome: str | None = None
     #: Whether, while the restore waited for its owner, a command put in ``owner_user_id`` another account than the one the
@@ -1021,6 +1021,13 @@ def owner_pending(data_dir: Path) -> tuple[str, int] | None:
     if state is None or state.status != "committed" or state.owner_user_id is None or state.owner_outcome is not None:
         return None
     return state.stage_id, state.owner_user_id
+
+
+def owner_keeps_password(data_dir: Path, stage_id: str) -> bool:
+    """Whether the first start gives the owner's account of the restore ``stage_id`` with the password it has: proved when
+    the restore was confirmed, and still that one at the commit. ``False`` when it cannot be told: a link then goes out."""
+    state = _restore_in(_state_at_start(data_dir), stage_id)
+    return state is not None and state.owner_password_proved
 
 
 def record_owner_outcome(data_dir: Path, stage_id: str, outcome: str) -> RestoreState | None:
