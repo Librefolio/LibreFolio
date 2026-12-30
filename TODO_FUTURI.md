@@ -50,7 +50,7 @@ Yahoo, il registro ESMA), e la pagina dell'asset le mostra nella scheda «Profil
   valutaria, per politica di distribuzione. Le calcola il backend.
 - **Rendimento e duration calcolati da noi** invece che letti dalle fonti (ex C-87), in
   `backend/app/services/financial_math/`.
-- **Il calendario di cedole e dividendi attesi** (journal, `68_assetProfile/calendario-cedole-PROF.md`).
+- **Il calendario dei dividendi attesi** (le cedole sono nella 1.5; journal, `68_assetProfile/calendario-cedole-PROF.md`).
 - **Portafoglio diviso per obiettivi** (GitHub #52, @Xgialippo, 17/10/2026): raggruppare asset e broker per obiettivo
   («i pilastri di Coletti»: fondo emergenze, pensione…) e filtrare la Dashboard per gruppo. Lo studio del 14/12 è pronto e
   il lavoro è nella lista della 1.6 (developer, 23/12/2026): journal, `Release_2/Phase_1.5/ATTIVITA_INIZIO_1.6.md`,
