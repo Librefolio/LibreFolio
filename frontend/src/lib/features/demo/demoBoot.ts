@@ -1,6 +1,6 @@
 /**
- * The first script of the static demo, before the app's own: it puts the late clock and the stand-in backend in place, and
- * stops two clicks: a link to a file the site does not have, and the button to sign out.
+ * The first script of the static demo, before the app's own: it puts the late clock, the stand-in backend and the edges with
+ * the browser (`demoEdges.ts`) in place, and stops two clicks: a link to a file the site does not have, and the button to sign out.
  *
  * `frontend/scripts/demo/build.mjs` bundles it into a classic script. The one before it, `/demo/manifest.js`, comes with
  * the recording and sets `globalThis.__LF_DEMO_MANIFEST__`: the clock must be right before any other line runs, so nothing
@@ -13,6 +13,7 @@ import {localIso} from '$lib/utils/dateOnly';
 import {readStorage} from '$lib/utils/storedValue';
 import {createDemoBackend, type DemoLogLine, type DemoManifest} from './demoBackend';
 import {lagMs, lateDate} from './demoClock';
+import {siteFetch, translateEdges} from './demoEdges';
 import {DEMO_NOTICE_EVENT, type DemoNotices} from './demoNotice';
 import {speaks} from './demoWords';
 
@@ -48,7 +49,7 @@ function language(): string {
  * are. Once for each site, known by the address of its manifest: one that lacks a file of its own would never stop.
  */
 function readAgain(): void {
-    const site = document.querySelector('script[src^="/demo/manifest.js"]')?.getAttribute('src') ?? '';
+    const site = document.querySelector('script[src*="/demo/manifest.js"]')?.getAttribute('src') ?? '';
     try {
         if (sessionStorage.getItem(READ_AGAIN) === site) return;
         sessionStorage.setItem(READ_AGAIN, site);
@@ -63,13 +64,14 @@ const backend = createDemoBackend({
     manifest,
     visitorToday,
     origin: location.origin,
-    nativeFetch: page.fetch.bind(globalThis),
+    nativeFetch: siteFetch(page.fetch.bind(globalThis)),
     filesPath: '/demo/answers/',
     language,
     onNotice: (detail) => dispatchEvent(new CustomEvent(DEMO_NOTICE_EVENT, {detail})),
     onFileGone: readAgain,
 });
 
+translateEdges();
 page.Date = lateDate(RealDate, lagMs(RealDate, backend.clockLagDays));
 page.fetch = backend.fetch;
 // Axios asks through XMLHttpRequest when there is one, and through `fetch` when there is not.

@@ -34,8 +34,10 @@ const config = {
         },
         paths: {
             // Empty base means use relative paths from current URL
-            base: '',
+            base: demo ? demo.DEMO_PREFIX : '',
         },
+        // The page has files written without the base, as `/favicon.png`: the demo's are moved after the build (`demoPage`).
+        ...(demo ? {prerender: {handleHttpError: 'ignore'}} : {}),
     },
 };
 

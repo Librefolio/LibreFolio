@@ -7,8 +7,8 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
-import {bundleBoot, demoPage, DEMO_SCRIPTS, manifestScript, prepareDemoSite} from '../../../../scripts/demo/build.mjs';
-import {DEMO_MARKERS, demoEnabled, demoPlugin, demoTraces} from '../../../../scripts/demo/vite-plugin.mjs';
+import {bundleBoot, DEMO_PREFIX, demoPage, DEMO_SCRIPTS, manifestScript, prepareDemoSite} from '../../../../scripts/demo/build.mjs';
+import {DEMO_MARKERS, demoEnabled, demoPlugin, demoTraces, STOOD_IN} from '../../../../scripts/demo/vite-plugin.mjs';
 
 const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const APP_PAGE = readFileSync(path.join(FRONTEND, 'src/app.html'), 'utf8');
@@ -71,24 +71,59 @@ describe('no trace of the demo in another build', () => {
     });
 });
 
+describe("the app's code in the demo", () => {
+    const APP = path.join(FRONTEND, 'src/routes/+page.svelte');
+    const STANDIN = path.join(FRONTEND, 'src/lib/features/demo/standin/navigation.ts');
+    const {resolveId, transform} = demoPlugin({enabled: true}) as unknown as Record<'resolveId' | 'transform', {handler: (...asked: string[]) => unknown}>;
+    const off = demoPlugin({enabled: false}) as unknown as typeof demoPlugin & {resolveId: typeof resolveId; transform: typeof transform};
+    const runtime = path.join(FRONTEND, 'node_modules/@sveltejs/kit/src/runtime/app');
+
+    it.each([...Object.entries(STOOD_IN), [`${runtime}/navigation`, 'navigation.ts'], [`${runtime}/stores.js`, 'stores.ts'], [`${runtime}/state/index.js`, 'state.ts']])('asks %s of the stand-in, and only it does', (name, file) => {
+        const stood = resolveId.handler(name, `${APP}?svelte&type=script`) as string;
+        expect(path.basename(stood)).toBe(file);
+        expect(existsSync(stood)).toBe(true);
+        for (const importer of [STANDIN, path.join(FRONTEND, 'node_modules/x/index.js')]) expect(resolveId.handler(name, importer), importer).toBeNull();
+        expect(off.resolveId.handler(name, APP)).toBeNull();
+    });
+
+    it('asks anything else where it is', () => {
+        for (const name of ['$app/environment', '$lib/features/x', 'svelte']) expect(resolveId.handler(name, APP)).toBeNull();
+    });
+
+    it("reads the demo's `location`, and leaves a name of its own", async () => {
+        const read = async (code: string, id = APP) => ((await transform.handler(code, id)) as {code: string} | null)?.code;
+        expect(await read('window.location.assign(location.href)')).toContain('__lfDemoLocation.assign(__lfDemoLocation.href)');
+        for (const own of ['(location) => location.name', 'asset.location', 'const {location} = asset;\nuse(location)']) expect(await read(own)).not.toContain('__lfDemoLocation');
+        for (const id of [`${APP}?svelte&type=style`, STANDIN, path.join(FRONTEND, 'node_modules/x/index.js')]) expect(await read('location.href', id), id).toBeUndefined();
+        expect(await off.transform.handler('location.href', APP)).toBeNull();
+    });
+});
+
 describe('the pages of the demo', () => {
-    it("start with the recording and the demo's script, before any other", () => {
-        const page = demoPage(APP_PAGE, 'app.html');
-        expect(page.match(/<script\b[^>]*>/g)?.slice(0, 2)).toEqual(['<script src="/demo/manifest.js">', '<script src="/demo/boot.js">']);
+    it("start with the recording and the demo's script, before any other", async () => {
+        const page = await demoPage(APP_PAGE, 'app.html');
+        expect(page.match(/<script\b[^>]*>/g)?.slice(0, 2)).toEqual([`<script src="${DEMO_PREFIX}/demo/manifest.js">`, `<script src="${DEMO_PREFIX}/demo/boot.js">`]);
         expect(page.split(DEMO_SCRIPTS)).toHaveLength(2);
     });
 
-    it("do not offer to install the app, and are otherwise the app's", () => {
+    it("are not for who searches, do not offer to install the app, and are otherwise the app's", async () => {
         expect(APP_PAGE).toContain('rel="manifest"');
-        const page = demoPage(APP_PAGE, 'app.html');
+        const page = await demoPage(APP_PAGE, 'app.html');
         expect(page).not.toContain('rel="manifest"');
         const lines = (html: string) => html.split('\n');
-        expect(lines(page.replace(`${DEMO_SCRIPTS}\n`, ''))).toEqual(lines(APP_PAGE).filter((line) => !line.includes('rel="manifest"')));
+        const asWritten = page.replace(`<meta name="robots" content="noindex" />\n${DEMO_SCRIPTS}\n`, '').replaceAll(`="${DEMO_PREFIX}/`, '="/');
+        expect(lines(asWritten)).toEqual(lines(APP_PAGE).filter((line) => !line.includes('rel="manifest"')));
     });
 
-    it('are refused when the place of the scripts is not there, or is there twice', () => {
-        expect(() => demoPage('<html></html>', '200.html')).toThrow('200.html');
-        expect(() => demoPage(APP_PAGE + APP_PAGE, '200.html')).toThrow('200.html');
+    it("ask nothing outside the demo's folder", async () => {
+        const asked = [...(await demoPage(APP_PAGE, 'app.html')).matchAll(/\s(?:href|src)="(\/[^"]*)"/g)].map(([, address]) => address);
+        expect(asked.length).toBeGreaterThan(3);
+        expect(asked.filter((address) => !address.startsWith(`${DEMO_PREFIX}/`))).toEqual([]);
+    });
+
+    it('are refused when the place of the scripts is not there, or is there twice', async () => {
+        await expect(demoPage('<html></html>', '200.html')).rejects.toThrow('200.html');
+        await expect(demoPage(APP_PAGE + APP_PAGE, '200.html')).rejects.toThrow('200.html');
     });
 
     it('the recording cannot close its own script', () => {
@@ -106,12 +141,14 @@ describe('the site', () => {
     beforeEach(() => (folder = mkdtempSync(path.join(tmpdir(), 'lf-demo-'))));
     afterEach(() => rmSync(folder, {recursive: true, force: true}));
 
-    it('has the script, and neither the service worker nor the install file', async () => {
-        for (const [name, text] of Object.entries({'200.html': APP_PAGE, 'index.html': APP_PAGE, 'sw.js': '//', 'manifest.json': '{}', 'logo.png': 'x'})) writeFileSync(path.join(folder, name), text);
+    it('has the script and the page for every address, and neither the service worker, the install file nor the one for who searches', async () => {
+        const CSS = "@font-face {src: url('/fonts/a.woff2')} b {background: url(data:image/png;base64,xx)}";
+        for (const [name, text] of Object.entries({'200.html': APP_PAGE, 'index.html': APP_PAGE, 'sw.js': '//', 'manifest.json': '{}', 'robots.txt': '', 'logo.png': 'x', 'faces.css': CSS})) writeFileSync(path.join(folder, name), text);
         await prepareDemoSite(folder);
         const has = (name: string) => existsSync(path.join(folder, name));
-        expect(['sw.js', 'manifest.json', 'logo.png', 'demo/boot.js'].map(has)).toEqual([false, false, true, true]);
-        for (const page of ['200.html', 'index.html']) expect(readFileSync(path.join(folder, page), 'utf8')).toContain(DEMO_SCRIPTS);
+        expect(['sw.js', 'manifest.json', 'robots.txt', 'index.html', 'logo.png', 'demo/boot.js'].map(has)).toEqual([false, false, false, false, true, true]);
+        expect(readFileSync(path.join(folder, '200.html'), 'utf8')).toContain(DEMO_SCRIPTS);
+        expect(readFileSync(path.join(folder, 'faces.css'), 'utf8')).toBe(CSS.replace("'/fonts", `'${DEMO_PREFIX}/fonts`));
     });
 
     it('is refused where there is no app', async () => {
