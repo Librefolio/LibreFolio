@@ -1640,9 +1640,10 @@ def _close_the_way_in(data_dir: Path, now: datetime, owner_user_id: int | None =
       are the links up to ``token_watermark``, the largest id the database held at the swap (B5-1d): a link with a
       greater id was issued by this start, before the commit, and stays (the setup link of the first administrator of
       data without an account). Without a watermark every live link is revoked.
-    - Among the same links, those the host issued to an owner and that were opened are deleted, of any account (the mark of
-      the owner is cleared here, and the one recorded later may be another): they vouch for the owner's address
-      (``instance_owner.owner_email_confirmed``), and the backup's author wrote them.
+    - Among the same links, those that vouch for an owner's address once opened (``instance_owner.owner_email_confirmed``)
+      are deleted, of any account (the mark of the owner is cleared here, and the one recorded later may be another): the
+      backup's author wrote them. They are the opened ones the host issued, and any opened one marked as emailed
+      (``sent_at``), whoever made it.
     - The account the owner chose (a restore confirmed from the app of a managed instance, B5-1) is closed:
       ``_close_owner_account``.
     - ``kept_owner_user_id`` (B5-1l, a restore from the hosting panel whose backup has one owner holding the owner's
@@ -1674,7 +1675,7 @@ def _close_the_way_in(data_dir: Path, now: datetime, owner_user_id: int | None =
             values = {"watermark": token_watermark, "revoked_at": revoked_at, "kept": kept_owner_user_id}
             revoked = conn.execute(f"UPDATE account_tokens SET revoked_at = :revoked_at WHERE consumed_at IS NULL AND revoked_at IS NULL AND {came_with_the_backup}", values).rowcount
             conn.execute(
-                f"DELETE FROM account_tokens WHERE purpose IN ('email_change', 'password_reset') AND created_by_user_id IS NULL AND email IS NOT NULL AND consumed_at IS NOT NULL AND user_id IS NOT :kept AND {came_with_the_backup}",
+                f"DELETE FROM account_tokens WHERE purpose IN ('email_change', 'password_reset') AND (sent_at IS NOT NULL OR (created_by_user_id IS NULL AND email IS NOT NULL)) AND consumed_at IS NOT NULL AND user_id IS NOT :kept AND {came_with_the_backup}",
                 values,
             )
             _clear_owner_flag(conn, keep=kept_owner_user_id)
