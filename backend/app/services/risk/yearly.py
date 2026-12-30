@@ -1,7 +1,7 @@
 """The whole life of a portfolio, and of the benchmarks beside it, ready to be told year by year.
 
 The portfolio is read on its own daily series from the first day it was worth something, wherever the request's period
-starts: the period only finds the engine run already in memory. Each benchmark is read alone, on its own prices, inside the
+starts: the engine run is the same for every period. Each benchmark is read alone, on its own prices, inside the
 life of the portfolio. The returns by calendar year are ``metrics.calendar_year_returns``.
 """
 
