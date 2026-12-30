@@ -69,8 +69,9 @@ what the timing of your deposits added or took away.
 
 ??? info "📉 Days without a line"
 
-    - **MWRR** has a gap on the days that have no MWRR — a value of zero or less, or net withdrawals that leave no
-      invested capital — by the same rule as the MWRR cards ([MWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)).
+    - **MWRR** has a gap on the days that have no MWRR, by the same rule as the MWRR cards ([MWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)): a value of
+      zero or less, net withdrawals that leave no invested capital, or a value that is not known. After you sold everything
+      and withdrew the cash, it stays flat instead.
       When the last day of the period has none, the [Data Quality banner](../index.md#data-quality-banner) says
       *MWRR cannot be calculated for this period*.
     - **TWRR** has a gap on the days your debts exceed what you hold, by the same rule as the TWRR card. After you sold
