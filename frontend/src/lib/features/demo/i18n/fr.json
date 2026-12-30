@@ -3,8 +3,11 @@
     "region": "Démo",
     "headline": "L’appli est vraie, l’argent non.",
     "data": "Prix simulés, données du {day}.",
-    "install": "Comment l’installer",
-    "cloud": "Cloud",
+    "simulated": "Prix simulés.",
+    "install": "L’installer soi-même",
+    "cloud": "Je veux en savoir plus",
+    "newTab": "s’ouvre dans un nouvel onglet",
+    "cloudNewTab": "LibreFolio Cloud, s’ouvre dans un nouvel onglet",
     "notice": {
       "period": {
         "title": "Cette période n’est pas dans la démo.",
