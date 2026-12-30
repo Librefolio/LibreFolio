@@ -94,7 +94,8 @@ case of (f), a copy that cannot be removed, before B-31; those of (o) before B-3
     sessions only, whatever the clock says.
 (j) §7, §10 The startup steps: ``pending-restore`` between ``tool-catalog`` and ``data-directories``; ``serving-lock``
     after ``data-directories`` and before ``risk-scenarios`` and ``database`` (held before any data is read);
-    ``restore-commit`` between ``global-settings`` and ``provider-prewarm``, and after ``admin-bootstrap`` (decision N57:
+    ``restore-commit`` between ``global-settings`` and ``provider-prewarm``, after ``database``, whose migrations add the
+    columns it reads, and after ``admin-bootstrap`` (decision N57:
     a bootstrap that fails on the restored data still rolls the restore back at the next start); each reaches
     ``app_lifespan.<its function>`` when its awaitable runs, once, without arguments, off the event loop. Lot B4b, N66:
     ``backup-leftovers`` after ``restore-commit``, the leftovers of killed runs removed once the restore is settled, by a
@@ -4202,6 +4203,7 @@ def test_the_restore_steps_stand_where_the_contract_puts_them():
     assert_in_relative_order(app_lifespan.STARTUP_STEPS, ("pending-restore", "data-directories", "serving-lock", "risk-scenarios"))
     assert_in_relative_order(app_lifespan.STARTUP_STEPS, ("serving-lock", "database"))
     assert_in_relative_order(app_lifespan.STARTUP_STEPS, ("global-settings", "restore-commit", "provider-prewarm"))
+    assert_in_relative_order(app_lifespan.STARTUP_STEPS, ("database", "restore-commit"), why="the commit reads columns that a copy of an earlier version gains only with the migrations (account_tokens.sent_at)")
     assert_in_relative_order(
         app_lifespan.STARTUP_STEPS,
         ("admin-bootstrap", "restore-commit"),
@@ -4212,7 +4214,7 @@ def test_the_restore_steps_stand_where_the_contract_puts_them():
         ("restore-commit", "backup-leftovers"),
         why="the leftovers are removed once the restore is settled; after restore-commit a step that raises would stop every start, so this one never raises (N66)",
     )
-    print_success("tool-catalog < pending-restore < data-directories < serving-lock < risk-scenarios; serving-lock < database; global-settings < restore-commit < provider-prewarm; admin-bootstrap < restore-commit; restore-commit < backup-leftovers")
+    print_success("tool-catalog < pending-restore < data-directories < serving-lock < risk-scenarios; serving-lock < database < restore-commit; global-settings < restore-commit < provider-prewarm; admin-bootstrap < restore-commit; restore-commit < backup-leftovers")
 
 
 @pytest.mark.asyncio

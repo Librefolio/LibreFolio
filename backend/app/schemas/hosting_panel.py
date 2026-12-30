@@ -131,7 +131,7 @@ class PanelStatusResponse(BaseModel):
     )
     owner_email_confirmed: bool | None = Field(
         None,
-        description="Whether the owner proved that they read the mailbox LIBREFOLIO_ADMIN_EMAIL names now. true: a link the instance emailed them for that address was opened (the confirmation of a new address, or the password link of a restore), and nobody wrote the address after. false: the address is asked for, or is already theirs, and no such link was opened. null: nothing can be said, for example the address never changed, it was confirmed before LibreFolio 1.5, there is no owner, or the restored data still waits for its owner. A link printed on the command line or asked for with «Forgot password» never counts. Never the address",
+        description="Whether the owner proved that they read the mailbox LIBREFOLIO_ADMIN_EMAIL names now. true: a link the instance emailed them for that address was used (the confirmation of a new address, the password link of a restore, or one they asked for with «Forgot password»), and nobody wrote the address after. false: the address is asked for, or is already theirs, and no such link was used. null: nothing can be said, for example the address never changed and no such link was used, it was confirmed before LibreFolio 1.5, there is no owner, or the restored data still waits for its owner. A link printed on the command line or created by an administrator never counts, nor does a «Forgot password» nobody used. Never the address",
     )
 
 

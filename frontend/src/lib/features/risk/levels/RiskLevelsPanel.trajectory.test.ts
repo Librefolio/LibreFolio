@@ -92,7 +92,7 @@ const TRACKS: TrajectoryTracks = {
 const answered = () => ({tracks: TRACKS, results: {}, stale: false, missing: []});
 const PROPS = {scope: {kind: 'portfolio'} as RiskScope, dateStart: '2025-01-01', dateEnd: '2025-12-31', targetCurrency: 'EUR', refreshVersion: 0};
 
-/** The comparison of benchmark 7 with the portfolio, over the period it was asked for: one calendar year. */
+/** The comparison of benchmark 7 with the portfolio, over the period it was asked for. */
 const comparisonFrom = (start: string) => ({
     analytic_code: 'comparison',
     status: 'ok',
@@ -105,7 +105,6 @@ const comparisonFrom = (start: string) => ({
         comparison_cumulative_return: 0.09,
         period_start: start,
         period_end: '2025-12-31',
-        calendar_years: [{year: Number(start.slice(0, 4)), start_date: start, end_date: '2025-12-31', primary_return: 0.1, comparison_return: 0.09, complete: true}],
     },
 });
 

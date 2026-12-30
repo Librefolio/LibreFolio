@@ -27,6 +27,8 @@ Esta sección contrapone riesgo y recompensa —cuánto osciló cada activo y qu
 
     En un activo muy volátil, la rentabilidad que realmente se vivió es menor: no interpretes la altura de un punto como lo que ganó el activo. Además, procede solo de los precios: los cupones y dividendos aún no están incluidos.
 
+    En menos de un año, la cifra es una proyección, no lo que el activo rindió de verdad, y puede bajar de −100 %: la ayuda de la columna lo dice entonces.
+
 ## ⏳ Las mismas cifras en el tiempo {: #through-time }
 
 1. Elige la **Ventana**: 3 meses, 6 meses, 1 año, todo el **Periodo** de la página, o una duración a tu elección, de 3 meses a 3 años.

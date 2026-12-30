@@ -23,7 +23,7 @@
     import {_} from '$lib/i18n';
     import type {CalendarHighlights} from './CalendarMonth.svelte';
     import {createCalendarPair} from './calendarPair.svelte';
-    import {computeCustomStart, computeStartDate, matchPreset} from './datePresets';
+    import {computeCustomStart, computeStartDate, matchPreset, type CustomWindow} from './datePresets';
     import DateRangeCalendarPopover from './DateRangeCalendarPopover.svelte';
     import DateRangePresets from './DateRangePresets.svelte';
     import {attachLayoutDebugExtra, type LayoutMode} from '$lib/utils/layout/responsiveLayout.svelte';
@@ -102,6 +102,10 @@
          *  onto its own "Center" content (e.g. currency/broker row) so both stay pixel-aligned
          *  when `filtersStacked`, including while live-tuning `pickerConfig` from the console. */
         effectiveMaxWidth?: number;
+        /** The length of one's own the custom badge stands for: the one it opens on, then each one applied, written before `onchange`. */
+        customWindow?: CustomWindow;
+        /** Read-out: a hand edit is under way (a typed date, a first day clicked), and the dates must not change under it. */
+        drafting?: boolean;
         /** Called when dates change */
         onchange?: (start: string, end: string) => void;
     }
@@ -130,6 +134,8 @@
         // with props_invalid_value. Matches PageToolbar's layoutMode/isStacked/showActionLabels
         // pattern, which all use real (non-undefined) fallbacks for the same reason.
         effectiveMaxWidth: effectiveMaxWidthOut = $bindable(390),
+        customWindow = $bindable({amount: 3, granularity: 'years'}),
+        drafting = $bindable(false),
         onchange,
     }: Props = $props();
 
@@ -146,8 +152,9 @@
     // State
     // =========================================================================
 
-    let customAmount = $state(3);
-    let customGranularity: Granularity = $state('years');
+    // What the badge's editor holds: `customWindow` is the length applied.
+    let customAmount = $state(untrack(() => customWindow.amount));
+    let customGranularity: Granularity = $state(untrack(() => customWindow.granularity));
     let customEditing = $state(false);
 
     // Calendar popover state
@@ -179,6 +186,9 @@
     let swapFollowing = false;
     let startInputEl: HTMLInputElement | null = $state(null);
     let endInputEl: HTMLInputElement | null = $state(null);
+    $effect(() => {
+        drafting = [typedStart, typedEnd, draftStart, draftEnd, pendingDate].some((draft) => draft !== null);
+    });
     let popoverStyle = $state('');
     /** The open calendar's panel, measured to keep it on screen. */
     let calendarPanelEl: HTMLElement | null = $state(null);
@@ -378,6 +388,7 @@
 
     function handleCustomApply() {
         activePreset = 'custom';
+        customWindow = {amount: customAmount, granularity: customGranularity};
         const newStart = computeCustomStart(customAmount, customGranularity);
         const newEnd = todayIso();
         start = newStart;

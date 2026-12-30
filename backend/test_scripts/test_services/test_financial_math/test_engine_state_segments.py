@@ -7,15 +7,14 @@ data-quality report, ``engine_facts._engine_missing_fx_pairs``) then walks the w
 
 The cure (contract in ``test_daily_states_segments.py``): ``PortfolioCalculationResult.daily_states`` is a
 ``DailyStates`` holding one ``StateSegment`` per day the engine computes from ``date_from`` on (a movement, a market quote,
-a rate change it reads, an in-transit boundary, a stale turn, a split, ``date_from``, ``period_start``), each holding until
-the next; the engine's early returns give ``DailyStates()``. A quiet day is built only when a reader asks for it, through
+a rate change it reads, an in-transit boundary, a stale turn, a split, ``date_from``), each holding until the next; the engine's early returns give ``DailyStates()``. A quiet day is built only when a reader asks for it, through
 ``StateSegment.state_on``.
 
 What is tested (pure: no database, no server, no network; the builder is fed by hand as in
 ``test_portfolio_engine/test_replay_floor.py``, whose helpers are copied below):
 
 1. ``TestTheEngineKeepsTheComputedDays`` — on two books whose computed days are listed by hand (EUR movements, quotes,
-   stale turns and a ``period_start``; cash and securities in transit with USD rate changes and foreign cash): the result
+   stale turns; cash and securities in transit with USD rate changes and foreign cash): the result
    is a ``DailyStates`` over every calendar day of the frame, and the segments start exactly on the computed days.
 2. ``TestQuietDaysMaterializedAsToday`` — on three books (the in-transit/foreign-cash book, the EUR book, candles and
    acquisition funding on): every materialized day is its segment's state but for date, external flow 0 and acquisition
@@ -270,8 +269,8 @@ def constructions(monkeypatch) -> list[date]:
 # BOOKS
 # =============================================================================
 
-# The EUR book: January 2025, period_start 01-25.
-EUR_FROM, EUR_TO, EUR_PERIOD_START = date(2025, 1, 1), date(2025, 1, 31), date(2025, 1, 25)
+# The EUR book: January 2025.
+EUR_FROM, EUR_TO = date(2025, 1, 1), date(2025, 1, 31)
 
 
 def _eur_book() -> dict:
@@ -288,9 +287,8 @@ def _eur_book() -> dict:
 #: The EUR book's computed days: date_from (the replay's first day) 01-01; movements 01-03, 01-06, 01-20; quotes 01-08,
 #: 01-13; stale turns (D-P4): a price turns stale on an observation + STALE_PRICE_THRESHOLD_DAYS 7 + 1 only for the last
 #: observation before a gap longer than the threshold — X is observed on 01-06 (BUY), 01-08 and 01-13, each followed by a
-#: newer one within 8 days but the last, so only 01-21 (01-13 + 8); no 01-14 (BUY + 8) nor 01-16 (01-08 + 8);
-#: period_start 01-25.
-EUR_COMPUTED_DAYS = [date(2025, 1, d) for d in (1, 3, 6, 8, 13, 20, 21, 25)]
+#: newer one within 8 days but the last, so only 01-21 (01-13 + 8); no 01-14 (BUY + 8) nor 01-16 (01-08 + 8).
+EUR_COMPUTED_DAYS = [date(2025, 1, d) for d in (1, 3, 6, 8, 13, 20, 21)]
 
 # The transit book: February 2025, one EUR deposit before date_from.
 TRANSIT_FROM, TRANSIT_TO = date(2025, 2, 1), date(2025, 2, 28)
@@ -390,14 +388,14 @@ def century_dense(century) -> list[DailyPortfolioState]:
 
 class TestTheEngineKeepsTheComputedDays:
     @pytest.mark.parametrize(
-        ("book", "date_from", "date_to", "overrides", "computed_days"),
+        ("book", "date_from", "date_to", "computed_days"),
         [
-            pytest.param(_eur_book, EUR_FROM, EUR_TO, {"period_start": EUR_PERIOD_START}, EUR_COMPUTED_DAYS, id="eur-quotes-stale-period_start"),
-            pytest.param(_transit_book, TRANSIT_FROM, TRANSIT_TO, {}, TRANSIT_COMPUTED_DAYS, id="transit-usd-rates"),
+            pytest.param(_eur_book, EUR_FROM, EUR_TO, EUR_COMPUTED_DAYS, id="eur-quotes-stale"),
+            pytest.param(_transit_book, TRANSIT_FROM, TRANSIT_TO, TRANSIT_COMPUTED_DAYS, id="transit-usd-rates"),
         ],
     )
-    def test_one_segment_per_computed_day(self, book, date_from, date_to, overrides, computed_days):
-        result = _build(book(), date_from=date_from, **overrides)
+    def test_one_segment_per_computed_day(self, book, date_from, date_to, computed_days):
+        result = _build(book(), date_from=date_from)
         ds = result.daily_states
 
         assert isinstance(ds, DailyStates), f"daily_states is a {type(ds).__name__}"
@@ -408,17 +406,12 @@ class TestTheEngineKeepsTheComputedDays:
         for seg in ds.segments:
             assert seg.state.date == seg.start
 
-    def test_without_period_start_its_day_is_quiet(self):
-        """The EUR book without ``period_start``: 01-25 is no longer computed (the guard that the hand list is exact)."""
-        ds = _build(_eur_book(), date_from=EUR_FROM).daily_states
-        assert [seg.start for seg in ds.segments] == [day for day in EUR_COMPUTED_DAYS if day != EUR_PERIOD_START]
-
     def test_a_date_from_after_the_first_movement_starts_the_first_segment(self):
         """The EUR book from 01-10 (a quiet day): the first segment starts on date_from and holds the replay's numbers."""
         date_from = date(2025, 1, 10)
         full = _build(_eur_book(), date_from=EUR_FROM).daily_states
         ds = _build(_eur_book(), date_from=date_from).daily_states
-        assert [seg.start for seg in ds.segments] == [date_from] + [day for day in EUR_COMPUTED_DAYS if date_from < day != EUR_PERIOD_START]
+        assert [seg.start for seg in ds.segments] == [date_from] + [day for day in EUR_COMPUTED_DAYS if date_from < day]
         assert ds == full[(date_from - EUR_FROM).days :]
 
 
@@ -436,7 +429,7 @@ class TestQuietDaysMaterializedAsToday:
         ("make", "date_from", "date_to"),
         [
             pytest.param(lambda: _build(_transit_book(), date_from=TRANSIT_FROM), TRANSIT_FROM, TRANSIT_TO, id="transit-foreign-cash"),
-            pytest.param(lambda: _build(_eur_book(), date_from=EUR_FROM, period_start=EUR_PERIOD_START), EUR_FROM, EUR_TO, id="eur"),
+            pytest.param(lambda: _build(_eur_book(), date_from=EUR_FROM), EUR_FROM, EUR_TO, id="eur"),
             pytest.param(_funding_result, FUNDING_FROM, FUNDING_TO, id="candles-acquisition-funding"),
         ],
     )

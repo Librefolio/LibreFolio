@@ -890,7 +890,8 @@ async def test_correct_without_as_of_or_over_the_bulk_limit_is_refused(test_serv
 
 @pytest.mark.asyncio
 async def test_a_correction_of_the_past_is_the_first_change_of_the_panel(test_server):
-    """PF-D5: «Ultime variazioni» in writing order: a row dated 10/03 and written now comes before the readings of 01/04."""
+    """PF-D5: «Ultime variazioni» in writing order: a row dated 10/03 and written now comes before the readings of 01/04;
+    «Storia del dato» of the same voice in validity order: it stands under them, on its day."""
     async with httpx.AsyncClient() as client:
         user_id = await _login(client)
         asset_id = None
@@ -899,9 +900,16 @@ async def test_a_correction_of_the_past_is_the_first_change_of_the_panel(test_se
             resp = await _correct(client, [{"asset_id": asset_id, "update_id": hand, "value": "0.0017", "as_of": as_of}])
             assert resp.status_code == 200, f"PATCH /assets/profile: {resp.status_code} {resp.text}"
 
-            page = (await _query_one(client, _ask(asset_id, changes={"key": "ter"})))["changes"]
+            page = (await _query_one(client, _ask(asset_id, changes={})))["changes"]
+            history = (await _query_one(client, _ask(asset_id, changes={"key": "ter"})))["changes"]
 
             assert [change["id"] for change in page["items"]][0] == hand, f"the correction, written last, comes first: {_changes(page)}"
             assert page["items"][0]["previous"] == _stored("ter", TER_A), "the value before it is the one in force before its day"
+            assert [(change["read_on"], change["value"]) for change in history["items"]] == [
+                (TER_B_DAY.isoformat(), _stored("ter", TER_B)),
+                ("2026-03-10", _stored("ter", "0.0017")),
+                (TER_A_DAY.isoformat(), _stored("ter", TER_A)),
+            ], f"by the day each value is true from: {_changes(history)}"
+            assert [change["id"] for change in history["items"]][:2] == [last, hand]
         finally:
             await _delete_assets(client, [asset_id] if asset_id else [])

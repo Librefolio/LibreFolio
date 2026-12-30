@@ -27,6 +27,8 @@ Questa sezione mette il rischio contro la ricompensa — quanto ha oscillato ogn
 
     Su un asset molto volatile, il rendimento effettivamente vissuto è inferiore: non leggere l'altezza di un punto come ciò che l'asset ha guadagnato. Inoltre deriva solo dai prezzi — cedole e dividendi non sono ancora inclusi.
 
+    Sotto l'anno, la cifra è una proiezione, non quanto l'asset ha reso davvero, e può scendere sotto −100 %: in quel caso lo dice anche l'aiuto della colonna.
+
 ## ⏳ Gli stessi valori nel tempo {: #through-time }
 
 1. Scegli la **Finestra**: 3 mesi, 6 mesi, 1 anno, tutto il **Periodo** della pagina, oppure una durata a tua scelta, da 3 mesi a 3 anni.

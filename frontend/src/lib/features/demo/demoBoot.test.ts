@@ -62,15 +62,34 @@ it("every way of reading the time says the recording day, at the visitor's hour"
     expect(new Date(2020, 1, 29).getDate()).toBe(29);
 });
 
+const PRESETS = ['1W', '1M', '3M', '6M', '1Y', '2Y', 'YTD', 'MAX', '3Y', '5Y', '10Y', 'MTD', 'QTD', 'WTD'] as const;
+const asked = () => [todayIso(), ...PRESETS.map((preset) => computeStartDate(preset))];
+
 it('400 days later the 14 ready periods ask the recorded days', async () => {
-    const PRESETS = ['1W', '1M', '3M', '6M', '1Y', '2Y', 'YTD', 'MAX', '3Y', '5Y', '10Y', 'MTD', 'QTD', 'WTD'] as const;
-    const asked = () => [todayIso(), ...PRESETS.map((preset) => computeStartDate(preset))];
     vi.setSystemTime(new Date(2027, 1, 11, 9, 30));
     const onTheDay = asked();
     vi.setSystemTime(new Date(2027, 1, 11 + 400, 9, 30));
     expect(asked(), 'premise: without the demo they would be other days').not.toEqual(onTheDay);
     await open();
     expect(asked()).toEqual(onTheDay);
+});
+
+it('a tab left open past midnight, or shown again days later, is still on the recording day, and no wait is lost', async () => {
+    const OPENED = new Date(2027, 2, 27, 23, 50).getTime();
+    vi.setSystemTime(OPENED);
+    await open();
+    const onOpening = asked();
+    expect(onOpening[0]).toBe('2027-02-11');
+    const began = Date.now();
+    // The clocks go forward in between, where they do; the last one is another year.
+    for (const later of [new Date(2027, 2, 28, 0, 5), new Date(2027, 2, 28, 23, 59), new Date(2027, 2, 31, 8, 0), new Date(2028, 0, 1, 0, 0)]) {
+        vi.setSystemTime(later);
+        const read = new Date();
+        expect(asked(), String(later)).toEqual(onOpening);
+        expect([read.getHours(), read.getMinutes()], "the visitor's hour").toEqual([later.getHours(), later.getMinutes()]);
+        // «Since the last tap», «since the last save»: on a clock put back at midnight they would come out negative, and the tap be ignored.
+        expect(Date.now() - began, 'what passed').toBe(later.getTime() - OPENED);
+    }
 });
 
 it('what the bar must say is at hand, fired when it changes, and taken away on request', async () => {

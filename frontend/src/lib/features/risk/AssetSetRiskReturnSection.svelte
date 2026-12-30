@@ -60,6 +60,7 @@
     import {assetSetCalculationWindow, buildAssetSetBenchmarkPoint, buildAssetSetChartPoints, buildAssetSetPaidRows, calendarLengthText, withBenchmarkRow, type AssetSetPaidRow} from './assetSetLevels';
     import {dayFormatter} from './eligibility';
     import RiskReturnLevel from './RiskReturnLevel.svelte';
+    import {measuredUnderAYear} from './riskReturnLevel';
     import {uiLocale} from '$lib/stores/app/uiLocale';
 
     interface Props {
@@ -190,6 +191,7 @@
             {points}
             capabilities={{ratios: true, benchmark: benchmarkApplies, relative: true}}
             riskFreeRate={chargedRate}
+            underAYear={measuredUnderAYear([riskReturn, comparison])}
             {assetIcons}
             testIdPrefix="risk-asset-set-l3"
             storageKey="risk-asset-set-l3"

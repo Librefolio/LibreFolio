@@ -18,7 +18,7 @@
       },
       "example": {
         "title": "Sample figures.",
-        "body": "The demo does not recalculate: this result is recorded and does not follow the values you type."
+        "body": "The demo does not recalculate: this result is recorded and may differ in the app."
       },
       "download": {
         "title": "No downloads in the demo.",

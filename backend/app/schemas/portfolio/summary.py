@@ -280,7 +280,7 @@ class PortfolioSummary(StrictModel):
     twrr_percent: Optional[SafeDecimal] = Field(None, description="Time-Weighted Return (None if not calculable)")
     mwrr_annualized_percent: Optional[SafeDecimal] = Field(None, description="Annualized MWRR / XIRR (None if not converged)")
     mwrr_cumulative_percent: Optional[SafeDecimal] = Field(None, description="Cumulative MWRR for the period: (1+r_ann)^(days/365)-1")
-    mwrr_period_days: Optional[int] = Field(None, description="Number of days in the MWRR calculation period", exclude=True)
+    mwrr_period_days: Optional[int] = Field(None, description="Days the cumulative MWRR is taken over: from the period's start, without the days the portfolio stood emptied", exclude=True)
     timing_effect_percent: Optional[SafeDecimal] = Field(
         None,
         description="mwrr_cumulative_percent − twrr_percent, a fraction: what the timing of deposits and withdrawals added to the period's return; None when either is missing",

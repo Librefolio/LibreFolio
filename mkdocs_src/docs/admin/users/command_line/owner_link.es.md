@@ -32,13 +32,14 @@ En la misma respuesta, `owner_email_confirmed` dice si el propietario lee el buz
 
 | Valor | Significado |
 | --- | --- |
-| `true` | Abrió un enlace enviado por email a esa dirección: la confirmación de una dirección nueva, o el enlace de contraseña de una restauración |
-| `false` | La dirección se ha pedido, o ya es la suya, pero no ha abierto ningún enlace de ese tipo |
-| `null` | No se puede decir nada: la dirección nunca ha cambiado, no hay nadie registrado como propietario, o los datos restaurados todavía esperan a su propietario |
+| `true` | Usó un enlace enviado por email a esa dirección: la confirmación de una dirección nueva, el enlace de contraseña de una restauración, o el pedido con **¿Olvidaste tu contraseña?** |
+| `false` | La dirección se ha pedido, o ya es la suya, pero no ha usado ningún enlace de ese tipo |
+| `null` | No se puede decir nada: la dirección nunca ha cambiado y no ha usado ningún enlace de ese tipo, no hay nadie registrado como propietario, o los datos restaurados todavía esperan a su propietario |
 
-- **Solo cuenta un enlace que LibreFolio envía por email para esa dirección.** Un enlace impreso en la línea de comandos, o pedido con **¿Olvidaste tu contraseña?**, no cambia la respuesta.
+- **Solo cuenta un enlace que LibreFolio envía por email para esa dirección.** Un enlace impreso en la línea de comandos, o creado por un administrador, no cambia la respuesta.
+- **Un enlace pedido con ¿Olvidaste tu contraseña? cuenta cuando se usa.** Pedirlo no basta: puede hacerlo cualquiera que conozca la dirección.
 - **Un valor nuevo de `LIBREFOLIO_ADMIN_EMAIL` vuelve a empezar en `false`**, aunque el propietario ya hubiera confirmado esa dirección en el pasado.
-- **Tras una restauración que devuelve la cuenta al propietario, vale `false`** hasta que abre el enlace nuevo, aunque hubiera confirmado la dirección antes de la copia de seguridad.
+- **Tras una restauración que devuelve la cuenta al propietario, vale `false`** hasta que abre el enlace nuevo, o vuelve a entrar con **¿Olvidaste tu contraseña?**, aunque hubiera confirmado la dirección antes de la copia de seguridad.
 - **Una restauración desde el panel de alojamiento que deja al propietario su contraseña deja también la respuesta que tenía la copia de seguridad.** No envía ningún enlace nuevo.
 
 ??? info "Una dirección confirmada antes de LibreFolio 1.5"

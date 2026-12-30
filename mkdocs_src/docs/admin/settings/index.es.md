@@ -100,9 +100,10 @@ Sin mensajes, LibreFolio señala algunas cosas que un administrador debería mir
 | Una tarea de datos de mercado ha fallado tres veces seguidas o más | **Configuración Global** › **Tarea de actualización** |
 | El espacio usado supera el 90 % de su límite | **Configuración Global** › **Memoria** |
 | Una restauración se ha deshecho | **Copia de seguridad** |
+| Ninguna copia de seguridad sana en más de 30 días, o ninguna conservada después de que una restauración haya hecho sitio | **Copia de seguridad** |
 
 - 👁️ Al abrir ese lugar, sus puntos se apagan, para ti, en todos los dispositivos. Los demás administradores conservan los suyos.
-- 🔁 Vuelven por algo nuevo: otra restauración deshecha, fallos que empiezan de nuevo después de una ejecución correcta, o el espacio otra vez por encima del umbral después de haber bajado.
+- 🔁 Vuelven por algo nuevo: otra restauración deshecha, fallos que empiezan de nuevo después de una ejecución correcta, el espacio otra vez por encima del umbral después de haber bajado, u otros 30 días sin una copia.
 - 🛡️ El número de las comprobaciones de seguridad es distinto: permanece hasta que se resuelvan.
 
 ---

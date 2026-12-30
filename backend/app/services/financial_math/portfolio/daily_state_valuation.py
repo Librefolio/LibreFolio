@@ -55,7 +55,7 @@ class DailyStateValuationMixin:
         revalued) or of a rate the day reads for its securities or its cash in transit; an in-transit boundary; a market
         quote (it sets the day's mark and restarts the price's age); the day a carried price turns stale (only when no
         newer observation of its mark comes first); the day a rate read for the securities turns stale; a split; the day
-        an asset's countries or sectors change (plan 68, D2); the first replayed day, date_from and the period's start.
+        an asset's countries or sectors change (plan 68, D2); the first replayed day and date_from.
         A quote, and the day a price turns stale, count from their asset's first movement on (``first_movements``, L10).
         """
         start, end = self._replay_from, self.date_to
@@ -75,9 +75,8 @@ class DailyStateValuationMixin:
             dirty_days.update(split.date for split in history if start <= split.date <= end)
         dirty_days.update(day for day in _classification_change_days(self.asset_classifications) if start <= day <= end)
         dirty_days.add(start)
-        for day in (self.date_from, self.period_start):
-            if start <= day <= end:
-                dirty_days.add(day)
+        if start <= self.date_from <= end:
+            dirty_days.add(self.date_from)
         return dirty_days
 
     @staticmethod

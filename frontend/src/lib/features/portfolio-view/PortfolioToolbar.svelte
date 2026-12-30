@@ -120,6 +120,8 @@
         <!-- Date range picker (wired to global store via the shared dateRangeController) -->
         <DateRangePicker
             bind:activePreset={dateRangeCtl.activePreset}
+            bind:customWindow={dateRangeCtl.customWindow}
+            bind:drafting={dateRangeCtl.drafting}
             bind:start={dateRangeCtl.displayStart}
             bind:end={dateRangeCtl.end}
             compact={true}

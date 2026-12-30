@@ -45,7 +45,8 @@ or an email-change link. It holds the SHA-256 of the token, never the token itse
 - ⏳ **`created_at`** and **`expires_at`** (`NOT NULL`), **`consumed_at`** and **`revoked_at`** (nullable): a token
   is valid while it is neither consumed nor revoked and `expires_at` has not been reached.
 - 📤 **`sent_at`** (nullable): when the link was emailed. Only the links of a managed instance's owner write it
-  ([The Owner's Link](../access_control/admin_api.md#owner-link)); empty on any other token, it says nothing.
+  ([The Owner's Link](../access_control/admin_api.md#owner-link)), those of «forgot password» included; empty on any
+  other token, it says nothing.
 - 🧾 **`created_by_user_id`** and **`consumed_by_user_id`** (nullable): who issued the token and who spent it.
 
 Ending a token sets `consumed_at` or `revoked_at`, or both when a setup link is retired

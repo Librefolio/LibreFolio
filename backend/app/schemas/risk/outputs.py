@@ -390,8 +390,7 @@ class RiskComparisonOutput(StrictModel):
     # None without both coordinates or at a volatility of 0.
     capital_market_line_slope: Optional[FiniteFloat] = None
     # CF-6c: the window of the pairs every figure above is read on, from the first pair's span start to the last
-    # pair, and each side's return over it: their gap is `active_return`. Then the same pairs year by year:
-    # compounded, a side's bars give its return over the window.
+    # pair, and each side's return over it: their gap is `active_return`.
     period_start: Optional[date] = None
     period_end: Optional[date] = None
     primary_cumulative_return: Optional[FiniteFloat] = Field(None, ge=-1)

@@ -148,7 +148,8 @@ Without this, a link spent or revoked on the instance after the backup was taken
 - The exception: a link this start issued before the commit — an id greater than the largest the database held when
   the restore was applied — stays live, such as the setup link of the first administrator of data without an account
   (`_close_the_way_in()` in `backend/app/services/platform/instance_backup/apply.py`).
-- **The opened links the host issued to an owner are deleted**, of any account: they are what
+- **The opened links that confirm an owner's address are deleted**, of any account: those the host issued, and any
+  marked as emailed (`sent_at`). They are what
   [`owner_email_confirmed`](../access_control/admin_api.md#owner-email-confirmed) reads, and a backup is no proof of them.
   The same exception holds. Those of an owner the restore keeps (`owner_outcome: "kept"`) stay, as the password does.
 - Links issued after the backup are not in the restored database at all.

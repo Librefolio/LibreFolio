@@ -22,7 +22,7 @@ What is tested (pure: the builder fed by hand as in ``test_position_frames.py``;
 1. ``TestByAssetFromTheEngine`` — on a book with one asset on two brokers, a security in transit between them, cash in
    transit, an asset with no rate (market value None: never in ``by_asset``), an asset valued at cost (in it), and a
    position closed: on every day ``by_asset`` is the per-asset sum of the engine's own position values at the end of
-   that day (the snapshot of a build with ``period_start=d``, as in ``test_position_frames.py``), by value and
+   that day (the end positions of the run that stops on it, as in ``test_position_frames.py``), by value and
    exponent; ``sum(by_asset.values())`` from ``Decimal("0")`` is ``market_value``, by value and exponent; a quiet day
    gets a copy, never the stored dict.
 2. ``TestTheViews`` — exact components on hand-made states (names and the ``Asset {id}`` fallback, ids, percentages
@@ -59,7 +59,7 @@ from backend.app.services.financial_math.portfolio import allocation_parts as al
 from backend.app.services.financial_math.portfolio.classifier import ScopeAwareTransactionClassifier
 from backend.app.services.financial_math.portfolio.daily_state import DailyStateBuilder
 from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder
-from backend.app.services.financial_math.portfolio.models import DailyPortfolioState, DailyStates, PortfolioCalculationResult, StateSegment
+from backend.app.services.financial_math.portfolio.models import DailyPortfolioState, DailyPositionState, DailyStates, PortfolioCalculationResult, StateSegment
 from backend.app.services.financial_math.price_marks import build_asset_price_series
 from backend.app.services.financial_math.weights import slice_percents
 from backend.test_scripts.test_services._engine_average_costs import engine_average_costs
@@ -216,8 +216,13 @@ def _book() -> dict:
     }
 
 
-def _build(**overrides) -> PortfolioCalculationResult:
-    return DailyStateBuilder(**_builder_kwargs(**_book(), date_from=BOOK_FROM, **overrides)).build()
+def _build() -> PortfolioCalculationResult:
+    return DailyStateBuilder(**_builder_kwargs(**_book(), date_from=BOOK_FROM)).build()
+
+
+def _held_on(day: date) -> list[DailyPositionState]:
+    """The positions at the end of ``day``: those of the run that stops on it."""
+    return DailyStateBuilder(**_builder_kwargs(**(_book() | {"date_to": day}), date_from=BOOK_FROM)).build().position_states_end
 
 
 @cache
@@ -227,11 +232,11 @@ def _result() -> PortfolioCalculationResult:
 
 @cache
 def _expected_by_asset() -> dict[date, dict[int, Decimal]]:
-    """For each day d: the engine's position values at the end of d (``period_start=d``), summed by asset from
+    """For each day d: the engine's position values at the end of d (``_held_on``), summed by asset from
     ``Decimal("0")`` in snapshot order, values that are not None only; an asset with none is absent."""
     expected: dict[date, dict[int, Decimal]] = {}
     for day in _days(BOOK_FROM, BOOK_TO):
-        snapshot = _build(period_start=day).position_states_start
+        snapshot = _held_on(day)
         by_asset: dict[int, Decimal] = {}
         for ps in snapshot:
             assert ps.date == day and ps.quantity > 0
@@ -248,11 +253,11 @@ class TestByAssetFromTheEngine:
         assert in_transit.in_transit_asset_market_value != 0, "a security is in transit on 04-08"
         assert result.daily_states.state_on(CASH_IN_TRANSIT_DAY).in_transit_cash_value != 0, "cash is in transit on 04-13"
         assert all(state.cash_value != 0 for state in result.daily_states), "cash every day"
-        snapshot = {(ps.broker_id, ps.asset_id): ps for ps in _build(period_start=date(2025, 4, 6)).position_states_start}
+        snapshot = {(ps.broker_id, ps.asset_id): ps for ps in _held_on(date(2025, 4, 6))}
         assert snapshot[(A, G)].market_value is None, "G has no rate"
         assert snapshot[(A, W)].market_value == Decimal("60"), "W valued at cost"
         assert (A, X) in snapshot and (B, X) in snapshot, "X on two brokers"
-        assert (A, X) not in {(ps.broker_id, ps.asset_id) for ps in _build(period_start=A_CLOSES).position_states_start}
+        assert (A, X) not in {(ps.broker_id, ps.asset_id) for ps in _held_on(A_CLOSES)}
 
     def test_every_day_by_asset_is_the_per_asset_sum_of_the_engines_position_values(self):
         result = _result()
@@ -276,7 +281,7 @@ class TestByAssetFromTheEngine:
     def test_the_closed_position_leaves_only_the_other_broker(self):
         """From 04-17 X is held by B only (6 units): its amount is B's position value alone."""
         expected = _expected_by_asset()
-        snapshot = {(ps.broker_id, ps.asset_id): ps for ps in _build(period_start=A_CLOSES).position_states_start}
+        snapshot = {(ps.broker_id, ps.asset_id): ps for ps in _held_on(A_CLOSES)}
         assert _same(expected[A_CLOSES][X], snapshot[(B, X)].market_value)
         assert _same(_result().daily_states.state_on(A_CLOSES).by_asset[X], snapshot[(B, X)].market_value)
 
@@ -724,7 +729,7 @@ def _state_differences(left: PortfolioCalculationResult, right: PortfolioCalcula
 
 class TestExtraComputedDaysChangeNothingElse:
     """The same book with and without a geography change on a quiet day (04-18): every field of every day equal but
-    ``by_geography``, which differs from the change day on; the result's frames, sales and snapshots equal too."""
+    ``by_geography``, which differs from the change day on; the result's frames, sales and end positions equal too."""
 
     FLAGS = [{}, {"compute_candles": True, "compute_acquisition_funding": True, "compute_position_frames": True}]
 
@@ -743,7 +748,7 @@ class TestExtraComputedDaysChangeNothingElse:
                 assert plain.position_frames, "precondition: frames computed"
             assert plain.position_frames == changed.position_frames, f"flags {flags}: position frames"
             assert plain.realized_sales == changed.realized_sales, f"flags {flags}: realized sales"
-            assert plain.position_states_start == changed.position_states_start and plain.position_states_end == changed.position_states_end, f"flags {flags}: snapshots"
+            assert plain.position_states_end == changed.position_states_end, f"flags {flags}: end positions"
 
     def test_only_by_geography_differs_and_only_from_the_change_day(self):
         for flags in self.FLAGS:

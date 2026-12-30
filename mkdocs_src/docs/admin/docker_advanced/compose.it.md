@@ -74,10 +74,11 @@ L'utente e il gruppo che possiedono i file di dati, letti solo quando l'immagine
 
 **Predefinito**: `full`. Le due varianti: [Varianti dell'immagine](../../user/installation.md#image-variants-full-and-light).
 
-Due modifiche non sono variabili:
+Tre modifiche non sono variabili:
 
 - 📂 **Il percorso dei dati**: il bind mount in `docker-compose.yml`, per esempio `./my-data:/app/backend/data/prod-docker`.
 - 📝 **Tutta la configurazione**: in `.env`, copiato da `.env.example` ([Variabili d'ambiente](#4-environment-variables)).
+- 🧠 **Un limite di memoria**, facoltativo: vedi [Memoria](../../user/installation.md#memory).
 
 Il primo account creato nel browser diventa l'amministratore: nessun comando. Per farlo creare a LibreFolio al primo avvio, da `LIBREFOLIO_ADMIN_EMAIL`: [L'amministratore iniziale](../configuration_accounts/initial_admin.md#initial-admin).
 

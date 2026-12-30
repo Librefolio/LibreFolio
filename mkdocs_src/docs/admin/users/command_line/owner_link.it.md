@@ -32,13 +32,14 @@ Nella stessa risposta, `owner_email_confirmed` dice se il proprietario legge la 
 
 | Valore | Significato |
 | --- | --- |
-| `true` | Ha aperto un link inviato per email a quell'indirizzo: la conferma di un nuovo indirizzo, o il link per la password di un ripristino |
-| `false` | L'indirizzo è richiesto, o è già il suo, ma il proprietario non ha aperto nessun link di questo tipo |
-| `null` | Non si può dire nulla: l'indirizzo non è mai cambiato, nessuno è registrato come proprietario, oppure i dati ripristinati aspettano ancora il loro proprietario |
+| `true` | Ha usato un link inviato per email a quell'indirizzo: la conferma di un nuovo indirizzo, il link per la password di un ripristino, o quello chiesto con **Password dimenticata?** |
+| `false` | L'indirizzo è richiesto, o è già il suo, ma il proprietario non ha usato nessun link di questo tipo |
+| `null` | Non si può dire nulla: l'indirizzo non è mai cambiato e il proprietario non ha usato nessun link di questo tipo, nessuno è registrato come proprietario, oppure i dati ripristinati aspettano ancora il loro proprietario |
 
-- **Conta solo un link che LibreFolio invia per email per quell'indirizzo.** Un link stampato dalla riga di comando, o chiesto con **Password dimenticata?**, non cambia la risposta.
+- **Conta solo un link che LibreFolio invia per email per quell'indirizzo.** Un link stampato dalla riga di comando, o creato da un amministratore, non cambia la risposta.
+- **Un link chiesto con Password dimenticata? conta quando viene usato.** Chiederlo non basta: può farlo chiunque conosca l'indirizzo.
 - **Un nuovo valore di `LIBREFOLIO_ADMIN_EMAIL` riparte da `false`**, anche quando il proprietario aveva già confermato quell'indirizzo in passato.
-- **Dopo un ripristino che riconsegna l'account al proprietario, vale `false`** finché il proprietario non apre il nuovo link, anche se aveva confermato l'indirizzo prima del backup.
+- **Dopo un ripristino che riconsegna l'account al proprietario, vale `false`** finché il proprietario non apre il nuovo link, o non rientra con **Password dimenticata?**, anche se aveva confermato l'indirizzo prima del backup.
 - **Un ripristino dal pannello di hosting che lascia al proprietario la sua password lascia anche la risposta che aveva il backup.** Non invia nessun nuovo link.
 
 ??? info "Un indirizzo confermato prima di LibreFolio 1.5"

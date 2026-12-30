@@ -146,7 +146,7 @@ _WINDOWS = (("W1", None, _day(25)), ("W2", _day(8), _day(14)))
 _SERIES_GETTERS = ("get_history", "get_broker_pnl_history", "get_pnl_candles", "get_income_history", "get_cost_history", "get_deposit_history", "get_acquisition_funding_history", "get_positions_contribution")
 # Allow-list of PortfolioCalculationResult. Left out: per_realized, per_income, per_fees_taxes,
 # unalloc_income, unalloc_fees (removed by step F) and native_cash (added by it).
-_ENGINE_RESULT_FIELDS = ("daily_states", "position_states_start", "position_states_end", "scope_broker_ids", "target_currency", "date_from", "date_to", "average_costs", "realized_sales", "missing_fx")
+_ENGINE_RESULT_FIELDS = ("daily_states", "position_states_end", "scope_broker_ids", "target_currency", "date_from", "date_to", "average_costs", "realized_sales", "missing_fx")
 # EngineEndState restricted to the fields it has today, so a field step F adds is not compared.
 _ENGINE_END_STATE_FIELDS = ("cumulative_cash", "cumulative_ecf", "cumulative_qty", "wac_pool_qty", "wac_pool_cost", "capital_pool", "returns_pool", "withdrawn_pool", "cumulative_cash_by_broker", "cumulative_ecf_by_broker")
 
@@ -527,6 +527,12 @@ async def _dump_window(session: AsyncSession, copy: _Copy, date_from: date | Non
     _clear_portfolio_caches()
     result = await PortfolioCalculationEngine(session).calculate(copy.user_id, None, date_from, date_to, "EUR", include_candles=True, include_acquisition_funding=True)
     dump["engine.calculate"] = _dump_engine(result, labels)
+
+    # The positions at the end of the window's first day: the golden holds them as the engine's own snapshot of that day,
+    # which it took until release 1.5; the run that stops on it gives the same rows
+    _clear_portfolio_caches()
+    first_day = await PortfolioCalculationEngine(session).calculate(copy.user_id, None, date_from, result.daily_states.first_date, "EUR")
+    dump["engine.calculate"]["position_states_start"] = _walk(first_day.position_states_end, "position_states_start", labels)
     return dump
 
 

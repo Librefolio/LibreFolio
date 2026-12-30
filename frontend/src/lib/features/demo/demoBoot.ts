@@ -72,7 +72,7 @@ const backend = createDemoBackend({
 });
 
 translateEdges();
-page.Date = lateDate(RealDate, lagMs(RealDate, backend.clockLagDays));
+page.Date = lateDate(RealDate, lagMs(RealDate, backend.clockLagDays), manifest.recordedOn);
 page.fetch = backend.fetch;
 // Axios asks through XMLHttpRequest when there is one, and through `fetch` when there is not.
 page.XMLHttpRequest = undefined;

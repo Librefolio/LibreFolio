@@ -137,7 +137,7 @@ Los bloqueos detienen la restauración:
 
 - 🚦 Una copia de seguridad a la vez: si hay otra comprobación en curso, `❌ Another archive is being checked (from the web interface or another command): try again when it ends`.
 - 🆕 Solo se necesita el directorio de datos; de lo contrario, `❌ No data directory at <path>`. Como con `-o`, una ruta relativa empieza en la raíz del proyecto.
-- 🔗 Mantén `.restore/` y `.restore/stage/`, donde se guarda el informe de la comprobación, como carpetas reales: un enlace, o un archivo, en su lugar → `❌ <path> is not a plain folder (a link, or a file): the copy is made in a folder of the data directory`.
+- 🔗 Mantén como carpetas reales `.restore/` y `.restore/stage/` en el directorio de datos, y `jobs/` en la [carpeta de trabajo](../filesystem.md#work-folder): un enlace, o un archivo, en su lugar → `❌ <path> is not a plain folder (a link, or a file): the check needs plain folders in the data and work folders`.
 
 ---
 

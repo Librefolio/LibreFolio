@@ -107,6 +107,9 @@ draws it with the same `DataTable`, the same `figureCell()` and the same title-w
 - **Shared level.** `RiskReturnLevel.svelte` also renders the portfolio's L3. The lab declares
   `capabilities={{ratios: true, benchmark: benchmarkApplies}}` and no weight (`AssetSetRiskReturnSection.svelte`), so
   Beta and Correlation exist only with a measured benchmark.
+- **Under a year.** The help of «Ann. return» changes when the figures cover less than a year (`underAYear`): it calls
+  the return a projection, in place of the usual help. `measuredUnderAYear()` (`riskReturnLevel.ts`) reads the answers'
+  own `calendar_days`, a week of tolerance; over time, the window's days decide.
 - **Benchmark row.** `withBenchmarkRow()` (`assetSetLevels.ts`) adds a `ref-<id>` row for a benchmark outside the
   selection; a selected benchmark keeps its own row. `referenceRowsFirst()` (`riskReturnLevel.ts`) opens the table with
   it.

@@ -173,7 +173,7 @@ _PURE_ASSET_ID = 100
 
 # The replay outputs compared by the parity test besides the daily states (the result's other fields are its inputs
 # handed through, or set by the engine after the replay).
-_REPLAY_OUTPUTS = ("position_states_start", "position_states_start_date", "position_states_end", "internal_asset_transfers", "end_state", "realized_sales", "missing_fx")
+_REPLAY_OUTPUTS = ("position_frames", "position_states_end", "internal_asset_transfers", "end_state", "realized_sales", "missing_fx")
 
 
 # =============================================================================
@@ -282,6 +282,7 @@ def _parity_builder() -> DailyStateBuilder:
         target_currency=EUR,
         date_from=D0,
         date_to=END,
+        compute_position_frames=True,
         mark_series={
             _PURE_ASSET_ID: build_asset_price_series(price_rows=price_rows, transactions=[ctxn.tx for ctxn in classified if ctxn.tx.asset_id == _PURE_ASSET_ID], split_linked_tx_ids=set(), asset_currency=EUR, quote_base_quantity=1),
         },
@@ -716,7 +717,7 @@ class TestTheSameNumbersOnAnyThread:
             in_worker = await asyncio.get_running_loop().run_in_executor(worker, contextvars.copy_context().run, replay, "worker", in_worker_builder)
 
         assert seen["loop"][0] != seen["worker"][0], f"precondition: two threads, got {seen['loop'][0]!r} twice"
-        assert on_loop.daily_states and on_loop.realized_sales, "precondition: the replay produced daily states and a realized sale"
+        assert on_loop.daily_states and on_loop.realized_sales and on_loop.position_frames, "precondition: the replay produced daily states, a realized sale and positions"
         assert any(state.in_transit_market_value for state in on_loop.daily_states), "precondition: the ledger has value in transit"
         assert seen["worker"][1] == seen["loop"][1], f"decimal settings: on the loop {seen['loop'][1]}, in a worker {seen['worker'][1]}"
         problems = _daily_state_differences(on_loop.daily_states, in_worker.daily_states)

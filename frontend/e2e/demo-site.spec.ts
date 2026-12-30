@@ -894,6 +894,40 @@ for (const [path, recorded] of [
         expect([...new Set(wrong)]).toEqual([]);
     });
 
+test('a tab shown again days later is still on the day of the recording, and so is every ready period', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(180_000);
+    const wrong = await visit(page, 40);
+    const {recordedOn} = await readRecordingNotes(page);
+    const today = () => page.evaluate(() => [new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate()].map((part) => String(part).padStart(2, '0')).join('-'));
+    /** The tab comes back after so many days, as after a night or a holiday: no timer fired meanwhile, and the app hears that it is seen again. */
+    const shownAgain = async (daysLater: number) => {
+        const later = new Date(`${recordedOn}T08:00:00`);
+        later.setDate(later.getDate() + 40 + daysLater);
+        await page.clock.setSystemTime(later);
+        await page.evaluate(() => {
+            document.dispatchEvent(new Event('visibilitychange', {bubbles: true}));
+            globalThis.dispatchEvent(new Event('focus'));
+        });
+        await still(page);
+    };
+    for (const [path, daysLater] of [
+        ['/dashboard', 1],
+        ['/assets', 3],
+    ] as const) {
+        await page.goto(path);
+        await still(page);
+        const before = (await logOf(page)).length;
+        await shownAgain(daysLater);
+        expect(await today(), `${path}, ${daysLater} days later`).toBe(recordedOn);
+        await expect(page.getByTestId('demo-bar'), `${path}, ${daysLater} days later`).toHaveAttribute('data-state', 'normal');
+        expect(await closestSince(page, before), `${path}, ${daysLater} days later`).toEqual([]);
+        wrong.push(...(await missing(page)).map((line) => `${path}: ${line}`));
+    }
+    wrong.push(...(await choosePeriods(page, '/assets', await readyPeriods(page), PERIODS)));
+    expect([...new Set(wrong)]).toEqual([]);
+});
+
 test('in dollars the laboratory leaves out other assets, and every ready period is recorded all the same', async ({page}, info) => {
     test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
     test.skip(!(await currenciesOf(page, 'assets laboratory')).includes('USD'), 'the dollar is not recorded in this site');

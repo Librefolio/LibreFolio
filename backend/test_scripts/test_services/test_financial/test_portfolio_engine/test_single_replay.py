@@ -12,8 +12,8 @@ the run from the first movement never had.
   builder with ``date_from=D`` emits, for every day >= D, states equal field by field to those of a
   builder from the first movement: every ``DailyPortfolioState`` field, ``broker_contributions``,
   ``cash_from_contributed_capital`` / ``cash_from_generated_returns``, ``unrealized_by_currency``, P&L
-  candles and acquisition funding included (both computed). ``realized_sales``, ``position_states_start``
-  (the full run given ``period_start=D``), ``position_states_end``, ``end_state`` and ``missing_fx`` are
+  candles and acquisition funding included (both computed). ``realized_sales``, the positions
+  held on every day >= D (``positions_held_on``), ``position_states_end``, ``end_state`` and ``missing_fx`` are
   equal too. Each ledger runs twice: ``D`` a quiet day, and ``D`` a day with a movement.
 - ``TestExactPoolsBeforeDateFrom`` — the exact rule where the pre-frame approximated, in numbers.
 - ``TestCleanDaysShareNoContainer`` — a day nothing changes on carries the previous state with every dict
@@ -45,6 +45,7 @@ import pytest
 from backend.app.db.models import TransactionType
 from backend.app.services.financial_math.portfolio.classifier import ScopeAwareTransactionClassifier
 from backend.app.services.financial_math.portfolio.daily_state import DailyStateBuilder
+from backend.app.services.financial_math.portfolio.held_spans import positions_held_on
 from backend.app.services.financial_math.portfolio.models import ClassifiedTransaction, DailyPortfolioState
 from backend.app.services.financial_math.price_marks import build_asset_price_series
 from backend.test_scripts.test_services._engine_average_costs import engine_average_costs
@@ -359,13 +360,18 @@ def _sequence_difference(a, b, path: str) -> str | None:
 
 
 def _window_and_full(ledger, day: date):
-    """The run from ``date_from=day`` and the run from the first movement (``period_start=day``), same inputs."""
-    kwargs = _builder_kwargs(**ledger(), compute_candles=True, compute_acquisition_funding=True)
+    """The run from ``date_from=day`` and the run from the first movement, same inputs."""
+    kwargs = _builder_kwargs(**ledger(), compute_candles=True, compute_acquisition_funding=True, compute_position_frames=True)
     first_movement = min(ctxn.tx.date for ctxn in kwargs["classified_txs"])
     assert first_movement < day, "the ledger must have movements before D, or the comparison proves nothing"
     window = DailyStateBuilder(**{**kwargs, "date_from": day}).build()
-    full = DailyStateBuilder(**{**kwargs, "date_from": first_movement, "period_start": day}).build()
+    full = DailyStateBuilder(**{**kwargs, "date_from": first_movement}).build()
     return window, full
+
+
+def _held(result, day: date) -> dict:
+    """The positions at the end of ``day`` with their values; a frame's own first and last day depend on the run's start."""
+    return {key: dataclasses.replace(frame, start=day, end=day) for key, frame in positions_held_on(result, day).items()}
 
 
 def _replay_problems(window, full, day: date) -> list[str]:
@@ -383,7 +389,10 @@ def _replay_problems(window, full, day: date) -> list[str]:
         difference = _first_difference(state, reference, f"state<{state.date}>")
         if difference is not None:
             problems.append(difference)
-    for name in ("realized_sales", "position_states_start", "position_states_end", "end_state", "missing_fx"):
+        difference = _first_difference(_held(window, state.date), _held(full, state.date), f"positions<{state.date}>")
+        if difference is not None:
+            problems.append(difference)
+    for name in ("realized_sales", "position_states_end", "end_state", "missing_fx"):
         difference = _first_difference(getattr(window, name), getattr(full, name), name)
         if difference is not None:
             problems.append(difference)
@@ -412,7 +421,7 @@ class TestWindowEqualsFullReplay:
 
         assert [s.date for s in full.daily_states][:4] == [D0, D1, D2, D3]
         assert window.daily_states[0].date == D4
-        assert window.position_states_start_date == full.position_states_start_date == D4
+        assert _held(window, D4), "positions are compared on D"
 
 
 # =============================================================================

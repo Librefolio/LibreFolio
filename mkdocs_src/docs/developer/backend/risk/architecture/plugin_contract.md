@@ -119,7 +119,8 @@ first-order estimate with no convexity.
 | `include_portfolio` | `false` leaves `portfolio_years` empty: for a benchmark added to bars already on screen | `true` |
 
 - **`date_range.start` never changes the answer.** The portfolio is read from its first day with a value. Send the start of the
-  period on screen: the engine then finds the run it already has, instead of computing another one.
+  period on screen: the scope's report is kept in memory by its period, so when that period ends today it is found again,
+  not built again.
 - **`date_range.end`** is the last day a bar can reach. The bar ends on the last day that tells something of its year.
 - **Each series has its own years.** A year runs from the last close of the year before, or from where the series starts.
   `complete` is false for a year entered after its first week, left before its last one, or not over yet; and for one that

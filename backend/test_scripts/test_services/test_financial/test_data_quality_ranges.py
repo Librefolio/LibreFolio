@@ -210,7 +210,7 @@ async def _run(directory: Path, start: date | None, end: date, summary: bool) ->
         _clear_portfolio_caches()
         async with AsyncSession(engine, expire_on_commit=False) as session:
             # The service's own engine call (get_report, step 1)
-            result = await PortfolioCalculationEngine(session).calculate(user_id=user_id, broker_ids=None, date_from=None, date_to=end, target_currency=EUR, include_candles=False, include_acquisition_funding=False, period_start=None)
+            result = await PortfolioCalculationEngine(session).calculate(user_id=user_id, broker_ids=None, date_from=None, date_to=end, target_currency=EUR, include_candles=False, include_acquisition_funding=False)
             tx_dates = {row.date for row in (await session.execute(Transaction.__table__.select())).all()}
         return _Scenario(start=start, end=end, summary=summary, report=report, result=result, tx_dates=tx_dates)
     finally:
