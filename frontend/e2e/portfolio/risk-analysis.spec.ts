@@ -4231,6 +4231,11 @@ test.describe('Risk analysis — the way among the questions (TJ-F8)', () => {
         await name.click();
         const menu = row.getByTestId('risk-level-nav-menu');
         await expect(menu.getByRole('option')).toHaveCount(5);
+        // A section's card counts up to its figure, a badge writes it at once: the badge is read, the card is waited for.
+        const badgeFigure = async (badge: string): Promise<string> => {
+            await expect(menu.getByTestId(`risk-level-nav-badge-${badge}`)).toHaveAttribute('data-measured', 'true');
+            return (await menu.getByTestId(`risk-level-nav-badge-${badge}-value`).textContent())!.trim();
+        };
         for (const [badge, value] of [
             ['worst', 'risk-l1-card-worst-value'],
             ['day', 'risk-l1-card-day-value'],
@@ -4238,11 +4243,11 @@ test.describe('Risk analysis — the way among the questions (TJ-F8)', () => {
             ['bestDay', 'risk-move-card-bestDay-value'],
             ['uncovered', 'risk-l2-card-uncovered-value'],
         ] as const) {
-            const written = (await panel.getByTestId(value).textContent())?.trim();
-            expect(written, `${badge}: its section has no figure to compare`).toMatch(/\d/);
-            await expect(menu.getByTestId(`risk-level-nav-badge-${badge}-value`)).toHaveText(written!);
+            await expect(panel.getByTestId(value), `${badge}: its section writes another figure`).toHaveText(await badgeFigure(badge));
         }
-        await expect(menu.getByTestId('risk-level-nav-badge-bets-value')).toContainText((await panel.getByTestId('risk-l2-card-effective-assets-value').textContent())!.trim());
+        const bets = (await badgeFigure('bets')).match(/^\d+[.,]\d+/)?.[0];
+        expect(bets, 'the bets badge does not start with its figure').toBeTruthy();
+        await expect(panel.getByTestId('risk-l2-card-effective-assets-value')).toHaveText(bets!);
         await expect(menu.getByTestId('risk-level-nav-badge-return')).toHaveAttribute('data-measured', 'true');
         const paid = (await menu.getByTestId('risk-level-nav-badge-return-value').textContent())!.trim();
         await expect(menu.getByTestId('risk-level-nav-badges-l4')).toHaveCount(0);
