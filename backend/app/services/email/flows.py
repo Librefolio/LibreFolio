@@ -332,6 +332,9 @@ async def forgotten_password_work(identifier: str, *, engine: AsyncEngine | None
     filled meanwhile, nothing is sent and nothing is kept. Only an email that goes is counted, and the answer to the
     request never depends on it. An account that cannot use a password (it has none, or ``password_login`` closes it) gets no
     link but its way in instead (``_send_the_way_in``). Never raises.
+
+    The email goes to the address the account has when the link is made, read again under SQLite's write lock: whoever
+    changes the address after that ends the link too.
     """
     try:
         async with AsyncSession(engine or get_async_engine(), expire_on_commit=False) as session:
@@ -355,6 +358,8 @@ async def forgotten_password_work(identifier: str, *, engine: AsyncEngine | None
             if not await _may_send_now(user, state.max_per_hour):
                 return
             issued = await user_service.create_password_reset(session, user, now=moment)
+            # The link's first write took the lock: the address of now, not of the first reading
+            await session.refresh(user)
             # Counted again inside the write transaction, the new link included: of two requests that passed the first
             # count together, the second sees the first one's link here and stops (SQLite writes one at a time).
             created = await _recent_resets(session, user_id, moment)

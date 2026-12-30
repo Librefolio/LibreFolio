@@ -143,7 +143,8 @@ The work, in this order:
    cannot go;
 5. the per-mailbox limit, hit;
 6. `create_password_reset()`: a new link, valid 30 minutes, which revokes the account's earlier live reset links, by
-   now only those of earlier requests;
+   now only those of earlier requests. Its first write takes SQLite's write lock, and the account is read again: what
+   follows uses the address it has now, even if it changed since step 1;
 7. the per-account limits counted again inside the write transaction, the new link included: of two requests that
    passed the first count together, the second sees the first one's link and rolls back (SQLite writes one at a time);
 8. a unit of the per-address counter (`address_budget_hit()`): a counter filled since the admission rolls back, and
