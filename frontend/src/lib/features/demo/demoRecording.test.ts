@@ -12,7 +12,7 @@ import {build} from 'esbuild';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {apiFingerprint, isRecorded, openSection, readRecording} from '../../../../scripts/demo/recording.mjs';
 import {DEMO_PREFIX, prepareDemoSite} from '../../../../scripts/demo/build.mjs';
-import {CATEGORIES, CURRENCIES, groupsIn, LEFT_OUT, NOT_IN_THE_DEMO, oldParts, partFolder, PARTS, partsOnDisk, PERIODS, pickParts, PORTFOLIO_PERIODS} from '../../../../scripts/demo/parts.mjs';
+import {CATEGORIES, CURRENCIES, groupsIn, LEFT_OUT, NOT_IN_THE_DEMO, oldParts, partFolder, PARTS, partsOnDisk, PERIODS, pickParts, PORTFOLIO_PERIODS, recordedCurrencies} from '../../../../scripts/demo/parts.mjs';
 import {writeSite} from '../../../../scripts/demo/site.mjs';
 import type {DemoManifest} from './demoBackend';
 import type {DemoRequest} from './demoKey';
@@ -280,6 +280,14 @@ describe('the sections of a recording', () => {
 
 describe('the parts of the demo', () => {
     const named = (...choice: Parameters<typeof pickParts>) => pickParts(...choice).map(({name}) => name);
+
+    it('a site has the currencies some part of which it holds: the euro alone in a nightly, and the dollar still when one of its parts is lost', () => {
+        const dollars = named({category: 'all', currency: 'USD'});
+        expect(recordedCurrencies([])).toEqual(CURRENCIES);
+        expect(recordedCurrencies(dollars)).toEqual(['EUR']);
+        for (const lost of dollars) expect(recordedCurrencies([lost]), lost).toEqual(CURRENCIES);
+        expect(recordedCurrencies(dollars.slice(1)), 'one part of the dollar alone').toEqual(CURRENCIES);
+    });
 
     it('are asked by category, part and currency, or all of them: every part in one category', () => {
         const categories = Object.keys(CATEGORIES);

@@ -151,6 +151,13 @@ export function partsOnDisk(/** @type {string} */ root) {
     return {recorded: names.filter(done), missing, untouched: missing.filter((name) => !existsSync(partFolder(root, name)))};
 }
 
+/**
+ * The currencies a site was recorded in, from the parts it lacks. A nightly leaves out every part of the dollar, on purpose;
+ * a currency with only some of its parts missing is still one of the site's: what a visitor asks in it is a hole, and is told.
+ * @param {readonly string[]} missing
+ */
+export const recordedCurrencies = (missing) => CURRENCIES.filter((code) => PARTS.some(({name, currency}) => currency === code && !missing.includes(name)));
+
 /** The finished parts of another day or API, or of a database before the last one: they would be recorded again. */
 export function oldParts(/** @type {string} */ root, /** @type {{recordedOn: string, api: string}} */ {recordedOn, api}) {
     const {recorded} = partsOnDisk(root);
