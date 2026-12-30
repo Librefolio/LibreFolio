@@ -788,10 +788,12 @@ async def owner_link_status(session: AsyncSession, *, now: Optional[datetime] = 
     )
 
 
-async def _requested_links_used(session: AsyncSession, owner_id: int) -> list[AccountToken]:
-    """The links of «forgot password» that were emailed to the owner and used (``user_service.emailed_on_request``)."""
-    statement = select(AccountToken).where(AccountToken.user_id == owner_id, AccountToken.consumed_at.is_not(None), AccountToken.revoked_at.is_(None)).execution_options(populate_existing=True)  # type: ignore[union-attr]
-    return [link for link in (await session.execute(statement)).scalars() if user_service.emailed_on_request(link)]
+async def _requested_link_confirms(session: AsyncSession, owner: User) -> bool:
+    """Whether the last writing of the owner's address is the use of a link «forgot password» emailed to them
+    (``user_service.emailed_on_request``): the two dates are the same instant, written together by
+    ``user_service.spend_password_reset``."""
+    statement = select(AccountToken).where(AccountToken.user_id == owner.id, AccountToken.consumed_at.is_not(None), AccountToken.revoked_at.is_(None)).execution_options(populate_existing=True)  # type: ignore[union-attr]
+    return any(user_service.emailed_on_request(link) and link.consumed_at == owner.email_verified_at for link in (await session.execute(statement)).scalars())
 
 
 async def owner_email_confirmed(session: AsyncSession) -> Optional[bool]:
@@ -808,9 +810,10 @@ async def owner_email_confirmed(session: AsyncSession) -> Optional[bool]:
     ``consumed_at``, so «not before» is the test, and an address the operator writes has none.
 
     A link of «forgot password» can only make the answer ``True``: not used, or used without that mark, it changes nothing,
-    for its row is then the same as that of a link printed on the command line. It holds no address and needs none: every
-    writing of an account's address ends its live password links, so one that could be used went to the address of now.
-    A link an administrator made never counts. Reads only; never an address.
+    for its row is then the same as that of a link printed on the command line. It holds no address: every writing of an
+    account's address ends its live password links, so one that could be used went to the address of that moment, and it
+    speaks of the address of now only while its use is the last writing. The two instants are then equal, whatever the
+    clock did since. A link an administrator made never counts. Reads only; never an address.
 
     The rows of a database just restored prove nothing until the restore ends: the caller asks for it only then.
     """
@@ -824,9 +827,10 @@ async def owner_email_confirmed(session: AsyncSession) -> Optional[bool]:
         return False
     links = await _host_links(session, owner.id, variable, CHANGE, RESET)
     opened = [link for link in links if link.consumed_at is not None and link.revoked_at is None]
-    proofs = [link for link in opened if link.sent_at is not None] + await _requested_links_used(session, owner.id)
     written_at = owner.email_verified_at
-    if written_at is not None and any(link.consumed_at >= written_at for link in proofs):
+    if written_at is not None and any(link.sent_at is not None and link.consumed_at >= written_at for link in opened):
+        return True
+    if await _requested_link_confirms(session, owner):
         return True
     if any(link.sent_at is None for link in opened):
         return None

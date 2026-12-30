@@ -23,6 +23,7 @@ How. A private SQLite file under ``tmp_path``; the profile and the variables set
 by an outbox. No server, no lane database, no SMTP. ``test_user_cli_owner_link.py`` covers the command on top of it.
 """
 
+import asyncio
 import os
 import re
 from collections.abc import AsyncIterator
@@ -40,7 +41,8 @@ from sqlmodel import SQLModel
 from structlog.testing import capture_logs
 
 from backend.app.db.models import AccountToken, AccountTokenPurpose, User
-from backend.app.services.accounts import auth_service, instance_owner, token_service, user_service
+from backend.app.services.accounts import auth_service, instance_owner, oidc_identity, token_service, user_service
+from backend.app.services.accounts.oidc_client import Identity
 from backend.app.services.accounts.settings_service import initialize_global_settings
 from backend.app.services.accounts.token_service import IssuedToken, TokenStatus, hash_token
 from backend.app.services.email import delivery, flows, smtp
@@ -838,6 +840,31 @@ async def test_a_forgotten_password_emailed_and_used_confirms_the_address(engine
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("scene", ["after-a-restore", "address-never-changed"])
+async def test_a_link_used_before_the_mark_of_its_email_changes_nothing(engine: AsyncEngine, outbox: Outbox, monkeypatch: pytest.MonkeyPatch, scene: str) -> None:
+    """The mark is written right after the email goes. A link used in between has the row of one printed on the command
+    line when it is used, so it does not write the date of the address: the mark that follows changes nothing."""
+    if scene == "after-a-restore":
+        owner_id, _token = await _reset_scene(engine, monkeypatch, outbox)
+    else:
+        owner_id = await _add_user(engine, "link_owner", NEW_EMAIL, owner=True)
+        _managed(monkeypatch, NEW_EMAIL)
+        _email_ready(monkeypatch)
+    waiting, written = await _confirmed(engine), await _verified_at(engine, owner_id)
+
+    async def used_at_once(content: EmailContent, *, to: str, user_id: Optional[int] = None) -> None:
+        await outbox.send_email(content, to=to, user_id=user_id)
+        await _choose_password(engine, outbox.attempts[-1].token, LATER + timedelta(seconds=1))
+
+    monkeypatch.setattr(flows, "send_email", used_at_once)
+    await flows.forgotten_password_work(NEW_EMAIL, engine=engine, now=LATER)
+    row = (await _rows(engine))[-1]
+    assert (row.sent_at, row.consumed_at) == (LATER, LATER + timedelta(seconds=1)), "precondition: used, then marked"
+    assert await _verified_at(engine, owner_id) == written
+    assert await _confirmed(engine) is waiting
+
+
+@pytest.mark.asyncio
 async def test_a_forgotten_password_confirms_the_address_on_the_clock_of_the_server(engine: AsyncEngine, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
     """No instant given, as in production: one reading of the clock for the link and for the address."""
     await _add_user(engine, "link_owner", NEW_EMAIL, owner=True)
@@ -930,25 +957,69 @@ async def test_a_forgotten_password_asked_as_the_address_changes_goes_to_the_new
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("how", ["operator", "operator-and-back", "host-link", "hand-over"])
-async def test_an_address_written_after_a_forgotten_password_waits_again(engine: AsyncEngine, outbox: Outbox, monkeypatch: pytest.MonkeyPatch, how: str) -> None:
-    """Whoever writes it, the link used before does not count for the address of after."""
+@pytest.mark.parametrize("clock", [timedelta(days=1), timedelta(minutes=-1)], ids=["later", "clock-set-back"])
+@pytest.mark.parametrize("how", ["operator", "operator-and-back", "verified-elsewhere", "host-link", "hand-over"])
+async def test_an_address_written_after_a_forgotten_password_waits_again(engine: AsyncEngine, outbox: Outbox, monkeypatch: pytest.MonkeyPatch, how: str, clock: timedelta) -> None:
+    """Whoever writes it, and whatever the clock says then, the link used before does not count for the address of after."""
     owner_id = await _add_user(engine, "link_owner", NEW_EMAIL, owner=True)
     _managed(monkeypatch, NEW_EMAIL)
     _email_ready(monkeypatch)
     await _choose_password(engine, await _forgotten(engine, monkeypatch, outbox), LATER)
     assert await _confirmed(engine) is True, "precondition"
-    moment = LATER + timedelta(days=1)
+    moment = LATER + clock
     if how == "host-link":
         await _asked(engine, monkeypatch, THIRD_EMAIL, moment)
     elif how == "hand-over":
         await _hand_over(engine, owner_id, moment)
+    elif how == "verified-elsewhere":
+        # As a change confirmed from Profile writes it, or the sign-in provider
+        async with AsyncSession(engine, expire_on_commit=False) as session:
+            await user_service.move_email(session, await session.get(User, owner_id), THIRD_EMAIL, verified_at=moment)
+            await session.commit()
+        monkeypatch.setenv("LIBREFOLIO_ADMIN_EMAIL", THIRD_EMAIL)
     else:
         for address in (THIRD_EMAIL, NEW_EMAIL)[: 2 if how == "operator-and-back" else 1]:
             async with AsyncSession(engine, expire_on_commit=False) as session:
                 assert (await user_service.update_profile(session, owner_id, email=address, reserve_owner_address=False))[1] is None
         monkeypatch.setenv("LIBREFOLIO_ADMIN_EMAIL", address)
-    assert await _confirmed(engine) is (None if how.startswith("operator") else False)
+    assert await _confirmed(engine) is (False if how in ("host-link", "hand-over") else None)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("what", ["clock-set-back", "used-twice", "used-twice-at-once", "another-one-used", "another-one-asked", "same-address-from-the-provider", "another-case", "an-administrators-link"])
+async def test_a_used_forgotten_password_goes_on_confirming_the_address(engine: AsyncEngine, outbox: Outbox, monkeypatch: pytest.MonkeyPatch, what: str) -> None:
+    """The address stays the one the link went to: nothing of this takes the answer back."""
+    owner_id, _token = await _reset_scene(engine, monkeypatch, outbox)
+    token = await _forgotten(engine, monkeypatch, outbox)
+
+    async def use(link: str, moment: datetime) -> bool:
+        async with AsyncSession(engine, expire_on_commit=False) as session:
+            return await user_service.complete_password_reset(session, link, "Chosen-Pass-2026!", now=moment) is not None
+
+    used = NOW - timedelta(minutes=1) if what == "clock-set-back" else LATER + timedelta(microseconds=1)
+    if what == "used-twice-at-once":
+        assert sorted(await asyncio.gather(use(token, used), use(token, used + timedelta(microseconds=1)))) == [False, True]
+    else:
+        assert await use(token, used)
+    assert await _confirmed(engine) is True
+
+    after = LATER + timedelta(minutes=30)
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        if what == "used-twice":
+            assert not await use(token, after)
+        elif what == "another-one-used":
+            assert await use(await _forgotten(engine, monkeypatch, outbox, now=after), after + timedelta(minutes=1))
+        elif what == "another-one-asked":
+            await _forgotten(engine, monkeypatch, outbox, now=after)
+        elif what == "an-administrators-link":
+            assert await use(await _account_link(engine, monkeypatch, outbox, owner_id, "administrator"), LATER + timedelta(minutes=2))
+        elif what == "same-address-from-the-provider":
+            identity = Identity(issuer=PUBLIC_URL, subject="link-owner", email=NEW_EMAIL, email_verified=True, username=None, groups=())
+            assert await oidc_identity.take_address(session, await session.get(User, owner_id), identity, after)
+            await session.commit()
+        elif what == "another-case":
+            assert (await user_service.update_profile(session, owner_id, email=NEW_EMAIL.upper(), reserve_owner_address=False))[1] is None
+    assert await _confirmed(engine) is True
 
 
 @pytest.mark.asyncio
@@ -972,6 +1043,7 @@ async def test_an_address_written_after_a_forgotten_password_waits_again(engine:
         ({**FORGOTTEN, "consumed_at": None}, None),
         ({**FORGOTTEN, "revoked_at": NOW}, None),
         ({**FORGOTTEN, "consumed_at": NOW - timedelta(microseconds=1)}, None),
+        ({**FORGOTTEN, "consumed_at": NOW + timedelta(microseconds=1)}, None),
         ({"email": None}, None),
         ({"purpose": AccountTokenPurpose.EMAIL_VERIFICATION}, None),
         ({"purpose": AccountTokenPurpose.EMAIL_VERIFICATION, "email": None}, None),
@@ -994,6 +1066,7 @@ async def test_an_address_written_after_a_forgotten_password_waits_again(engine:
         "forgotten-not-used",
         "forgotten-withdrawn",
         "forgotten-before-the-address",
+        "forgotten-not-at-the-address",
         "change-without-an-address",
         "another-purpose",
         "another-purpose-without-an-address",
