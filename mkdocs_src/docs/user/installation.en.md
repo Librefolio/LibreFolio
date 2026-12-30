@@ -1,5 +1,17 @@
 # 🐳 Installation with Docker (User)
 
+<div class="lf-cloud-offer" hidden data-search-exclude markdown>
+
+!!! tip "This guide is for installing LibreFolio yourself"
+
+    It is free and complete, and your data stays on your computer. You need some practice with Docker and the terminal; updates and backups are up to you.
+
+    **Rather not deal with it?** That is what LibreFolio Cloud is for: the same app, with installation, updates and backups handled by us.
+
+    [Tell me more](https://librefolio.eu/?da=guida){ .md-button .md-button--primary }
+
+</div>
+
 This guide installs LibreFolio with the official pre-built Docker image: the simplest and recommended way to run it at home.
 
 You only need Docker: no Python, Node.js or Pipenv, and nothing to compile.

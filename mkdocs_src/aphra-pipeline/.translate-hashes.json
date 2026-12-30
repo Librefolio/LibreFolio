@@ -464,7 +464,7 @@
     "last_translated": "2026-11-05T11:30:00.713344+00:00"
   },
   "user/installation.en.md": {
-    "md5": "543b9cd8f1105782d435bc13cf63cc34",
+    "md5": "82ef9040533ca41ddd72712e7b7c3a71",
     "langs_done": [
       "es",
       "fr",
@@ -484,7 +484,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 306.5,
-        "stamped_at": "2026-12-30T12:36:53.194556+00:00",
+        "stamped_at": "2026-12-30T21:17:28.236249+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -497,7 +497,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 275.5,
-        "stamped_at": "2026-12-30T12:36:53.194556+00:00",
+        "stamped_at": "2026-12-30T21:17:28.236249+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -510,7 +510,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 251.0,
-        "stamped_at": "2026-12-30T12:36:53.194556+00:00",
+        "stamped_at": "2026-12-30T21:17:28.236249+00:00",
         "stamped_by": "translate-stamp"
       }
     }
