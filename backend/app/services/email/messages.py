@@ -2,7 +2,7 @@
 
 Each kind of email has a builder (``build_password_reset``, ``build_password_reset_after_restore``, ``build_invite``, ``build_verification``,
 ``build_admin_setup``, ``build_test_message``, ``build_email_changed``, ``build_email_changed_new_address``, ``build_email_change_confirmation``,
-``build_email_change_request_confirmation``, ``build_email_change_requested``, ``build_provider_sign_in``, ``build_no_way_in``, ``build_provider_linked``, ``build_provider_email_changed``) that returns an ``EmailContent``: a subject, a plain-text part and an
+``build_email_change_request_confirmation``, ``build_email_change_requested``, ``build_provider_sign_in``, ``build_no_way_in``, ``build_provider_linked``, ``build_provider_email_changed``, ``build_instance_restored``) that returns an ``EmailContent``: a subject, a plain-text part and an
 HTML part, in the language asked for (``email_language``: an unknown one is English). The texts live in
 ``templates/<language>.json``, one file per language with the same keys and the same ``$placeholders``; the HTML layout
 in ``templates/layout.html``, whose green header shows the logo (``templates/logo.png``, attached inline by ``compose_message``). Every value that comes from a person — a user name, the name of the instance, who sent an
@@ -56,6 +56,7 @@ class EmailKind(StrEnum):
     PROVIDER_LINKED = "provider_linked"
     PROVIDER_EMAIL_CHANGED = "provider_email_changed"
     NO_WAY_IN = "no_way_in"
+    INSTANCE_RESTORED = "instance_restored"
 
 
 @dataclass(frozen=True)
@@ -330,6 +331,13 @@ def build_no_way_in(*, language: str | None, instance: str) -> EmailContent:
     """The answer to «forgot password» for an account without a password and without a provider to sign in with: whom to
     ask. No link, since none would open it, and no user name (N62)."""
     return _render(EmailKind.NO_WAY_IN, email_language(language), greeting="greeting_anonymous", before=["reason", "remedy", "ignore"], after=[], values={"instance": instance})
+
+
+def build_instance_restored(*, language: str | None, instance: str) -> EmailContent:
+    """The notice to the owner of an instance restored from a backup whose account kept its password: whoever did not ask for
+    the restore, or did not prepare the backup, learns how to choose another. No link, and no user name: the backup's names
+    are the words of whoever prepared it (N62), and this address is what the owner signs in with."""
+    return _render(EmailKind.INSTANCE_RESTORED, email_language(language), greeting="greeting_anonymous", before=["reason", "remedy"], after=[], values={"instance": instance})
 
 
 class EmailRecipientError(ValueError):

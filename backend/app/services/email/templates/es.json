@@ -97,5 +97,10 @@
     "reason": "**Tu cuenta no tiene contraseña**, ni ninguna otra forma de entrar.",
     "remedy": "Pide a un administrador de este LibreFolio un enlace para volver a entrar: tus datos siguen aquí.",
     "ignore": "Si no lo has pedido tú, ignora este correo: no ha cambiado nada."
+  },
+  "instance_restored": {
+    "subject": "LibreFolio: se ha restaurado una copia de seguridad",
+    "reason": "**Se ha restaurado una copia de seguridad en esta instancia.** La cuenta con esta dirección de correo es ahora el titular y entra con la contraseña que tenía en la copia.",
+    "remedy": "Si no has sido tú, o si la copia la preparó otra persona, elige una contraseña nueva: abre la página de acceso y usa «¿Olvidaste tu contraseña?». El enlace llega a esta dirección."
   }
 }
