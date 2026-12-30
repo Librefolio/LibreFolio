@@ -217,7 +217,7 @@ STATUS = f"{api.API}/status"
 PENDING = f"{api.API}/pending"
 RESTART = f"{api.API}/restart"
 #: The administrator who confirms: ``confirmed_by`` must be its username, not a constant.
-B3_ADMIN = SimpleNamespace(id=7, username="b3-admin", is_superuser=True)
+B3_ADMIN = SimpleNamespace(id=7, username="b3-admin", is_superuser=True, is_instance_owner=False)
 #: Every field of ``RestoreStatus`` (``extra="forbid"``): an answer has these and no other.
 #: Lot B5-1 (o) keeps ``RestoreStatus`` as it was: what became of the owner's account is told by ``dev.py backup pending``
 #: on the server only (workstream H's panel status is built from this model, closed, so a field here would reach it).
@@ -2494,8 +2494,8 @@ def test_openapi_documents_the_state_that_cannot_be_read():
 # =============================================================================
 
 #: Administrators whose username is one of the other ways to confirm: the username never decides ``confirmed_via``.
-ADMIN_NAMED_CLI = SimpleNamespace(id=8, username="cli", is_superuser=True)
-ADMIN_NAMED_PANEL = SimpleNamespace(id=9, username="panel", is_superuser=True)
+ADMIN_NAMED_CLI = SimpleNamespace(id=8, username="cli", is_superuser=True, is_instance_owner=False)
+ADMIN_NAMED_PANEL = SimpleNamespace(id=9, username="panel", is_superuser=True, is_instance_owner=False)
 
 
 def write_recorded_state(root: Path, stage_id: str, *, confirmed_by: str, confirmed_via: str | None) -> dict[str, Any]:
@@ -2739,7 +2739,8 @@ OWNER_EMAIL_VARIABLE = "LIBREFOLIO_ADMIN_EMAIL"
 OWNER_SIDE_VARIABLES = ("LIBREFOLIO_ADMIN_USERNAME", "LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN", "LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE")
 #: The candidates' fields as the administrators' view shows them.
 #: B5-1: is_superuser and is_active as the backup holds them, the labels of A's OwnerChoiceModal (its signature, 23/10).
-VIEW_CANDIDATE_FIELDS = {"user_id", "username", "email", "owner_email", "administrator", "is_superuser", "is_active"}
+#: 161-H1: and whether it has a password.
+VIEW_CANDIDATE_FIELDS = {"user_id", "username", "email", "owner_email", "administrator", "is_superuser", "is_active", "has_password"}
 #: The value of a stale ``owner_reset_path`` key in a state file of an older LibreFolio: never in an answer (R13: the
 #: state no longer has the field, the owner's link is in the email only).
 STALE_RESET_PATH = "/reset-password#token=b51-api-secret-never-in-an-answer-0123456789"
@@ -2814,10 +2815,10 @@ async def test_the_managed_report_offers_the_owner_s_choice(instance, owner_arch
     choice = report["owner_choice"]
     accounts = owner_archive.accounts
     expected_candidates = [
-        {"user_id": accounts[name]["user_id"], "username": name, "email": accounts[name]["email"], "owner_email": name == "owen_user", "administrator": name != "owen_user", "is_superuser": accounts[name]["is_superuser"], "is_active": accounts[name]["is_active"]}
+        {"user_id": accounts[name]["user_id"], "username": name, "email": accounts[name]["email"], "owner_email": name == "owen_user", "administrator": name != "owen_user", "is_superuser": accounts[name]["is_superuser"], "is_active": accounts[name]["is_active"], "has_password": True}
         for name in cases.CANDIDATES_WITH_OWNER
     ]
-    expected = {"owner_email": configured_owner_email(), "forced_user_id": accounts["owen_user"]["user_id"], "candidates": expected_candidates}
+    expected = {"owner_email": configured_owner_email(), "forced_user_id": accounts["owen_user"]["user_id"], "may_use_password": False, "candidates": expected_candidates}
     assert choice == expected, f"the owner's choice, ``required`` off the answer since CF-7b (a choice offered is a choice required): {choice}"
     print_success(f"forced {choice['forced_user_id']}, {len(choice['candidates'])} candidates")
 
@@ -2985,8 +2986,8 @@ async def test_the_status_says_the_owner_s_outcome_never_the_id_nor_the_path(ins
 
 
 def test_openapi_documents_the_owner_s_choice():
-    """(o) B5-1: the confirmation documents its body (``RestoreConfirmRequest``, optional, ``owner_user_id`` and,
-    since L10, ``allow_removing_backups``), its 409s ``owner_choice_required``, ``owner_choice_invalid``, ``owner_email_not_set`` and its 400
+    """(o) B5-1: the confirmation documents its body (``RestoreConfirmRequest``, optional, ``owner_user_id``,
+    ``owner_password`` since 161-H1 and, since L10, ``allow_removing_backups``), its 409s ``owner_choice_required``, ``owner_choice_invalid``, ``owner_email_not_set`` and its 400
     ``owner_choice_not_applicable``; ``RestoreStageReport`` has ``owner_choice``; ``RestoreStatus`` nothing of the owner."""
     document = api.restore_app().openapi()
     operation = document["paths"][CONFIRM]["post"]
@@ -2996,7 +2997,7 @@ def test_openapi_documents_the_owner_s_choice():
     body = operation.get("requestBody", {})
     assert not body.get("required", False), f"the body is optional: {body}"
     schemas = document["components"]["schemas"]
-    assert "RestoreConfirmRequest" in schemas and set(schemas["RestoreConfirmRequest"].get("properties", {})) == {"owner_user_id", "allow_removing_backups"}, f"RestoreConfirmRequest {{owner_user_id, allow_removing_backups}}: {schemas.get('RestoreConfirmRequest')}"
+    assert "RestoreConfirmRequest" in schemas and set(schemas["RestoreConfirmRequest"].get("properties", {})) == {"owner_user_id", "owner_password", "allow_removing_backups"}, f"RestoreConfirmRequest {{owner_user_id, owner_password, allow_removing_backups}}: {schemas.get('RestoreConfirmRequest')}"
     assert schemas["RestoreConfirmRequest"].get("additionalProperties") is False, "RestoreConfirmRequest forbids other keys"
     assert "owner_choice" in schemas["RestoreStageReport"]["properties"], f"RestoreStageReport has owner_choice: {sorted(schemas['RestoreStageReport']['properties'])}"
     assert "owner_outcome" not in schemas["RestoreStatus"]["properties"], "RestoreStatus says nothing of the owner (H's panel status is built from it)"

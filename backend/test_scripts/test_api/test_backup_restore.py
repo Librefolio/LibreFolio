@@ -211,8 +211,8 @@ MIB = 1024 * 1024
 #: An upload id, a stage id: what the routes make, and the only thing they take.
 AN_ID = re.compile(r"[0-9a-f]{32}")
 UNKNOWN_ID = "0123456789abcdef0123456789abcdef"
-ADMIN = SimpleNamespace(id=1, username="b2b-admin", is_superuser=True)
-REGULAR_USER = SimpleNamespace(id=2, username="b2b-user", is_superuser=False)
+ADMIN = SimpleNamespace(id=1, username="b2b-admin", is_superuser=True, is_instance_owner=False)
+REGULAR_USER = SimpleNamespace(id=2, username="b2b-user", is_superuser=False, is_instance_owner=False)
 ADMIN_ONLY_ANSWER = (403, {"detail": "Admin access required"})
 #: The tag of every route of ``backup_router``.
 TAG = "Backup & Export"
@@ -2295,7 +2295,7 @@ def test_openapi_documents_the_restore_limit_that_cannot_be_read_and_the_archive
 # =============================================================================
 
 #: An administrator of this instance whose username is one of the backups' (``cases.ADMINISTRATORS``).
-BACKUP_ADMIN = SimpleNamespace(id=7, username="zoe_admin", is_superuser=True)
+BACKUP_ADMIN = SimpleNamespace(id=7, username="zoe_admin", is_superuser=True, is_instance_owner=False)
 
 
 async def warnings_read_by(stage_id: str, user: SimpleNamespace) -> list[str]:

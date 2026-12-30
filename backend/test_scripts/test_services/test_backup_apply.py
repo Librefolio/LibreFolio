@@ -1398,6 +1398,8 @@ def test_confirm_writes_a_pending_state_from_the_report_atomically_and_privately
         # No restore before this one whose owner still has no account.
         "owner_owed": None,
         "undone": None,
+        # 161-H1: only the app, for an owner named with their password.
+        "owner_password_proved": False,
     }
     assert state.model_dump() == expected, f"the state of a confirmed restore: {state.model_dump()}"
     written = state_file(instance.root)
@@ -3526,6 +3528,8 @@ STATE_FIELDS = {
     "stuck_backups",
     "owner_owed",
     "undone",
+    # 161-H1: a yes, never the password nor its hash (``test_backup_owner_password.py``).
+    "owner_password_proved",
 }
 #: How SQLAlchemy stores a datetime in SQLite: UTC, no offset, always six digits of microseconds.
 SQLALCHEMY_DATETIME = "%Y-%m-%d %H:%M:%S.%f"
@@ -5423,15 +5427,15 @@ def state_owner_is(root: Path, user_id: int) -> None:
     path.write_text(json.dumps(record), encoding="utf-8")
 
 
-def committed_after(apply: Any, instance: Instance, *, via: str = "admin", owner_user_id: int | None = None, before_apply: Callable[[], None] | None = None, before_commit: Callable[[], None] | None = None) -> tuple[Any, list[dict[str, Any]]]:
-    """The instance's restore confirmed (via ``via``, naming ``owner_user_id``), applied and committed as a start does;
+def committed_after(apply: Any, instance: Instance, *, via: str = "admin", owner_user_id: int | None = None, before_apply: Callable[[], None] | None = None, before_commit: Callable[[], None] | None = None, **confirmed: Any) -> tuple[Any, list[dict[str, Any]]]:
+    """The instance's restore confirmed (via ``via``, naming ``owner_user_id``, with ``confirmed``), applied and committed as a start does;
     ``before_apply`` run once it is confirmed, ``before_commit`` once it is applied. The state, and what the commit
     logged (its canary left out)."""
     by = CONFIRMED_BY if via == "admin" else via
     if owner_user_id is None:
         apply.confirm_restore(instance.stage_id, confirmed_by=by, confirmed_via=via, data_dir=instance.root, now=instance.confirm_at)
     else:
-        apply.confirm_restore(instance.stage_id, confirmed_by=by, confirmed_via=via, owner_user_id=owner_user_id, data_dir=instance.root, now=instance.confirm_at)
+        apply.confirm_restore(instance.stage_id, confirmed_by=by, confirmed_via=via, owner_user_id=owner_user_id, data_dir=instance.root, now=instance.confirm_at, **confirmed)
     if before_apply is not None:
         before_apply()
     boot = never_ran(apply)

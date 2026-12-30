@@ -187,6 +187,9 @@ class OwnerCandidate(BaseModel):
     #: Whether the copy marks it as its instance's owner (``users.is_instance_owner``). Written by whoever prepared the
     #: backup: a hint for the restore of a managed instance that has nobody to ask (B5-1j), never a permission.
     is_instance_owner: bool = False
+    #: Whether it has a password: one that signs in only from a provider has none. For the page; the confirmation reads the
+    #: copy itself. A report written before says nothing: true.
+    has_password: bool = True
 
 
 class StagingReport(BaseModel):
@@ -952,6 +955,7 @@ def _owner_check(database: Path) -> tuple[str | None, list[OwnerCandidate], list
     as SQLite's ``lower()`` folds them, as the unique index does. Read-only, every value bound, never written into the
     SQL; no address or name reaches a log. An account whose id is not an integer or whose name is missing: a copy no
     LibreFolio wrote, ``database_damaged``."""
+    from backend.app.services.accounts.auth_service import has_password  # noqa: PLC0415 — accounts import the platform services
     from backend.app.services.platform.instance_backup.owner import configured_owner_email  # noqa: PLC0415 — owner imports apply, which imports this module
 
     owner_email = configured_owner_email()
@@ -963,7 +967,7 @@ def _owner_check(database: Path) -> tuple[str | None, list[OwnerCandidate], list
         has_mark = "is_instance_owner" in {row[1] for row in conn.execute("PRAGMA table_info(users)")}
         mark = "is_instance_owner" if has_mark else "0"
         rows = conn.execute(
-            f"SELECT id, username, email, is_superuser, is_active, {mark} FROM users WHERE (is_superuser = 1 AND is_active = 1) OR (? IS NOT NULL AND lower(email) = lower(?)) ORDER BY username",  # noqa: S608 — `mark` is one of two constants
+            f"SELECT id, username, email, is_superuser, is_active, {mark}, hashed_password FROM users WHERE (is_superuser = 1 AND is_active = 1) OR (? IS NOT NULL AND lower(email) = lower(?)) ORDER BY username",  # noqa: S608 — `mark` is one of two constants
             (owner_email, owner_email),
         ).fetchall()
         conflicts = []
@@ -989,10 +993,20 @@ def _owner_check(database: Path) -> tuple[str | None, list[OwnerCandidate], list
         ):
             conflicts.append("pending_administrator")
     candidates = []
-    for user_id, username, email, is_superuser, is_active, marked in rows:
+    for user_id, username, email, is_superuser, is_active, marked, hashed in rows:
         if type(user_id) is not int or username is None:
             raise StagingError("database_damaged", "The backup's accounts are not ones LibreFolio writes: it cannot be restored")
-        candidates.append(OwnerCandidate(user_id=user_id, username=str(username), email=None if email is None else str(email), is_superuser=bool(is_superuser), is_active=bool(is_active), is_instance_owner=marked == 1))
+        candidates.append(
+            OwnerCandidate(
+                user_id=user_id,
+                username=str(username),
+                email=None if email is None else str(email),
+                is_superuser=bool(is_superuser),
+                is_active=bool(is_active),
+                is_instance_owner=marked == 1,
+                has_password=has_password(str(hashed)),
+            )
+        )
     return owner_email, candidates, sorted(set(conflicts))
 
 

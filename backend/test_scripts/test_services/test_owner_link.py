@@ -1134,6 +1134,82 @@ async def test_asking_whether_the_address_is_confirmed_writes_nothing(engine: As
     assert await everything() == before and events == []
 
 
+# =============================================================================
+# THE PASSWORD KEPT AT A RESTORE (161-H2): no link to open, and the address waits for its first one
+# =============================================================================
+
+
+async def _keep_password(engine: AsyncEngine, user_id: int, now: datetime = NOW) -> None:
+    call = getattr(instance_owner, "assign_owner_keeping_password", None)
+    assert call is not None, "red until 161-H2: instance_owner has no assign_owner_keeping_password"
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        assert (await call(session, user_id, now=now)).outcome == "password_kept"
+
+
+async def _kept_scene(engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch) -> int:
+    """An instance just restored whose owner proved the password of their account when they confirmed: its id."""
+    owner_id = await _add_user(engine, "link_owner", OLD_EMAIL)
+    _managed(monkeypatch, NEW_EMAIL)
+    _email_ready(monkeypatch)
+    await _keep_password(engine, owner_id)
+    return owner_id
+
+
+@pytest.mark.asyncio
+async def test_with_the_password_kept_no_link_waits_and_the_address_is_not_confirmed(engine: AsyncEngine, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The answer is False, never None: nobody has read that mailbox yet, and the hosting provider must not take it for
+    confirmed. There is no link to describe nor to send again; a restart changes nothing."""
+    print_section("161-H2: not confirmed, no link")
+    await _kept_scene(engine, monkeypatch)
+    assert (await _confirmed(engine), await _status(engine)) == (False, None)
+    assert (await _resend(engine)).reason == "no_pending_link"
+    assert (await _restart(engine, LATER)).action == "unchanged"
+    assert (await _confirmed(engine), await _status(engine)) == (False, None)
+    assert len(await _rows(engine)) == 1, "the mark alone"
+
+
+@pytest.mark.asyncio
+async def test_forgot_password_a_second_after_the_restore_goes_and_used_confirms_the_address(engine: AsyncEngine, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The way back of an owner who did not ask for the restore, which the notice of a moment before names: the mark must not
+    count as a link asked for just now."""
+    print_section("161-H2: forgot password one second after")
+    await _kept_scene(engine, monkeypatch)
+    token = await _forgotten(engine, monkeypatch, outbox, NOW + timedelta(seconds=1))
+    assert await _confirmed(engine) is False, "asked, not used"
+    await _choose_password(engine, token, NOW + timedelta(seconds=30))
+    assert await _confirmed(engine) is True
+    assert await _status(engine) is None, "the link stays the owner's own"
+
+
+@pytest.mark.asyncio
+async def test_with_the_password_kept_a_change_of_address_confirms_the_new_one(engine: AsyncEngine, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The mark names the address of the restore: once the host's change is confirmed, it says nothing of the new one."""
+    await _kept_scene(engine, monkeypatch)
+    token = await _asked(engine, monkeypatch, THIRD_EMAIL, LATER)
+    assert await _confirmed(engine) is False
+    await _click(engine, token, LATER + timedelta(minutes=1))
+    assert await _confirmed(engine) is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("then", ["password-kept", "link"])
+async def test_another_restore_over_a_mark_leaves_the_address_not_confirmed(engine: AsyncEngine, outbox: Outbox, monkeypatch: pytest.MonkeyPatch, then: str) -> None:
+    """Even after a confirmed address: with a password one mark is left, with a link that link; the mark of before is gone."""
+    owner_id = await _kept_scene(engine, monkeypatch)
+    first = (await _rows(engine))[0].token_hash
+    await _choose_password(engine, await _forgotten(engine, monkeypatch, outbox, LATER), LATER)
+    assert await _confirmed(engine) is True, "precondition"
+    again = LATER + timedelta(days=1)
+    if then == "link":
+        await _hand_over(engine, owner_id, again)
+    else:
+        await _keep_password(engine, owner_id, again)
+    rows = await _rows(engine)
+    assert len(rows) == 1 and rows[0].token_hash != first, f"one row, the new one: {len(rows)}"
+    assert await _confirmed(engine) is False
+    assert ((await _status(engine, again)) is None) is (then == "password-kept")
+
+
 #: Every way the code deletes links: SQLAlchemy's ``delete()`` on the model or its table, and SQL.
 _DELETES_LINKS = re.compile(r"\bdelete\(\s*AccountToken\b|AccountToken\.__table__\.delete\b|DELETE\s+FROM\s+[\"'`\[]?account_tokens\b", re.IGNORECASE)
 

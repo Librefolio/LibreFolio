@@ -4022,7 +4022,8 @@ CANDIDATES_WITH_OWNER = ["ada_admin", "owen_user", "zoe_admin"]
 CANDIDATES_WITHOUT_OWNER = ["ada_admin", "zoe_admin"]
 #: B5-1j: a candidate also says whether the copy marks it as the instance's owner (``users.is_instance_owner``), the hint
 #: ``apply.pick_owner`` reads after a restore confirmed from the command line or the hosting panel.
-CANDIDATE_FIELDS = ("user_id", "username", "email", "is_superuser", "is_active", "is_instance_owner")
+#: 161-H1: and whether it has a password.
+CANDIDATE_FIELDS = ("user_id", "username", "email", "is_superuser", "is_active", "is_instance_owner", "has_password")
 
 
 def owner_email_is(monkeypatch: pytest.MonkeyPatch, value: str | None) -> None:
@@ -4046,7 +4047,7 @@ def backup_with_accounts(tmp_path: Path, databases: Databases, accounts, *, flag
         conn.executemany(INSERT_ACCOUNT, [(name, email, "$argon2id$v=19$not-a-real-hash", active, admin, CREATED, CREATED) for name, email, active, admin in accounts])
         conn.executemany("UPDATE users SET is_instance_owner = 1 WHERE username = ?", [(name,) for name in flagged])
     described = {
-        name: {"user_id": user_id, "username": name, "email": email, "is_superuser": bool(admin), "is_active": bool(active), "is_instance_owner": bool(marked)}
+        name: {"user_id": user_id, "username": name, "email": email, "is_superuser": bool(admin), "is_active": bool(active), "is_instance_owner": bool(marked), "has_password": True}
         for user_id, name, email, active, admin, marked in rows_of(database, "SELECT id, username, email, is_active, is_superuser, is_instance_owner FROM users")
     }
     assert sorted(described) == sorted(entry[0] for entry in accounts), f"precondition: the backup holds exactly these accounts: {sorted(described)}"

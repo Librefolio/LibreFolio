@@ -241,11 +241,13 @@ async def admit_forgotten_password(address: str | None, identifier: str) -> None
 
 
 async def _recent_resets(session: AsyncSession, user_id: int, now: datetime) -> list[datetime]:
-    """When the reset links of the account created in the last hour were created, whoever created them."""
+    """When the reset links of the account created in the last hour were created, whoever created them. The mark a restore
+    leaves for its owner is not one: the email of that restore tells them to use «forgot password» at once."""
     statement = select(AccountToken.created_at).where(
         AccountToken.purpose == AccountTokenPurpose.PASSWORD_RESET,
         AccountToken.user_id == user_id,
         AccountToken.created_at > now - timedelta(hours=1),
+        token_service.ever_lived(),
     )
     return list((await session.execute(statement)).scalars().all())
 

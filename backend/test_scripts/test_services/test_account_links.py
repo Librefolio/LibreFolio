@@ -38,13 +38,13 @@ from typing import Any, Optional
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from backend.app.db.base import SQLModel  # imports every model, and backend.app.db.session with its PRAGMA listener
 from backend.app.db.models import AccountToken, AccountTokenPurpose, User
-from backend.app.services.accounts import account_links, registration_service
+from backend.app.services.accounts import account_links, registration_service, token_service
 from backend.app.services.accounts.token_service import DEFAULT_TTL, IssuedToken, TokenStatus, consume_token, inspect_token, issue_token, retire_tokens, revoke_tokens
 from backend.app.utils.datetime_utils import ensure_utc, utcnow
 from backend.test_scripts.test_utils import print_section, print_success
@@ -257,6 +257,22 @@ async def test_list_links_lists_every_link_newest_first_with_its_state_and_usern
         violations.append(f"a deleted issuer must leave created_by_user_id null: {dan_invite.record.created_by_user_id}")
     assert not violations, "list_links broke its contract:\n- " + "\n- ".join(violations)
     print_success("ten links, newest first, states and names as expected")
+
+
+@pytest.mark.asyncio
+async def test_list_links_leaves_out_a_row_that_was_never_a_link(engine: AsyncEngine) -> None:
+    """161-H2: the mark a restore leaves for the owner is born expired and withdrawn: nobody can do anything with it, so the
+    administrators' list does not show it. A link withdrawn in the very instant it was made is still a link."""
+    users = await _add_users(engine, "ann")
+    link = await _issue(engine, PASSWORD_RESET, now=NOW, user_id=users["ann"])
+    await _revoke(engine, link.record.id, now=NOW)
+    write = getattr(token_service, "write_unproved_address", None)
+    assert write is not None, "red until 161-H2: token_service has no write_unproved_address"
+    async with AsyncSession(engine) as session:
+        await write(session, user_id=users["ann"], email="ann@example.com", now=NOW)
+        await session.commit()
+        assert len((await session.execute(select(AccountToken))).scalars().all()) == 2, "barrier: the mark is in the table"
+        assert [(view.record.id, view.state.value) for view in await account_links.list_links(session, now=NOW)] == [(link.record.id, "revoked")]
 
 
 @pytest.mark.asyncio

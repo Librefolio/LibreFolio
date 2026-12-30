@@ -3213,6 +3213,14 @@ def services_backup_owner_kept(verbose: bool = False, test_names: list = None) -
     return run_command(cmd, "Restore owner kept tests", verbose=verbose)
 
 
+def services_backup_owner_password(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the owner of a restored managed instance chosen with their password (lot 161-H1): it stays valid."""
+    print_section("Services: Restore Owner chosen with their password")
+    print_info("Testing: instance_backup/apply.py (OwnerPassword, confirm_restore, _proof_stands, _close_owner_account, record_owner_by_hand, reset_owner_assignment), stage_peek.account_hash, staging.py (OwnerCandidate.has_password)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_owner_password.py", test_names)
+    return run_command(cmd, "Restore owner password tests", verbose=verbose)
+
+
 def services_backup_users_limit(verbose: bool = False, test_names: list = None) -> bool:
     """Test a backup with more active accounts than LIBREFOLIO_MAX_USERS: the check only warns, the confirmation never refuses (lot B5-1k2)."""
     print_section("Backup users limit: the report warns, the confirmation never refuses")
@@ -6454,6 +6462,17 @@ Note: No backend server required.
         tests="StagingReport.owner_marks, keeps_owner truth table → confirm kept / fallback / cli / admin → commit keeps the owner, re-check fails → startup step → real round",
         # PURE: every data directory under tmp_path, real databases at the head made once by alembic in a process of their
         # own (the staging tests' fixtures), real bcrypt hashes at cost 4; A's function a fake. No lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "backup-owner-password",
+        services_backup_owner_password,
+        name="Restore Owner, their password",
+        desc="Lot 161-H1: a restore confirmed from the app of a managed instance by the instance's owner now, with the password of the account chosen, keeps that password. confirm_restore(owner_password=OwnerPassword): the right one records owner_password_proved in restore.json, a yes and nothing of the password or its hash, there or in the log; wrong, an account without a password, whoever is not the owner now, too many attempts: each its own refusal, nothing written; every other refusal comes first and counts no attempt; a password where no owner is chosen is refused. The commit keeps the hash, gives the account the owner's address and mark, deletes its provider links, ends every session and one-time link; a proof that no longer stands (no password, another holder of the address, address unset, account gone) closes the account as before; so does a state without the key. backup pending --recover and user reassign-owner drop the proof. The report's candidates say has_password",
+        tests="Confirm: right / wrong / no password / not the owner / refused for another reason → commit keeps the password or closes it → commands drop the proof → has_password in the report",
+        # PURE: every data directory under tmp_path, real databases at the head made once by alembic in a process of their
+        # own (the staging tests' fixtures), real bcrypt hashes at cost 4. No lane DB, no server, no network.
         isolation="pure",
     )
     add_test(

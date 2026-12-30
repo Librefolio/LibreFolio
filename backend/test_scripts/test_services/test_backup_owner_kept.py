@@ -958,6 +958,21 @@ async def test_the_commit_leaves_the_kept_owner_the_opened_links_of_theirs(tmp_p
     print_success("the kept owner's links stay")
 
 
+@pytest.mark.asyncio
+async def test_a_kept_owner_whose_backup_says_the_address_was_never_proved_stays_unproved(tmp_path, databases, checked, monkeypatch):
+    """(h) 161-H2: the backup of an instance restored with its owner's password holds the mark that says so. It comes back
+    with it: the answer is «no», as on that instance, not «nothing can be said»."""
+    what = scene(tmp_path, databases, checked, monkeypatch)
+    cases.execute(
+        what.instance.copy / DATABASE_ENTRY,
+        f"INSERT INTO account_tokens (purpose, token_hash, user_id, email, grants_admin, created_at, expires_at, revoked_at) VALUES ('password_reset', 'b51l-mark', {ADA_ID}, '{KEPT_ADDRESS}', 0, '{OPENED_AT}', '{OPENED_AT}', '{OPENED_AT}')",
+    )
+    _confirmed, state, _events = run_restore(base.apply_module(), what)
+    assert (state.status, state.owner_outcome) == ("committed", "kept"), f"precondition: kept: {state}"
+    assert await address_confirmed(what.database) is False
+    print_success("the mark came back: no")
+
+
 async def owner_recorded_later(tmp_path, databases, checked, monkeypatch, kept_kinds: set[str]):
     """A copy holding the links of ``kept_kinds`` alone, restored on an instance that names no owner, which then becomes a
     managed one: a start records the administrator with the owner's address."""

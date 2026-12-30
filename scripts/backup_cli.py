@@ -1162,6 +1162,7 @@ def _print_restore_state(data_dir: Path, state) -> None:
 _OWNER_OUTCOMES = {
     "sent": "✉️  The owner's account is set: a link to choose its password went to the owner's address",
     "kept": "🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)",
+    "password_kept": "🔑 The owner's account is set: it kept the password of the backup, checked when the restore was confirmed",
 }
 
 

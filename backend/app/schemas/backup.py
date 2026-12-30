@@ -285,7 +285,7 @@ class RestoreSecretCounts(BaseModel):
 # unreadable, to enter again after the restore (another instance's, without its key).
 # B5-1, a managed instance only: an account of the backup the owner may choose as theirs. owner_email: its address is
 # the owner's (LIBREFOLIO_ADMIN_EMAIL); administrator: an active administrator of the backup; is_superuser and is_active
-# as the backup holds them, labels only.
+# as the backup holds them, labels only. has_password: false for one that signs in only from a provider.
 class RestoreOwnerCandidate(BaseModel):
     """An account of the backup the owner may choose as theirs."""
 
@@ -298,10 +298,13 @@ class RestoreOwnerCandidate(BaseModel):
     administrator: bool
     is_superuser: bool
     is_active: bool
+    has_password: bool
 
 
 # B5-1: the choice a restore from the app of a managed instance asks for. forced_user_id: the account that already holds
 # the owner's address, the only one allowed then; null when the backup has none and any active administrator may be chosen.
+# may_use_password: whether whoever reads it is the instance's owner now, the only one whose confirmation may carry the
+# password of the account chosen (owner_password).
 class RestoreOwnerChoice(BaseModel):
     """Which account of the backup becomes the owner's: mandatory before the confirmation."""
 
@@ -310,6 +313,7 @@ class RestoreOwnerChoice(BaseModel):
     required: bool | None = Field(default=None, exclude=True)  # CF-7b: off the wire, kept in the process
     owner_email: str
     forced_user_id: int | None
+    may_use_password: bool
     candidates: list[RestoreOwnerCandidate]
 
 
@@ -404,6 +408,12 @@ class RestoreConfirmRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     owner_user_id: int | None = None
+    owner_password: SecretStr | None = Field(
+        default=None,
+        min_length=1,
+        max_length=1024,
+        description="The password of the account named by owner_user_id, as it is in the backup: when it is right the account keeps it. Only from the instance's owner. Without it the restore closes that password and emails the owner a link to choose a new one. Never stored, logged or sent back",
+    )
     allow_removing_backups: list[str] | None = Field(
         default=None,
         max_length=10_000,
