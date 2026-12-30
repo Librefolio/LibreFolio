@@ -450,7 +450,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A broker list that cannot be loaded is now said on screen**, with **Retry**. The Dashboard and the Brokers page no longer look like an empty account, and the pages that still show data say it may be incomplete.
 - **Broker page, Info tab**: the account state («Active» or «Closed») is shown in your language.
 - The lighter text is now easy to read also on a selected row, on a grey badge and on a panel under the pointer, where it was too faint.
-- **A period chosen with its button stays up to today**: «1Y», «YTD», «All» or a length of your own now move on with the day, also with the page left open past midnight, on a page opened again or on **Reload**. Before, the dates stayed those of the day you chose them. Dates picked by hand never move.
+- **A period chosen with its button stays up to today**: «1Y», «YTD», «All» or a length of your own now move on with the day, also with the page left open past midnight, on a page opened again, with **Refresh**, or with **Reload All** in the lists. Before, the dates stayed those of the day you chose them. Dates picked by hand never move.
 
 #### 📈 Charts
 

@@ -450,7 +450,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Si la liste des courtiers ne se charge pas, l'écran le dit désormais**, avec **Réessayer**. Le Tableau de bord et la page des courtiers ne ressemblent plus à un compte vide, et les pages qui affichent encore des données préviennent qu'elles peuvent être incomplètes.
 - **Page du courtier, onglet « Infos »** : l'état du compte (« Actif » ou « Clôturé ») s'affiche dans votre langue.
 - Le texte plus clair se lit désormais bien aussi sur une ligne sélectionnée, sur un badge gris et sur un panneau sous le pointeur, où il était trop pâle.
-- **Une période choisie avec son bouton va toujours jusqu'à aujourd'hui** : « 1A », « YTD », « Tout » ou une durée de votre choix avancent désormais avec le jour, même si la page reste ouverte après minuit, quand vous la rouvrez ou avec **Recharger**. Avant, les dates restaient celles du jour où vous les aviez choisies. Les dates choisies à la main ne bougent jamais.
+- **Une période choisie avec son bouton va toujours jusqu'à aujourd'hui** : « 1A », « YTD », « Tout » ou une durée de votre choix avancent désormais avec le jour, même si la page reste ouverte après minuit, quand vous la rouvrez, avec **Actualiser** ou, dans les listes, avec **Recharger Tout**. Avant, les dates restaient celles du jour où vous les aviez choisies. Les dates choisies à la main ne bougent jamais.
 
 #### 📈 Graphiques
 

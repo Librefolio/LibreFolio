@@ -450,7 +450,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Se l'elenco dei broker non si carica, ora lo schermo lo dice**, con **Riprova**. La Dashboard e la pagina dei broker non sembrano più un account vuoto, e le pagine che mostrano ancora dati avvisano che possono essere incompleti.
 - **Pagina del broker, scheda «Info»**: lo stato del conto («Attivo» o «Chiuso») è mostrato nella tua lingua.
 - Il testo più chiaro ora si legge bene anche su una riga selezionata, su un badge grigio e su un pannello sotto il mouse, dove era troppo debole.
-- **Un periodo scelto con il suo pulsante arriva sempre a oggi**: «1A», «YTD», «Tutti» o una durata a tua scelta ora avanzano con il giorno, anche con la pagina lasciata aperta oltre la mezzanotte, riaprendola o con **Ricarica**. Prima le date restavano quelle del giorno in cui le avevi scelte. Le date scelte a mano non si spostano mai.
+- **Un periodo scelto con il suo pulsante arriva sempre a oggi**: «1A», «YTD», «Tutti» o una durata a tua scelta ora avanzano con il giorno, anche con la pagina lasciata aperta oltre la mezzanotte, riaprendola, con **Aggiorna** o, negli elenchi, con **Ricarica Tutto**. Prima le date restavano quelle del giorno in cui le avevi scelte. Le date scelte a mano non si spostano mai.
 
 #### 📈 Grafici
 
