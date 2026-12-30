@@ -314,14 +314,16 @@ others: a `password_reset` with no creator and no address, but with `sent_at`.
 - A link of `user reset-link` has no `sent_at`; an administrator's has a creator. Neither counts, even if the app then
   emails it.
 - It stores no address and needs none. Every change of `users.email` revokes the account's live reset links, so a link
-  that can still be used went to the address of now. A test lists the places that write `users.email`.
+  that can be used went to the address of that moment. A test lists the places that write `users.email`.
+- It counts only while its use is the last writing of the address: its `consumed_at` equals `email_verified_at`, which
+  the use wrote. A clock set back since changes nothing.
 
 ```mermaid
 flowchart TD
     A{"Managed, a usable variable,<br>a recorded owner?"} -->|"no"| N["None"]
     A -->|"yes"| B{"The owner's address<br>is the variable's?"}
     B -->|"no"| F["False"]
-    B -->|"yes"| C{"A link of either kind emailed and used,<br>not before the address was written?"}
+    B -->|"yes"| C{"A link of the host emailed and used,<br>not before the address was written?<br>Or a «forgot password» link,<br>at that very instant?"}
     C -->|"yes"| T["True"]
     C -->|"no"| D{"A link of the host opened<br>without sent_at?"}
     D -->|"yes"| N
