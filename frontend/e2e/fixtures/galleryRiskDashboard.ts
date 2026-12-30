@@ -35,11 +35,15 @@
  * window it was computed over (`replay_range`, `analyzed_range`), which nothing on the page reads. What the shot shows
  * that is not real: the crisis's name and dates above figures from another stretch of the gallery's synthetic prices,
  * the one where the portfolio fell the most. The page validates the answer with its generated Zod schemas, as any other.
+ *
+ * `dashboard/risk-paid-sync` ({@link injectMissingYear}): the box of the yearly bars offers a sync when a benchmark lacks the
+ * bar of a year on screen. The seed prices both benchmarks over the portfolio's whole life, so no real answer lacks one: the
+ * engine's own answer is delivered without the first year of one benchmark. Every figure on screen is the engine's.
  */
 
 import type {APIResponse, Route} from '@playwright/test';
 import {expect, type Locator, type Page} from './playwright';
-import {ANSWER_TIMEOUT, isRecord, ISO_DAY, type Json, jsonOf, parkPointer, RISK_QUERY, type RiskItem, riskItemsOf} from './galleryRiskLab';
+import {ANSWER_TIMEOUT, fulfillWith, type Injection, isRecord, ISO_DAY, type Json, jsonOf, parkPointer, RISK_QUERY, type RiskItem, riskItemsOf} from './galleryRiskLab';
 
 /**
  * The benchmark of `dashboard/risk-paid`. The page advises a tracker of a broad world index, and the seed prices this
@@ -487,6 +491,35 @@ export async function injectCrisisReplay(page: Page, crisis: CrisisPreset): Prom
             log.problems.push(`the crisis replay could not be answered over the deepest fall: ${error instanceof Error ? error.message : String(error)}`);
             await route.abort().catch(() => undefined);
         }
+    });
+    return log;
+}
+
+/**
+ * `dashboard/risk-paid-sync`: every answer of the yearly bars about `benchmarkId` loses that benchmark's first year, as if
+ * nobody had downloaded its prices; its other years, the portfolio's and the other benchmarks' pass unedited. Install before
+ * the Risk tab loads, and read `problems` and `edited` before the shot.
+ */
+export async function injectMissingYear(page: Page, benchmarkId: number): Promise<Injection> {
+    const log: Injection = {edited: 0, problems: []};
+    await page.route(RISK_QUERY, async (route) => {
+        const request = route.request().postDataJSON() as {analytics?: Array<{analytic_code?: string}>} | null;
+        if (!request?.analytics?.some((analytic) => analytic.analytic_code === 'yearly_returns')) return route.fallback();
+        const response = await route.fetch({timeout: ANSWER_TIMEOUT});
+        const body = await jsonOf(response);
+        for (const item of riskItemsOf(body) ?? []) {
+            const benchmarks = isRecord(item.output) && Array.isArray(item.output.benchmarks) ? (item.output.benchmarks as unknown[]) : [];
+            const answer = benchmarks.find((benchmark) => isRecord(benchmark) && benchmark.asset_id === benchmarkId);
+            if (!isRecord(answer)) continue;
+            const years = Array.isArray(answer.years) ? answer.years : [];
+            if (years.length < 2) {
+                log.problems.push(`benchmark ${benchmarkId} has ${years.length} years: without the first no bar would be left`);
+                continue;
+            }
+            answer.years = years.slice(1);
+            log.edited += 1;
+        }
+        await fulfillWith(route, response, body);
     });
     return log;
 }
