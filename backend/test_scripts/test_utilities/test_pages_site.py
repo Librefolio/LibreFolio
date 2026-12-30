@@ -148,6 +148,14 @@ class Pages:
         self.git("push", "--quiet", "origin", f"{tip}:refs/heads/gh-pages")
         return self.online()
 
+    def links_by_hand(self, text: str) -> None:
+        """Someone writes this in the demo's links.json online, without the program."""
+        hand = self.tmp / "hand"
+        self.git("clone", "--quiet", "--branch", "gh-pages", self.origin.as_uri(), str(hand), cwd=self.tmp)
+        (hand / "demo/demo/links.json").write_text(text, encoding="utf-8")
+        self.git("-c", "user.name=Hand", "-c", "user.email=hand@example.invalid", "commit", "--quiet", "--all", "-m", "by hand", cwd=hand)
+        self.git("push", "--quiet", "origin", "gh-pages", cwd=hand)
+
     def others_publish(self, times: int) -> dict[str, str]:
         """The environment of a run during which someone else publishes the guide, another one each time."""
         folder = self.tmp / "racing"
@@ -221,7 +229,7 @@ class TestNoTestPublishes:
 
     @pytest.mark.parametrize("address", AWAY.values(), ids=AWAY)
     @pytest.mark.parametrize("running", [{"PYTEST_CURRENT_TEST": "a test (call)"}, {"LIBREFOLIO_TEST_MODE": "1"}], ids=["pytest", "test-lane"])
-    @pytest.mark.parametrize("command", [("guide",), ("demo", "--version", VERSION), ("demo", "--links-only")], ids=["guide", "demo", "links"])
+    @pytest.mark.parametrize("command", [("guide",), ("demo", "--version", VERSION), ("demo", "--links-only", "--no-cloud")], ids=["guide", "demo", "links"])
     def test_in_a_test_a_remote_repository_is_refused(self, pages, ssh, command, running, address):
         """Git would let it through here: the refusal is the program's, before a connection and before it stores a file."""
         asked, stand_in = ssh
@@ -305,7 +313,7 @@ class TestTwoPartsOnOneBranch:
         assert ".nojekyll" in after_the_demo
         assert ".nojekyll" in pages.online()
 
-    @pytest.mark.parametrize("command", [("guide",), ("demo", "--version", VERSION), ("demo", "--links-only")], ids=["guide", "demo", "links"])
+    @pytest.mark.parametrize("command", [("guide",), ("demo", "--version", VERSION), ("demo", "--links-only", "--no-cloud")], ids=["guide", "demo", "links"])
     def test_a_branch_with_a_past_becomes_one_commit(self, pages, command):
         """What `mkdocs gh-deploy` left: a commit for each version."""
         pages.publish_both()
@@ -380,11 +388,55 @@ class TestTheCloudLink:
         pages.publish("guide")
         pages.publish("demo", "--version", VERSION, "--cloud", CLOUD)
         given = pages.online()["demo/demo/links.json"]
-        pages.publish("demo", "--version", VERSION)
+        pages.publish("demo", "--version", VERSION, "--no-cloud")
 
         assert given == '{"cloud":"https://cloud.example.com/"}'
         assert pages.online()["demo/demo/links.json"] == "{}"
         assert (pages.checkout / "frontend/demo-site/demo/links.json").read_text(encoding="utf-8") == "{}", "the built site was changed"
+
+    def test_a_new_demo_keeps_the_address_online_and_says_which(self, pages):
+        pages.publish_both()
+        pages.publish("demo", "--links-only", "--cloud", CLOUD)
+        address = pages.online()["demo/demo/links.json"]
+        pages.demo(DEMO | {"index.html": "a new demo"})
+
+        said = pages.publish("demo", "--version", VERSION)
+
+        assert pages.online()["demo/index.html"] == "a new demo"
+        assert pages.online()["demo/demo/links.json"] == address
+        assert CLOUD in said
+        assert "⚠️" not in said
+
+    def test_a_new_demo_keeps_having_no_address(self, pages):
+        pages.publish_both()
+
+        said = pages.publish("demo", "--version", VERSION)
+
+        assert pages.online()["demo/demo/links.json"] == "{}"
+        assert "no «Cloud» link, as before" in said
+        assert "⚠️" not in said
+
+    def test_the_first_demo_has_no_address_to_keep_and_says_so(self, pages):
+        pages.publish("guide")
+
+        said = pages.publish("demo", "--version", VERSION, GITHUB_ACTIONS="true")
+
+        assert pages.online() == GUIDE | DEMO_ONLINE | {".nojekyll": ""}
+        assert "⚠️  The demo has no «Cloud» link" in said
+        assert "::warning title=Public demo::" in said
+
+    @pytest.mark.parametrize("text", ["", "{", "[]", "null", '{"cloud":5}', '{"cloud":""}', '{"cloud":"http://cloud.example.com"}', '{"cloud":"https://a\\n::error::b"}'])
+    def test_an_address_online_that_cannot_be_read_is_none_and_never_stops_a_demo(self, pages, text):
+        """Not a word of it goes out again, nor in what is printed."""
+        pages.publish_both()
+        pages.links_by_hand(text)
+        assert pages.online()["demo/demo/links.json"] == text
+
+        said = pages.publish("demo", "--version", VERSION)
+
+        assert pages.online()["demo/demo/links.json"] == "{}"
+        assert "⚠️  The demo has no «Cloud» link" in said
+        assert "::" not in said
 
     def test_the_link_alone_changes_one_file(self, pages):
         """From a computer that built neither the guide nor the demo."""
@@ -398,22 +450,35 @@ class TestTheCloudLink:
         after = pages.objects()
         assert [name for name in before | after if before.get(name) != after.get(name)] == ["demo/demo/links.json"]
         assert pages.online()["demo/demo/links.json"] == json.dumps({"cloud": CLOUD}, separators=(",", ":"))
-        pages.publish("demo", "--links-only")
+        pages.publish("demo", "--links-only", "--no-cloud")
         assert pages.objects() == before
 
+    def test_the_link_alone_has_to_be_told_which(self, pages):
+        pages.publish_both()
+        pages.publish("demo", "--links-only", "--cloud", CLOUD)
+
+        reason = pages.refused("demo", "--links-only")
+
+        assert "--cloud https://example.com" in reason
+        assert "--no-cloud" in reason
+
     def test_the_link_needs_a_demo_online(self, pages):
-        assert "gh-pages is not there" in pages.refused("demo", "--links-only")
+        assert "gh-pages is not there" in pages.refused("demo", "--links-only", "--no-cloud")
 
         pages.publish("guide")
 
-        assert "dashboard.html" in pages.refused("demo", "--links-only")
+        assert "dashboard.html" in pages.refused("demo", "--links-only", "--no-cloud")
 
     @pytest.mark.parametrize("address", ["http://cloud.example.com", "javascript:alert(1)", "cloud.example.com", "", "https://", "https://a b.example.com", "https://[x"])
     def test_an_address_that_is_not_https_is_refused(self, pages, address):
+        """Before a file is stored, even here."""
         pages.publish_both()
+        pages.demo(DEMO | {"index.html": "a new demo"})
+        stored = pages.git("count-objects")
 
         assert "https" in pages.refused("demo", "--links-only", "--cloud", address)
         assert "https" in pages.refused("demo", "--version", VERSION, "--cloud", address)
+        assert pages.git("count-objects") == stored
 
 
 class TestWhatIsRefused:
@@ -619,6 +684,21 @@ class TestTwoAtOnce:
         assert pages.commits() == 1
         assert "again" in said
 
+    def test_the_address_kept_is_the_one_of_the_last_moment(self, pages):
+        """Someone gives the demo online an address while a new one is on its way."""
+        pages.publish_both()
+        env = pages.others_publish(times=1)
+        script = Path(env["OTHER_PUBLISHES"])
+        text = script.read_text(encoding="utf-8")
+        assert text.endswith(f"{PROGRAM} guide\n")
+        script.write_text(text.replace(f"{PROGRAM} guide\n", f"{PROGRAM} demo --links-only --cloud {CLOUD}\n"), encoding="utf-8")
+
+        said = pages.publish("demo", "--version", VERSION, **env)
+
+        assert "again" in said
+        assert json.loads(pages.online()["demo/demo/links.json"]) == {"cloud": CLOUD}
+        assert CLOUD in said
+
     def test_a_branch_born_meanwhile_is_kept_too(self, pages):
         pages.publish("guide", **pages.others_publish(times=1))
 
@@ -665,7 +745,9 @@ class TestTwoAtOnce:
 
 
 class TestTheCommand:
-    @pytest.mark.parametrize("args", [(), ("demo",), ("demo", "--version", VERSION, "--links-only"), ("guide", "--cloud", CLOUD), ("site",)], ids=["nothing", "demo-of-no-version", "both", "guide-with-a-link", "unknown"])
+    @pytest.mark.parametrize(
+        "args", [(), ("demo",), ("demo", "--version", VERSION, "--links-only"), ("demo", "--version", VERSION, "--cloud", CLOUD, "--no-cloud"), ("guide", "--cloud", CLOUD), ("site",)], ids=["nothing", "demo-of-no-version", "both", "a-link-and-none", "guide-with-a-link", "unknown"]
+    )
     def test_a_command_that_says_too_little_or_too_much_touches_nothing(self, pages, args):
         before = pages.refs()
 
