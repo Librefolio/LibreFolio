@@ -752,6 +752,16 @@ Priorità bassa. Da rivalutare solo se il binding Python di QuantLib espone lo s
 dello scrambling separato da `sobol_start_index`, con un oracolo di convergenza, il processo `spawn` e nessun ripiego su SciPy
 in produzione.
 
+## ◆ Un segno nei giorni di split sulla barra del tempo del rischio (30/12/2026)
+
+**Status**: ⏳ IN ATTESA · **Priorità**: Bassa
+
+Quando un'azione si divide (per esempio 1 diventa 4), sulla barra del tempo del laboratorio del rischio comparirebbe, in quel
+giorno, un piccolo rombo con la spiegazione. Nessuna cifra cambia: serve solo a capire perché il prezzo e la quantità fanno un
+salto. Gli split sono già eventi dell'asset, con data e rapporto.
+
+---
+
 ## 💰 Rischio — rendimento totale con cedole e dividendi
 
 **Data aggiunta**: 6 Ottobre 2026 · **Status**: ⏳ IN ATTESA · **Priorità**: Media
