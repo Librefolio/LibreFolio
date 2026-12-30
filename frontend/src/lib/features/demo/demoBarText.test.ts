@@ -59,6 +59,19 @@ describe('the bar at rest', () => {
     });
 });
 
+describe('the two choices', () => {
+    it.each<[Language, string, string, string]>([
+        ['it', 'Installala da te', 'Voglio saperne di più', 'Prezzi simulati.'],
+        ['en', 'Install it yourself', 'Tell me more', 'Simulated prices.'],
+        ['fr', 'L’installer soi-même', 'Je veux en savoir plus', 'Prix simulés.'],
+        ['es', 'Instálala tú', 'Quiero saber más', 'Precios simulados.'],
+    ])('%s: the link, the button, and the short sentence beside them', async (language, link, button, short) => {
+        await locale.set(language);
+        const say = get(_);
+        expect([say('demoBar.install'), say('demoBar.cloud'), say('demoBar.simulated')]).toEqual([link, button, short]);
+    });
+});
+
 describe('a period that is not in the demo', () => {
     const month: DemoNotice = {kind: 'period', start: '2027-01-11', end: '2027-02-11'};
 

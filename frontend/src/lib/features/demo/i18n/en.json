@@ -3,8 +3,11 @@
     "region": "Demo",
     "headline": "Real app, pretend money.",
     "data": "Simulated prices, data of {day}.",
-    "install": "How to install it",
-    "cloud": "Cloud",
+    "simulated": "Simulated prices.",
+    "install": "Install it yourself",
+    "cloud": "Tell me more",
+    "newTab": "opens in a new tab",
+    "cloudNewTab": "LibreFolio Cloud, opens in a new tab",
     "notice": {
       "period": {
         "title": "This period is not in the demo.",
