@@ -654,11 +654,7 @@ class PortfolioCalculationResult:
 
     # One state a day from date_from to date_to, held as segments (P4): the computed days, each carried to the next.
     daily_states: DailyStates
-    # Position snapshots for exposure + contribution views: the positions held at the end of the period's start day
-    # (``period_start``, the first frame day unless the caller names it) and at date_to.
-    position_states_start: list[DailyPositionState] = field(default_factory=list)
-    # The day position_states_start was taken at the end of (None for a result built without a replay).
-    position_states_start_date: date_type | None = None
+    # The positions held at the end of date_to. Those of any other day come from the frames (``held_spans.positions_held_on``).
     position_states_end: list[DailyPositionState] = field(default_factory=list)
     # Linked internal TRANSFER pairs of securities between two brokers, with their value on arrival (MF-A, P22).
     internal_asset_transfers: list[InternalAssetTransfer] = field(default_factory=list)

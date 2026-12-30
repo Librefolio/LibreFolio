@@ -848,8 +848,8 @@ async def _read(session: AsyncSession, scenario: _Scenario, path: str) -> tuple[
         contribution, summary = report.positions_contribution, report.summary
         assert contribution is not None and summary is not None, "the report includes what it was asked for"
     else:
-        # The summary first, as a Dashboard would: its engine run is in the blob cache when the table asks for its own,
-        # so a cached run cannot answer for a different period start (see test_period_start_snapshot.py).
+        # The summary first, as a Dashboard would: its engine run is in the blob cache when the table asks for its own
+        # (one run answers for every start of a period: see test_positions_held_on_a_day.py).
         broker_ids = _broker_ids(scenario)
         summary = await service.get_summary(user_id=user_id, broker_ids=broker_ids, target_currency_override=EUR, date_from=scenario.date_from, date_to=scenario.date_to)
         contribution = await service.get_positions_contribution(user_id=user_id, broker_ids=broker_ids, date_from=scenario.date_from, date_to=scenario.date_to, target_currency_override=EUR)

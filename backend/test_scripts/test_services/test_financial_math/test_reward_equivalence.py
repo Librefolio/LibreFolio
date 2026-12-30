@@ -180,6 +180,7 @@ def _replay(ledger: list[Transaction], variant: Variant, prices: dict[date, Deci
         split_linked_tx_ids=set(),
         mark_series={ASSET: series} if series.has_observations else {},
         compute_acquisition_funding=True,
+        compute_position_frames=True,
     ).build()
     return Run(result=result, native_cash=native_cash)
 
@@ -236,7 +237,7 @@ class TestRewardEqualsDividendPlusBuy:
     def test_positions_equal(self, pair):
         _variant, a, b = pair
         assert a.result.position_states_end == b.result.position_states_end
-        assert a.result.position_states_start == b.result.position_states_start
+        assert a.result.position_frames and a.result.position_frames == b.result.position_frames, "every day, the first included"
 
     def test_the_reward_is_no_capital_contribution(self, pair):
         """The capital is the deposit alone, before and after the REWARD."""

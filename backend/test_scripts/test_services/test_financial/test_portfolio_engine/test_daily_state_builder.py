@@ -901,6 +901,11 @@ class TestPrivateInTransitHelper:
 _AT_COST = "ESTIMATED_AT_COST"
 
 
+def _held_on(day: date, **inputs):
+    """The positions at the end of ``day``, with their whole valuation: those of the run on the same inputs that stops on it."""
+    return _builder(**(inputs | {"date_to": day})).build().position_states_end
+
+
 def _at_cost_problems(position, value: str) -> list[str]:
     """What keeps ``position`` from being valued at its book cost ``value``, as a declared estimate (J-17).
 
@@ -992,23 +997,23 @@ class TestValuedAtCostWithoutObservation:
         the asset transaction-implied every day.
         """
         adj = _tx(id=1, type="ADJUSTMENT", dt="2025-01-01", quantity="10", asset_id=300, cost_basis_override="20", cost_basis_currency="USD")
-        builder = _builder(
-            classified_txs=[_ctxn(adj)],
-            asset_currencies={300: "USD"},
-            asset_types={300: "ETF"},
-            asset_classifications={300: None},
-            fx_rate_map={
+        inputs = {
+            "classified_txs": [_ctxn(adj)],
+            "asset_currencies": {300: "USD"},
+            "asset_types": {300: "ETF"},
+            "asset_classifications": {300: None},
+            "fx_rate_map": {
                 ("USD", "EUR", date(2025, 1, 1)): Decimal("0.9"),
                 ("USD", "EUR", date(2025, 1, 2)): Decimal("0.8"),
                 ("USD", "EUR", date(2025, 1, 3)): Decimal("0.7"),
             },
-            date_from=date(2025, 1, 1),
-            date_to=date(2025, 1, 3),
-        )
+            "date_from": date(2025, 1, 1),
+            "date_to": date(2025, 1, 3),
+        }
 
-        result = builder.build()
+        result = _builder(**inputs).build()
 
-        (start,) = result.position_states_start
+        (start,) = _held_on(date(2025, 1, 1), **inputs)
         (end,) = result.position_states_end
         problems = _at_cost_problems(start, "180") + _at_cost_problems(end, "180")
         for day in (date(2025, 1, 1), date(2025, 1, 2), date(2025, 1, 3)):
@@ -1131,15 +1136,16 @@ class TestValuedAtCostWithoutObservation:
         the asset transaction-implied and the opening position's source LAST_TRADE_PRICE, reference 01-01).
         """
         adj = _tx(id=1, type="ADJUSTMENT", dt="2025-01-01", quantity="10", asset_id=305, cost_basis_override="40", cost_basis_currency="EUR")
-        result = _builder(
-            classified_txs=[_ctxn(adj)],
-            asset_currencies={305: "EUR"},
-            price_map={305: [(date(2025, 1, 3), Decimal("50"), "EUR"), (date(2025, 1, 4), Decimal("52"), "EUR")]},
-            date_from=date(2025, 1, 1),
-            date_to=date(2025, 1, 4),
-        ).build()
+        inputs = {
+            "classified_txs": [_ctxn(adj)],
+            "asset_currencies": {305: "EUR"},
+            "price_map": {305: [(date(2025, 1, 3), Decimal("50"), "EUR"), (date(2025, 1, 4), Decimal("52"), "EUR")]},
+            "date_from": date(2025, 1, 1),
+            "date_to": date(2025, 1, 4),
+        }
+        result = _builder(**inputs).build()
 
-        (opening,) = result.position_states_start
+        (opening,) = _held_on(date(2025, 1, 1), **inputs)
         (closing,) = result.position_states_end
         problems = _at_cost_problems(opening, "400")
         for day in (date(2025, 1, 1), date(2025, 1, 2)):
@@ -1263,9 +1269,10 @@ class TestValuedAtCostWithoutObservation:
         """
         adj = _tx(id=1, type="ADJUSTMENT", dt="2025-01-01", quantity="10", asset_id=309, cost_basis_override="40", cost_basis_currency="EUR")
         sell = _tx(id=2, type="SELL", dt="2025-01-03", amount="220", quantity="-4", asset_id=309)
-        result = _builder(classified_txs=[_ctxn(adj), _ctxn(sell)], asset_currencies={309: "EUR"}, date_from=date(2025, 1, 1), date_to=date(2025, 1, 4)).build()
+        inputs = {"classified_txs": [_ctxn(adj), _ctxn(sell)], "asset_currencies": {309: "EUR"}, "date_from": date(2025, 1, 1), "date_to": date(2025, 1, 4)}
+        result = _builder(**inputs).build()
 
-        (opening,) = result.position_states_start
+        (opening,) = _held_on(date(2025, 1, 1), **inputs)
         problems = _at_cost_problems(opening, "400")
         for day in (date(2025, 1, 1), date(2025, 1, 2)):
             problems += _day_problems(result.daily_states, day, market_value=Decimal("400"), nav_value=Decimal("400"), total_pnl=Decimal("0"), transaction_implied_asset_ids=set(), missing_price_asset_ids=set())
