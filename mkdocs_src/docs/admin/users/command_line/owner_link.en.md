@@ -32,13 +32,14 @@ In the same answer, `owner_email_confirmed` says whether the owner reads the mai
 
 | Value | Meaning |
 | --- | --- |
-| `true` | They opened a link emailed to that address: the confirmation of a new address, or the password link of a restore |
-| `false` | The address is asked for, or is already theirs, but they opened no such link |
-| `null` | Nothing can be said: the address never changed, nobody is recorded as the owner, or the restored data still waits for its owner |
+| `true` | They used a link emailed to that address: the confirmation of a new address, the password link of a restore, or one asked for with **Forgot Password?** |
+| `false` | The address is asked for, or is already theirs, but they used no such link |
+| `null` | Nothing can be said: the address never changed and they used no such link, nobody is recorded as the owner, or the restored data still waits for its owner |
 
-- **Only a link LibreFolio emails for that address counts.** A link printed on the command line, or one asked for with **Forgot Password?**, does not change the answer.
+- **Only a link LibreFolio emails for that address counts.** A link printed on the command line, or created by an administrator, does not change the answer.
+- **A link asked for with Forgot Password? counts once it is used.** Asking for it is not enough: anyone who knows the address can.
 - **A new value of `LIBREFOLIO_ADMIN_EMAIL` starts again from `false`**, even when the owner had confirmed that address in the past.
-- **After a restore that gives the account back to the owner, it is `false`** until they open the new link, even if they had confirmed the address before the backup.
+- **After a restore that gives the account back to the owner, it is `false`** until they open the new link, or come back with **Forgot Password?**, even if they had confirmed the address before the backup.
 - **A restore from the hosting panel that leaves the owner their password also leaves the answer the backup had.** It sends no new link.
 
 ??? info "An address confirmed before LibreFolio 1.5"

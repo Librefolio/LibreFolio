@@ -147,13 +147,18 @@ a time, not a counter; a later `end_sessions()` still raises it by one.
 
 ### ✅ `email_verified_at` {: #email-verified-at }
 
-Set by `confirm_email()`, and only by it, when the owner of an account confirms it on the page of its verification
-link ([Email Verification](../../backend/email/verification.md#verification)).
+Set when something vouches for the account's address: `confirm_email()`, on the page of a verification link
+([Email Verification](../../backend/email/verification.md#verification)), the sign-in provider that verified it, or the
+confirmation link of a new address.
 
+- For the owner of a managed instance it is also the clock of
+  [The Address Confirmed](../access_control/admin_api.md#owner-email-confirmed): the host's assignment, a confirmed
+  address and a used «forgot password» link write it.
 - It is a record, not a gate: nothing reads it to let an account in. Whether an account waits for its verification
   is decided in the logic (an inactive account holding an unspent verification token).
-- An email change sets it back to `NULL`, in the commit of the new address (`user_service.update_profile()`): the
-  verification was of the old address ([Changing the Email](../security/sessions.md#email-change)).
+- An email change without such a link sets it back to `NULL`, in the commit of the new address
+  (`user_service.update_profile()`): the verification was of the old address
+  ([Changing the Email](../security/sessions.md#email-change)).
 - It stays `NULL` (not verified, which is true) for the first account, the accounts created from the command line or
   while verification was off, and an account an administrator activated by hand.
 

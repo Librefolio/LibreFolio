@@ -143,13 +143,16 @@ The work, in this order:
    cannot go;
 5. the per-mailbox limit, hit;
 6. `create_password_reset()`: a new link, valid 30 minutes, which revokes the account's earlier live reset links, by
-   now only those of earlier requests;
+   now only those of earlier requests. Its first write takes SQLite's write lock, and the account is read again: what
+   follows uses the address it has now, even if it changed since step 1;
 7. the per-account limits counted again inside the write transaction, the new link included: of two requests that
    passed the first count together, the second sees the first one's link and rolls back (SQLite writes one at a time);
 8. a unit of the per-address counter (`address_budget_hit()`): a counter filled since the admission rolls back, and
    nothing is kept;
 9. the commit, then the email, to the account's address in its language. If it does not go out, whatever the reason,
-   the new link is revoked: it reached nobody.
+   the new link is revoked: it reached nobody;
+10. for the recorded owner of a managed instance, `mark_link_sent()` writes the link's `sent_at`: once used, the link
+    [confirms their address](../../architecture/access_control/admin_api.md#owner-email-confirmed).
 
 ### 🔐 An Account That Cannot Use a Password {: #flow-forgot-provider }
 

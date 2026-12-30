@@ -32,13 +32,14 @@ Dans la même réponse, `owner_email_confirmed` dit si le propriétaire lit la b
 
 | Valeur | Signification |
 | --- | --- |
-| `true` | Il a ouvert un lien envoyé par e-mail à cette adresse : la confirmation d’une nouvelle adresse, ou le lien de mot de passe d’une restauration |
-| `false` | L’adresse est demandée, ou est déjà la sienne, mais il n’a ouvert aucun lien de ce type |
-| `null` | On ne peut rien dire : l’adresse n’a jamais changé, personne n’est enregistré comme propriétaire, ou les données restaurées attendent encore leur propriétaire |
+| `true` | Il a utilisé un lien envoyé par e-mail à cette adresse : la confirmation d’une nouvelle adresse, le lien de mot de passe d’une restauration, ou celui demandé avec **Mot de passe oublié ?** |
+| `false` | L’adresse est demandée, ou est déjà la sienne, mais il n’a utilisé aucun lien de ce type |
+| `null` | On ne peut rien dire : l’adresse n’a jamais changé et il n’a utilisé aucun lien de ce type, personne n’est enregistré comme propriétaire, ou les données restaurées attendent encore leur propriétaire |
 
-- **Seul compte un lien que LibreFolio envoie par e-mail pour cette adresse.** Un lien affiché en ligne de commande, ou demandé avec **Mot de passe oublié ?**, ne change pas la réponse.
+- **Seul compte un lien que LibreFolio envoie par e-mail pour cette adresse.** Un lien affiché en ligne de commande, ou créé par un administrateur, ne change pas la réponse.
+- **Un lien demandé avec Mot de passe oublié ? compte une fois utilisé.** Le demander ne suffit pas : quiconque connaît l’adresse peut le faire.
 - **Une nouvelle valeur de `LIBREFOLIO_ADMIN_EMAIL` repart de `false`**, même si le propriétaire avait déjà confirmé cette adresse par le passé.
-- **Après une restauration qui rend le compte au propriétaire, la valeur est `false`** jusqu’à ce qu’il ouvre le nouveau lien, même s’il avait confirmé l’adresse avant la sauvegarde.
+- **Après une restauration qui rend le compte au propriétaire, la valeur est `false`** jusqu’à ce qu’il ouvre le nouveau lien, ou revienne avec **Mot de passe oublié ?**, même s’il avait confirmé l’adresse avant la sauvegarde.
 - **Une restauration depuis le panneau d’hébergement qui laisse au propriétaire son mot de passe laisse aussi la réponse qu’avait la sauvegarde.** Elle n’envoie aucun nouveau lien.
 
 ??? info "Une adresse confirmée avant LibreFolio 1.5"

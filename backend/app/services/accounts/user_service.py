@@ -432,7 +432,8 @@ async def create_password_reset(
     """Issue a password-reset link for ``user``, revoking the live ones issued before; flushed, not committed.
 
     ``email`` marks the link with an address, which nothing else reads: the restore's owner assignment (A5-2,
-    ``instance_owner.assign_owner_and_send_reset``) finds its own link by the owner's address.
+    ``instance_owner.assign_owner_and_send_reset``) finds its own link by the owner's address. A link without it, emailed
+    by «forgot password» to the owner, is told by ``emailed_on_request``.
     """
     await token_service.revoke_tokens(session, user_id=user.id, purpose=AccountTokenPurpose.PASSWORD_RESET, now=now)
     issued = await token_service.issue_token(session, AccountTokenPurpose.PASSWORD_RESET, user_id=user.id, email=email, created_by_user_id=created_by_user_id, now=now)
@@ -440,10 +441,20 @@ async def create_password_reset(
     return issued
 
 
+def emailed_on_request(link: AccountToken) -> bool:
+    """Whether ``link`` is one «forgot password» emailed to the owner of a managed instance: whoever used it reads the mailbox
+    of the account. The mark of the email says it (``sent_at``): a link printed on the command line has none, nor has an
+    administrator's, even once the account that made it is gone. A restore's link carries an address: ``instance_owner``'s."""
+    return link.purpose == AccountTokenPurpose.PASSWORD_RESET and link.created_by_user_id is None and link.email is None and link.sent_at is not None
+
+
 async def spend_password_reset(session: AsyncSession, token: str, *, now: Optional[datetime] = None) -> Optional[tuple[AccountToken, User]]:
     """Spend a password-reset link, and end what its account had open: every session, its other live links, a change of
     address asked from Profile. The link and the account, None when the link is not valid. Not committed: the caller writes
     the new way in, a password or a link to the sign-in provider, and commits, or rolls all of it back.
+
+    A link that ``emailed_on_request`` tells also verifies the address, at the instant it was used; any other leaves that
+    date as it is.
     """
     record = await token_service.consume_token(session, token, AccountTokenPurpose.PASSWORD_RESET, now=now)
     user = await get_user_by_id(session, record.user_id) if record is not None and record.user_id is not None else None
@@ -455,6 +466,8 @@ async def spend_password_reset(session: AsyncSession, token: str, *, now: Option
     await token_service.retire_tokens(session, user_id=user.id, purpose=AccountTokenPurpose.ADMIN_SETUP, now=now)
     # A change of address the account asked for from Profile dies with the old way in
     await revoke_pending_email_change(session, user.id, now=now)
+    if emailed_on_request(record):
+        user.email_verified_at = record.consumed_at
     return record, user
 
 

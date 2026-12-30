@@ -18,6 +18,7 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from backend.app.config import get_settings
 from backend.app.config.oidc import oidc_config
 from backend.app.db.models import AccountToken, AccountTokenPurpose, User, UserSettings
 from backend.app.db.session import get_async_engine
@@ -25,6 +26,7 @@ from backend.app.schemas.settings import SETTINGS_REGISTRY
 from backend.app.services.accounts import password_login, token_service, user_service
 from backend.app.services.accounts.auth_service import has_password
 from backend.app.services.accounts.global_settings_service import get_setting_value
+from backend.app.services.accounts.token_service import IssuedToken
 from backend.app.services.email import delivery
 from backend.app.services.email.delivery import EmailError, EmailRateLimitedError, EmailUnavailableError, send_email
 from backend.app.services.email.links import email_link, links_state, require_links
@@ -320,6 +322,39 @@ async def _send_the_way_in(session: AsyncSession, user: User, address: str | Non
     logger.info(done, user_id=user.id, language=language)
 
 
+async def mark_link_sent(session: AsyncSession, token_id: int, moment: datetime) -> None:
+    """Write ``sent_at`` on a link of the owner of a managed instance once its email went; commits. Never raises: the link did
+    go, and saying otherwise would have the host revoke a link the owner has just received."""
+    try:
+        await token_service.mark_sent(session, token_id, now=moment)
+        await session.commit()
+    except Exception as exc:  # noqa: BLE001 — see the docstring; the lost mark is logged
+        logger.error("The instance owner's link was emailed, but its sent_at could not be written", token_id=token_id, exc_info=exc)
+        await session.rollback()
+
+
+async def _email_the_reset_link(session: AsyncSession, user: User, issued: IssuedToken, instance: str, moment: datetime) -> str:
+    """Email a link just committed to the address of ``user``, in the language this gives back. Raises when the email does not
+    go, the link revoked. Once it went, the link of a managed instance's recorded owner is marked as emailed
+    (``mark_link_sent``)."""
+    # Read now: after a rollback the rows are expired, and an async session cannot reload them inside the handler.
+    user_id, token_id = user.id, issued.record.id
+    of_the_owner = user.is_instance_owner and get_settings().LIBREFOLIO_PROFILE == "managed"
+    try:
+        language = await account_language(session, user_id)
+        content = build_password_reset(language=language, link=email_link(AccountTokenPurpose.PASSWORD_RESET, issued.token), ttl=link_ttl(issued.record, moment), instance=instance)
+        await send_email(content, to=user.email, user_id=user_id)
+    except Exception:
+        # Whatever stopped it, the link reached nobody: it must not stay live.
+        await session.rollback()
+        await token_service.revoke_tokens(session, token_id=token_id)
+        await session.commit()
+        raise
+    if of_the_owner:
+        await mark_link_sent(session, token_id, moment)
+    return language
+
+
 async def forgotten_password_work(identifier: str, *, engine: AsyncEngine | None = None, now: datetime | None = None, address: str | None = None) -> None:
     """The work of a «forgot password» request, after its answer: a reset link by email to the account, if there is one.
 
@@ -332,6 +367,10 @@ async def forgotten_password_work(identifier: str, *, engine: AsyncEngine | None
     filled meanwhile, nothing is sent and nothing is kept. Only an email that goes is counted, and the answer to the
     request never depends on it. An account that cannot use a password (it has none, or ``password_login`` closes it) gets no
     link but its way in instead (``_send_the_way_in``). Never raises.
+
+    The email goes to the address the account has when the link is made, read again under SQLite's write lock: whoever
+    changes the address after that ends the link too. The recorded owner of a managed instance, once they used it, proved
+    that they read that mailbox (``user_service.emailed_on_request``).
     """
     try:
         async with AsyncSession(engine or get_async_engine(), expire_on_commit=False) as session:
@@ -355,6 +394,8 @@ async def forgotten_password_work(identifier: str, *, engine: AsyncEngine | None
             if not await _may_send_now(user, state.max_per_hour):
                 return
             issued = await user_service.create_password_reset(session, user, now=moment)
+            # The link's first write took the lock: the address and the owner's mark of now, not of the first reading
+            await session.refresh(user)
             # Counted again inside the write transaction, the new link included: of two requests that passed the first
             # count together, the second sees the first one's link here and stops (SQLite writes one at a time).
             created = await _recent_resets(session, user_id, moment)
@@ -367,23 +408,9 @@ async def forgotten_password_work(identifier: str, *, engine: AsyncEngine | None
                 logger.info("Forgotten password: the client address had its emails moments ago, nothing sent", user_id=user_id)
                 return
             await session.commit()
-            # Read now: after a rollback the row is expired, and an async session cannot reload it inside the handler.
+            # Read now, as ``user_id``: a mark that cannot be written ends in a rollback.
             token_id = issued.record.id
-            try:
-                language = await account_language(session, user_id)
-                content = build_password_reset(
-                    language=language,
-                    link=email_link(AccountTokenPurpose.PASSWORD_RESET, issued.token),
-                    ttl=link_ttl(issued.record, moment),
-                    instance=links.instance,
-                )
-                await send_email(content, to=user.email, user_id=user_id)
-            except Exception:
-                # Whatever stopped it, the link reached nobody: it must not stay live.
-                await session.rollback()
-                await token_service.revoke_tokens(session, token_id=token_id)
-                await session.commit()
-                raise
+            language = await _email_the_reset_link(session, user, issued, links.instance, moment)
             logger.info("Forgotten password: reset link emailed", user_id=user_id, token_id=token_id, language=language)
     except (EmailError, ValueError) as exc:
         logger.warning("Forgotten password: no email sent", reason=type(exc).__name__, code=getattr(exc, "code", None))

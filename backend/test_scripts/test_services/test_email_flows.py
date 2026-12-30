@@ -1654,6 +1654,32 @@ async def test_a_reset_link_made_meanwhile_rolls_the_work_back(monkeypatch: pyte
 
 
 @pytest.mark.asyncio
+async def test_a_reset_email_goes_to_the_address_the_account_has_when_its_link_is_made(monkeypatch: pytest.MonkeyPatch, engine: AsyncEngine) -> None:
+    """EMF-067 — contract 12: between the work's reading of the account and its link, the account's address changes (committed by another session, which ends the live reset links): the email goes to the new address, never to the one before, whose mailbox would open the account."""
+    print_section("EMF-067: the address changes before the link is made")
+    alice = await _add_user(engine, ALICE)
+    before, after = alice.email, "zq-alice-moved@example.org"
+    create = user_service.create_password_reset
+    moved: list[str] = []
+
+    async def create_after_the_change(session: AsyncSession, user: User, **arguments: object) -> IssuedToken:
+        async with AsyncSession(engine, expire_on_commit=False) as other:
+            changed, refusal = await user_service.update_profile(other, user.id, email=after)
+        assert changed is not None and refusal is None
+        moved.append(user.email)
+        return await create(session, user, **arguments)
+
+    monkeypatch.setattr(user_service, "create_password_reset", create_after_the_change)
+    with FakeSmtpServer() as fake:
+        _ready(monkeypatch, fake)
+        await flows.forgotten_password_work(ALICE, engine=engine)
+
+    assert moved == [before], "barrier: the work had read the address of before"
+    assert [message.rcpt_tos for message in fake.messages] == [[after]]
+    print_success("sent to the new address")
+
+
+@pytest.mark.asyncio
 async def test_a_reset_link_of_an_inactive_account_is_not_emailed(monkeypatch: pytest.MonkeyPatch, engine: AsyncEngine, budget: SlidingWindowLimiter) -> None:
     """EMF-041 — contract 10: an administrator emails the live reset link of an inactive account: ``EmailAccountInactiveError`` — an ``EmailError``, ``EMAIL_ACCOUNT_INACTIVE`` —: it would set a password nobody can use yet. Nothing sent, nothing spent, the link still live."""
     print_section("EMF-041: a reset link of an inactive account")
