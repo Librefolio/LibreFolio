@@ -140,7 +140,7 @@ The rest of the category, by subject. `./dev.py test utils --help` gives each ac
 | `dev.py` | `dev-cli-image`, `dev-cli-node-heap`, `dev-cli-build-typecheck`, `dev-cli-docker`, `dev-cli-db-path`, `dev-port-check`, `dev-server-interrupt`, `dev-designer-lab-banner`, `js-cache-fail-loud` |
 | Documentation hooks | `docs-minify-html`, `docs-developer-english-only`, `docs-shared-nav`, `docs-absolute-hreflang`, `docs-mermaid-colours`, `docs-theme-tokens`, `docs-flags-font`, `docs-fr-typography`, `docs-build-whole`, `docs-search-split`, `docs-admin-references` |
 | Translation pipeline | `translation-equivalence`, `translation-code-blocks`, `translation-cache`, `translation-validator` |
-| Build and release | `check-frontend-build`, `gallery-webp`, `png-to-webp`, `pwa-assets`, `release-image-contract`, `container-registry`, `version`, `normalize-dashboard-fixture` |
+| Build and release | `check-frontend-build`, `gallery-webp`, `png-to-webp`, `pwa-assets`, `release-image-contract`, `container-registry`, `version` |
 | Serving and security | `origins`, `served-content-types`, `nosniff-content-types`, `confined-path`, `static-route-confinement`, `jwt-secret-blank`, `pydantic-errors`, `tools-wire` |
 | Backup command line | `backup-cli`, `backup-cli-secure`, `backup-cli-sealed`, `backup-cli-recover`, `backup-cli-restore`, `backup-cli-owner-kept`, `backup-cli-users-limit` |
 | User command line | `user-cli-owner-link` |

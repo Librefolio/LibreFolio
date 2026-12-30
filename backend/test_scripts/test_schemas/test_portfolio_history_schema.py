@@ -1,9 +1,8 @@
 """The income history point of the portfolio report on the wire (project 79, STK1-fix).
 
-``IncomeHistoryPoint.reward`` (rewards in kind, REWARD) came with release 1.4. An answer from before it, or a report
-captured then (the e2e fixture ``dashboard-report.json``), has no ``reward``: the point must still validate, and the
-OpenAPI document must not list ``reward`` as required, or the generated client refuses the whole report. The service
-always sends it.
+``IncomeHistoryPoint.reward`` (rewards in kind, REWARD) came with release 1.4. An answer from before it has no
+``reward``: the point must still validate, and the OpenAPI document must not list ``reward`` as required, or the
+generated client refuses the whole report. The service always sends it.
 """
 
 from __future__ import annotations
