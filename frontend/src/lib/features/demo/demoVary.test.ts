@@ -3,6 +3,7 @@
  * another currency or another first day, and the analyses of a portfolio asked many at a time.
  */
 import {describe, expect, it} from 'vitest';
+import {fitQuestion} from '../../../../scripts/demo/fit.mjs';
 import {packRisk, unpackRisk, vary} from '../../../../scripts/demo/vary.mjs';
 
 const FROM = {brokers: [1, 2, 3], currency: 'EUR', start: '2026-11-11'};
@@ -38,6 +39,24 @@ describe('a question for another choice', () => {
         const asked = structuredClone(REPORT);
         vary(post(asked), FROM, {brokers: [2], currency: 'USD', start: 'min'});
         expect(asked).toEqual(REPORT);
+    });
+});
+
+describe('a question of the laboratory, for the assets that can be measured in its period', () => {
+    const body = {scope: {kind: 'asset_set', asset_ids: [7, 2, 9]}, date_range: {start: '2025-02-11', end: '2027-02-11'}, target_currency: 'EUR', analytics: [{analytic_code: 'correlation', parameters: {}}]};
+
+    it('leaves out the others, and nothing else changes', () => {
+        const asked = structuredClone(body);
+        expect(fitQuestion(post(asked), new Set([2, 40]))).toEqual(post({...body, scope: {kind: 'asset_set', asset_ids: [7, 9]}}));
+        expect(asked).toEqual(body);
+    });
+
+    it('is not asked again when none is left out, nor asked at all when none is left', () => {
+        for (const unfit of [[], [40], [2, 7, 9]]) expect(fitQuestion(post(body), new Set(unfit)), unfit.join()).toBeNull();
+    });
+
+    it('of anything that is not a set of assets there is none', () => {
+        for (const other of [REPORT, null, [body], {...body, scope: {kind: 'portfolio', broker_ids: [2]}}]) expect(fitQuestion(post(other), new Set([2]))).toBeNull();
     });
 });
 
