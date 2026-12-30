@@ -229,7 +229,11 @@ function variations({kind, marked, brokerIds, starts, firstDays, lineDays, recor
             for (const preset of PERIODS) {
                 const whole = choices.map(({requests, from = brokerIds, groups = [from], indexes = [benchmark]}) => ({requests, from, groups: groupsIn(kind, preset, groups), indexes}));
                 const period = {starts: preset === 'MAX' ? everythingStarts : [starts[preset]], from: {currency: HOME, start: starts['3M'], benchmark}, currency, problem};
-                for (const request of periodQuestions(whole, period)) recorder.add(request);
+                for (const request of periodQuestions(whole, period)) {
+                    recorder.add(request);
+                    const fitted = await recorder.fitted(request);
+                    if (fitted) recorder.add(fitted);
+                }
                 await recorder.flush();
                 say(`${preset}: ${JSON.stringify(recorder.counts)}`);
             }
