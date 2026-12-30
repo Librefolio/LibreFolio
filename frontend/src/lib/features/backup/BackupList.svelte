@@ -21,7 +21,7 @@
     import {writeTextToClipboard} from '$lib/utils/clipboard';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {formatBytes} from '$lib/utils/files/upload';
-    import {backupFailureCode, backupKind, deleteInstanceBackupJob, listInstanceBackups, type InstanceBackupEntry} from './backupApi';
+    import {backupFailureCode, backupKind, DEMO_READ_ONLY, DEMO_READ_ONLY_KEY, deleteInstanceBackupJob, listInstanceBackups, type InstanceBackupEntry} from './backupApi';
     import {backupListSignal, shortHash} from './backupList.svelte';
     import {backupKindText, downloadKeptBackup} from './keptBackup';
     import RestoreKeptModal from './RestoreKeptModal.svelte';
@@ -113,7 +113,7 @@
             await deleteInstanceBackupJob(entry.job_id);
         } catch (error) {
             const code = backupFailureCode(error);
-            notify({name: 'backup.delete.failed', detail: {code, what: 'remove', job_id: entry.job_id}, toast: {variant: 'error', message: $_(`backup.download.errors.${code}`)}});
+            notify({name: 'backup.delete.failed', detail: {code, what: 'remove', job_id: entry.job_id}, toast: {variant: 'error', message: $_(code === DEMO_READ_ONLY ? DEMO_READ_ONLY_KEY : `backup.download.errors.${code}`)}});
             return;
         }
         notify({name: 'backup.deleted', detail: {job_id: entry.job_id}});

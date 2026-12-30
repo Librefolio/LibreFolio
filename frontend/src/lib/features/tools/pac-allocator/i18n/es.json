@@ -71,7 +71,7 @@
           "modesHelp": "Un bloque por cada divisa en la que compras en este bróker: un activo cotizado en esa divisa se compra con sus reglas.",
           "priorityHelp": "Solo cuenta entre planes con la misma puntuación y el mismo número de operaciones: entre ellos, gana el número más bajo. 0 = preferida. Si respetarla empeora la puntuación, el plan no cambia.",
           "addedFor": "Modo {currency} añadido para comprar {asset}, con valores iniciales: revisa el tipo de orden, el incremento y las comisiones, y luego aplica.",
-          "notYetSupported": "Aún no compatibles: régimen fiscal, minusvalías, comisiones de venta.",
+          "notYetSupported": "El PAC solo compra: el régimen fiscal, las minusvalías y las comisiones de venta se configuran en el Reequilibrador de cartera.",
           "fixBeforeApplying": "Algunos campos no son válidos: corrige los que están en rojo para aplicar.",
           "profileSave": {
             "button": "Guardar en el bróker",
@@ -946,7 +946,8 @@
         },
         "strategy": {
           "table": {
-            "leadTotal": "Las cifras valen para la base de los objetivos: {total}."
+            "leadTotal": "Las cifras valen para la base de los objetivos: {total}.",
+            "lead": "Lo máximo que el plan puede gastar, en comisiones, para recolocar ese dinero. Si cuesta más, lo deja donde está."
           }
         },
         "summary": {

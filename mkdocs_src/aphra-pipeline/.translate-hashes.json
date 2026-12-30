@@ -306,7 +306,7 @@
     "analysis_model": "google/gemma-4-31b-it:free"
   },
   "index.en.md": {
-    "md5": "d3eec3fdfde5243922cde0c0686a8d88",
+    "md5": "29b1ad7000e1d51adc1feb3e5193a1e1",
     "langs_done": [
       "es",
       "fr",
@@ -326,7 +326,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 352.8,
-        "stamped_at": "2026-12-28T17:05:29.611963+00:00",
+        "stamped_at": "2026-12-29T20:05:20.136700+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -339,7 +339,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 340.9,
-        "stamped_at": "2026-12-28T17:05:29.611963+00:00",
+        "stamped_at": "2026-12-29T20:05:20.136700+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -352,7 +352,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 387.4,
-        "stamped_at": "2026-12-28T17:05:29.611963+00:00",
+        "stamped_at": "2026-12-29T20:05:20.136700+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17686,7 +17686,7 @@
     }
   },
   "admin/configuration/server.en.md": {
-    "md5": "e181a4e6b40a1a2b31feeaa98199f4b5",
+    "md5": "8ce8ed5ff0330cf2bb7c293cae5e934b",
     "langs_done": [
       "es",
       "fr",
@@ -17695,15 +17695,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-29T13:11:31.008232+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-29T13:11:31.008232+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-29T13:11:31.008232+00:00",
         "stamped_by": "translate-stamp"
       }
     }

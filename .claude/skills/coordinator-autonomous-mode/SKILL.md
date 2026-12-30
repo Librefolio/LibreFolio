@@ -75,6 +75,11 @@ delivery, not at the end**. Sections, in this order:
 8. **Seguiti da registrare**: follow-ups that do not block.
 9. **Consumi**: a row every few hours from the usage tool (5-hour window, weekly, per-model), with a one-line comment.
 
+**A picture is shown, never only named** (developer, 29/12/2026). Wherever a question, a recap or a chat message refers to an
+image, write it as a Markdown image with its full path, `![what it shows](/full/path/image.png)`: his editor and the app draw
+it at once, a bare file name draws nothing. Keep the image in the journal, beside the recap: the app does not open files
+outside the session's folders. When he works from the phone, send the file too. For a choice between two looks, show both.
+
 If your context gets compacted or you stop for a while, **write it in the diary** («pausa del coordinatore, HH:MM–HH:MM,
 le consegne hanno aspettato») — the morning reader must not wonder about a gap.
 

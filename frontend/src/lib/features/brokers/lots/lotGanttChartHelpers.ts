@@ -167,7 +167,7 @@ export function segmentBaseColor(segment: ColorSegment, themeDark: boolean, brok
 /** A segment's fill opacity: dim in transit, strong while open, faint once closed. */
 export function segmentOpacity(segment: {custodyType: 'BROKER' | 'IN_TRANSIT'; endDate: string | null}): number {
     if (segment.custodyType === 'IN_TRANSIT') return 0.65;
-    return segment.endDate == null ? 0.9 : 0.45;
+    return segment.endDate == null ? 0.85 : 0.45;
 }
 
 /**

@@ -331,6 +331,8 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/themeRoles.gate.test.ts",
             "src/themeTokens.gate.test.ts",
             "src/instanceProfile.gate.test.ts",
+            # A text drawn on a chart names its colour and its font; a legend, ECharts' own labels and an axis pointer theirs.
+            "src/drawnChartText.gate.test.ts",
             "src/lucideVersions.gate.test.ts",
             "src/routes/rootLayoutAwaitingRestore.gate.test.ts",
             "src/signalRendering.gate.test.ts",
@@ -356,6 +358,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/theme/themeMode.test.ts",
             "src/lib/theme/chartCategories.test.ts",
             "src/lib/theme/chartShades.test.ts",
+            "src/lib/theme/chartColorScales.test.ts",
             "src/lib/theme/colourContexts.test.ts",
             "src/lib/theme/reviewWorkbench.test.ts",
             "src/lib/theme/contrast.test.ts",
@@ -917,6 +920,8 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/dashboard/YieldOnCostCell.test.ts",
             "src/lib/features/dashboard/ExposureTreemap.test.ts",
             "src/lib/features/dashboard/GrowthChart.tooltip.test.ts",
+            # The controls over the plot are readable without a hover.
+            "src/lib/features/dashboard/GrowthChartControls.test.ts",
             "src/lib/features/dashboard/GrowthChart.steps.test.ts",
             # The marks of the operations (CO-1), on the real ECharts: their list, the chart's own tooltip beside it, every redraw.
             "src/lib/features/dashboard/GrowthChart.operations.test.ts",
@@ -929,6 +934,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/dashboard/PerformanceChart.test.ts",
             "src/lib/features/dashboard/performanceChartRows.test.ts",
             "src/lib/features/dashboard/performanceChartLabels.test.ts",
+            "src/lib/features/dashboard/performanceChartMobileText.test.ts",
             "src/lib/features/dashboard/performanceChartTooltip.test.ts",
             "src/lib/features/dashboard/OtherPeriodEffectsTable.test.ts",
             "src/lib/features/dashboard/AllocationPanel.test.ts",
@@ -1055,6 +1061,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/assetRead.positions.test.ts",
             "src/lib/features/tools/pac-allocator/planner/cashEntries.test.ts",
             "src/lib/features/tools/pac-allocator/planner/otherCash.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.bars.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.cash.test.ts",
             "src/lib/features/tools/pac-allocator/planner/request.rebalancer.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/RoutingStep.sales.test.ts",
@@ -1172,6 +1179,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
 STATIC_DEMO_UNIT_TEST_PATHS = (
     "src/lib/features/demo/DemoBar.test.ts",
     "src/lib/features/demo/demoBarText.test.ts",
+    "src/lib/features/demo/demoAddress.test.ts",
     "src/lib/features/demo/demoAdmin.test.ts",
     "src/lib/features/demo/demoAsked.test.ts",
     "src/lib/features/demo/demoBackend.test.ts",
@@ -1196,6 +1204,7 @@ STATIC_DEMO_UNIT_TEST_PATHS = (
     "src/lib/features/demo/demoRecording.test.ts",
     "src/lib/features/demo/demoScrub.test.ts",
     "src/lib/features/demo/demoSite.test.ts",
+    "src/lib/features/demo/demoSitePages.test.ts",
     "src/lib/features/demo/demoTools.test.ts",
     "src/lib/features/demo/demoVary.test.ts",
 )

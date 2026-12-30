@@ -10,7 +10,9 @@
 import {echarts} from '$lib/components/charts/echarts';
 import {LOT_GANTT_COLORS, type chartNeutrals} from '$lib/theme/chartTheme';
 import {withAlpha} from '$lib/theme/colorAlpha';
+import {readableOn} from '$lib/theme/contrast';
 import {themed} from '$lib/theme/themePair';
+import {drawnText} from '$lib/components/charts/drawnText';
 import type {BrokerLike} from '$lib/utils/broker/brokerColors';
 import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
 import {maskableQuantity} from '$lib/utils/privacy/maskable';
@@ -169,9 +171,11 @@ export function buildSegmentSeries(themeDark: boolean, view: LotGanttRenderView)
             const isClippedLeft = rawX < coordSys.x - 0.5;
             const isClippedRight = rawX + rawWidth > coordSys.x + coordSys.width + 0.5;
 
+            const {gantt} = view.neutrals.lots;
             const baseColor = segmentBaseColor(meta, themeDark, view.brokers);
             const selected = view.isSelected(meta.lotId);
             const pulsing = view.isPulsing(meta.lotId);
+            const fill = meta.custodyType === 'IN_TRANSIT' ? withAlpha(baseColor, 0.35) : withAlpha(baseColor, segmentOpacity(meta));
             const borderColor = pulsing ? themed(LOT_GANTT_COLORS.pulseBand.stroke, themeDark) : selected ? view.neutrals.lots.gantt.selectedSegmentBorder : withAlpha(baseColor, themeDark ? 0.92 : 0.85);
             const label = buildSegmentLabel(meta, Math.max(0, rectShape.width - 24), view);
             const labelFits = rectShape.width >= 28;
@@ -191,7 +195,7 @@ export function buildSegmentSeries(themeDark: boolean, view: LotGanttRenderView)
                     info: {lotId: meta.lotId},
                     cursor: 'pointer',
                     style: {
-                        fill: meta.custodyType === 'IN_TRANSIT' ? withAlpha(baseColor, 0.35) : withAlpha(baseColor, segmentOpacity(meta)),
+                        fill,
                         stroke: borderColor,
                         lineWidth: pulsing ? 3 : selected ? 2 : 1,
                         lineDash: meta.custodyType === 'IN_TRANSIT' ? [7, 4] : undefined,
@@ -256,22 +260,21 @@ export function buildSegmentSeries(themeDark: boolean, view: LotGanttRenderView)
             }
 
             if (labelFits) {
-                children.push({
-                    type: 'text',
-                    silent: true,
-                    x: rectShape.x + 14,
-                    y: startCoord[1],
-                    style: {
-                        text: label,
-                        fill: view.neutrals.lots.gantt.segmentLabel,
-                        fontSize: 11,
-                        fontWeight: pulsing ? 700 : 600,
-                        textAlign: 'left',
-                        textVerticalAlign: 'middle',
-                        overflow: 'truncate',
-                        width: Math.max(0, rectShape.width - 24),
-                    },
-                });
+                children.push(
+                    drawnText(
+                        {
+                            text: label,
+                            fill: readableOn(fill, [gantt.segmentLabel, gantt.segmentLabelInverse], gantt.segmentGround),
+                            fontSize: 11,
+                            fontWeight: pulsing ? 700 : 600,
+                            textAlign: 'left',
+                            textVerticalAlign: 'middle',
+                            overflow: 'truncate',
+                            width: Math.max(0, rectShape.width - 24),
+                        },
+                        {silent: true, x: rectShape.x + 14, y: startCoord[1]},
+                    ),
+                );
             }
 
             return {type: 'group', children};
@@ -304,14 +307,8 @@ export function buildEventMarkerSeries(themeDark: boolean, view: LotGanttRenderV
                         : meta.kind === 'REWARD'
                           ? themed(LOT_GANTT_COLORS.events.reward, themeDark)
                           : themed(LOT_GANTT_COLORS.events.buy, themeDark);
-            return {
-                type: 'text',
-                info: {lotId: meta.lotId},
-                cursor: 'pointer',
-                x: coord[0],
-                y: coord[1],
-                silent: false,
-                style: {
+            return drawnText(
+                {
                     text: eventMarkerSymbol(meta.kind),
                     fill: color,
                     stroke: view.neutrals.lots.markerRing,
@@ -321,7 +318,8 @@ export function buildEventMarkerSeries(themeDark: boolean, view: LotGanttRenderV
                     textAlign: 'center',
                     textVerticalAlign: 'middle',
                 },
-            };
+                {info: {lotId: meta.lotId}, cursor: 'pointer', x: coord[0], y: coord[1], silent: false},
+            );
         },
     };
 }

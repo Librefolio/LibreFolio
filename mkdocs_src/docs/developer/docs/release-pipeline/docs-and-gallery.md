@@ -46,7 +46,7 @@ Dashed boxes are `continue-on-error` on `dev` only; hexagons are the warning-onl
 [checkout checks](version-stamps.md#checkout-checks).
 
 **The site is built before the gallery.** The gallery's test server serves `/mkdocs`. The gallery's build step builds
-the site only when `mkdocs_src/site/` is missing or older than its pages: built just before, the site is up to date
+the site only when its last build did not finish or a page is newer: built just before, the site is up to date
 there, and the gallery spends no time on it.
 
 ---
@@ -100,6 +100,7 @@ minification, sourcemaps), the kind `dev.py server --test` serves. The images co
 - A new gallery image in `README.md` needs its line in `exclude_docs`: `./dev.py test utils gallery-webp` fails without
   it.
 - The PNGs stay in `mkdocs_src/docs/gallery/` and in the `playwright-screenshots` artefact.
+- A guide that lacks a picture is [not published](publish.md#documentation-deployment).
 - The full image's docs stage deletes those four PNGs too.
 - The light image's docs stage deletes every image and video file under the site's `gallery/` folder.
 
@@ -109,7 +110,7 @@ minification, sourcemaps), the kind `dev.py server --test` serves. The images co
 
 ### 🗜️ The pages are minified
 
-After every `mkdocs build` and `gh-deploy` (not `serve`), the hook `mkdocs_src/hooks/minify_html.py` removes the
+After every `mkdocs build` (not `serve`), the hook `mkdocs_src/hooks/minify_html.py` removes the
 indentation and blank lines Material's templates write: a run of whitespace that holds a newline becomes one newline.
 That is a third of every page (387 MB of HTML become about 242 MB, the same DOM).
 

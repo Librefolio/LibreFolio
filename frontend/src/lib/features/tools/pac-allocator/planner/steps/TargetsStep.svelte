@@ -31,6 +31,7 @@
     import LimitProblems from '../shared/LimitProblems.svelte';
     import TableColumns from '../shared/TableColumns.svelte';
     import DistributionDialog from './DistributionDialog.svelte';
+    import {TARGETS_MIN, barsLackRoom} from './targetsTable';
     import {STATUS_TONES} from '$lib/theme/toneClasses';
     import {getPlannerProfile, storageKey, testId} from '../profile';
     import {stepTitleSlot} from '../shell/stepTitle.svelte';
@@ -282,6 +283,12 @@
     // With the «Limits» column (F2 of project 67) the phone also drops the selection and Action columns, as the mockup does: «Balance to
     // 100%» opens from the row's menu on a long press (`enableContextMenu`, as on the Review step, P3), «Balance all» stays in the toolbar.
     const phone = new MediaQuery('max-width: 768px');
+    /**
+     * The table's card has no room for the bars: they start hidden, as on a phone, and the names keep their start (question 12
+     * of release 1.5). A choice made in «Columns» wins. What is measured is the card, as wide with the bars as without.
+     */
+    let cardWidth = $state(0);
+    const barsHidden = $derived(barsLackRoom(cardWidth, showNow));
 
     // -- The head's buttons (TL-3 of project 67; standard buttons since 85 BTN-1) -----------------------------------------
     // Each is a `Button`: a tap acts, a resting mouse, a long press and Tab show its explanation (`help`), with the name
@@ -370,22 +377,11 @@
             type: 'text',
             sortable: false,
             filterable: false,
-            minWidth: phone.current ? 80 : 160,
+            minWidth: phone.current ? 80 : TARGETS_MIN.asset,
             getValue: (row) => rowLabel(row),
             cell: (row) => nameCell(row),
         },
-        {
-            id: 'bar',
-            header: () => $t(`${KEY}.shape`, {default: 'Distribution'}),
-            type: 'custom',
-            sortable: false,
-            filterable: false,
-            width: 200,
-            minWidth: 100,
-            hiddenByDefault: phone.current,
-            cell: (row) => ({type: 'html', html: barHtml(row)}),
-        },
-        // «Now» right after the bars and before the target: today's weight next to the target's (TL-2).
+        // «Now» right before the target: today's weight next to the target's (TL-2).
         ...(showNow
             ? [
                   {
@@ -396,8 +392,8 @@
                       sortable: false,
                       filterable: false,
                       align: 'right' as const,
-                      width: 80,
-                      minWidth: 64,
+                      width: phone.current ? 80 : TARGETS_MIN.now,
+                      minWidth: phone.current ? 64 : TARGETS_MIN.now,
                       hiddenByDefault: phone.current,
                       cell: (row: TableRow) => ({type: 'html' as const, html: nowHtml(row)}),
                   },
@@ -412,8 +408,20 @@
             filterable: false,
             align: 'right',
             width: phone.current ? 96 : 140,
-            minWidth: phone.current ? 84 : 128,
+            minWidth: phone.current ? 84 : TARGETS_MIN.target,
             cell: (row) => ({type: 'custom', component: TargetInputCell, props: {draft, assetKey: row.key, label: rowLabel(row)}}),
+        },
+        // The bars after the figures they draw, «Now» and the target, and before the limits, which they do not show (question 12).
+        {
+            id: 'bar',
+            header: () => $t(`${KEY}.shape`, {default: 'Distribution'}),
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            width: 200,
+            minWidth: TARGETS_MIN.bar,
+            hiddenByDefault: phone.current || barsHidden,
+            cell: (row) => ({type: 'html', html: barHtml(row)}),
         },
         {
             // F2 of project 67 (M1, M17): minimum and maximum of the final value; the total a percentage refers to is named, not computed.
@@ -430,7 +438,7 @@
             filterable: false,
             align: 'right',
             width: phone.current ? 96 : 184,
-            minWidth: phone.current ? 92 : 176,
+            minWidth: phone.current ? 92 : TARGETS_MIN.limits,
             // TL-4: an Asset's minimum alone above the base of the last preview is red at once; a cash entry's trapped cash counts too.
             cell: (row) => ({type: 'custom', component: LimitInputCell, props: {draft, assetKey: row.key, label: rowLabel(row), total: row.kind === 'asset' ? () => numbers?.total ?? null : undefined}}),
         },
@@ -546,7 +554,7 @@
         {@render head(noBar)}
         <p class={NOTICE.info} data-testid={testId('targets-empty', profile)}>{$t('tools.pacAllocator.planner.problems.noAssets', {default: 'Add at least one Asset.'})}</p>
     {:else}
-        <div data-testid={testId('targets-table', profile)}>
+        <div bind:clientWidth={cardWidth} data-testid={testId('targets-table', profile)}>
             <DataTable
                 bind:this={tableRef}
                 data={rows}

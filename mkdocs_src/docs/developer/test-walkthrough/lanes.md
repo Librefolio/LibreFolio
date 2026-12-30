@@ -42,6 +42,9 @@ Every other setting of the instance (secrets, profile, block, mail, accounts, pl
 environment, and in test mode `Settings` does not read `.env` either. A test that needs a setting sets it itself —
 see [Security → Test lanes and the instance's configuration](../architecture/security/secrets.md#test-lanes-and-the-instances-configuration).
 
+Git in a test reaches only repositories on this disk: the runner, and `backend/test_scripts/conftest.py` for a `pytest`
+started by hand, set `GIT_ALLOW_PROTOCOL=file`.
+
 ### 🛡️ Checks before anything starts
 
 The runner applies the lane before any setup, server start or child process (`configure_test_runtime()` in

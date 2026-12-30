@@ -3,7 +3,7 @@
 Look around LibreFolio in your browser before you install it: the real app, with a portfolio of invented money and
 simulated prices.
 
-**[Open the demo](https://librefolio.github.io/)**{ .md-button .md-button--primary }
+**[Open the demo](https://librefolio.github.io/LibreFolio/demo/)**{ .md-button .md-button--primary }
 
 ---
 

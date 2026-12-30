@@ -146,6 +146,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Las tablas muestran los números compactos**: 2 decimales, o las 2 primeras cifras significativas de un número menor (0,026 para 0,02600996), con el valor entero en «Copiar celda» y «Copiar filas»; los decimales de una columna se alinean en la página visible. Los detalles, tooltips, avisos de importación (también las comisiones en cripto) y campos de edición muestran cada cifra, nunca un exponente, y el valor de un evento programado se guarda exactamente como se escribió. En los gráficos de lotes el precio unitario es compacto y la proporción de split exacta.
 - Vista previa del coste medio: los días sin tipo de cambio se escriben como rangos (3 – 5 mar 2026) en lugar de una fecha cada uno.
 - Editor masivo: los eventos de interés y vencimiento muestran los mismos iconos que el resto de la aplicación.
+- **El precio unitario se lee entero**: en la lista de transacciones y en el editor masivo la columna «Precio unitario» es tan ancha como el importe de al lado, y «Movimiento» es más ancha en «Reenlazar eventos». Si ya habías cambiado el ancho de una columna en una de estas dos tablas, conserva los anchos anteriores hasta que restablezcas su disposición.
 
 #### 🪙 Recompensas en especie (staking, airdrops)
 
@@ -191,6 +192,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - En el Asignador PAC y el Reequilibrador de cartera, mantener pulsada una flecha en casi todos los campos numéricos cambia el valor cada vez más deprisa. En el Reequilibrador, el importe «Personalizada» del paso Estrategia también se cambia con las flechas, y cada posición muestra su bróker en una línea.
 - **Asignador PAC**: cuando no hay solución, la página dice cuánta de la liquidez elegida no puede alcanzar el plan, y cómo usarla.
 - Asignador PAC y Reequilibrador de cartera: el total bajo la tabla de liquidez ahora dice «Queda disponible al final del plan, en total». En el Reequilibrador, la ayuda de «Queda en liquidez» dice que los impuestos que reservaste no se cuentan ahí.
+- **Las barras del paso Objetivos** (Asignador PAC y Reequilibrador de cartera) están ahora entre «Objetivo %» y «Límites». Cuando no caben en la tabla se ocultan, y los nombres ya no quedan tapados; «Columnas» las vuelve a mostrar.
 
 #### 🤖 Exportación IA
 
@@ -345,6 +347,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Panel y página del bróker**: cuando los datos no se podían cargar, mostraban cifras a cero y «No hay datos disponibles», como una cuenta vacía, sin decir que algo había fallado. Ahora dicen «No se han podido cargar los datos.», con **Reintentar**.
 - **Panel y página del bróker, pestaña Transacciones**: cuando la lista no se podía leer, nada lo decía, y al cambiar el periodo o los brókers seguían las filas anteriores. Ahora la pestaña dice «No se han podido cargar los datos.», con **Reintentar**.
 - **Panel y página del bróker, «Actualizar»**: cuando fallaba, el mensaje mostraba las palabras técnicas de la petición (como «Request failed with status code 500»). Ahora muestra el motivo que da el servidor, cuando lo hay.
+- **«Tus posiciones», Periodo, vista de barras, en el teléfono**: los nombres de los activos, las palabras «Abiertas» y «Cerradas» y el título de los otros efectos estaban en negro en los dos temas, ilegibles en el oscuro. Ahora toman los colores del tema, y los importes ya no quedan debajo de «Abiertas» y «Cerradas».
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -374,15 +377,18 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - El análisis de lotes ya no falla cuando un activo se compra y se transfiere fuera el mismo día.
 - Análisis de lotes: para los activos cotizados por más de una unidad (como los bonos cotizados por 100 de nominal), los precios de compra, venta y split en los tooltips del gráfico de precios, el precio de apertura en el tooltip del gráfico de custodia, el precio de apertura de la tabla de lotes y los precios de apertura y cierre del detalle del lote ahora se leen en la misma escala que el precio de mercado. En modo privacidad el gráfico de custodia muestra el precio de apertura de un lote, como las demás vistas de lotes; valor y coste siguen ocultos.
+- **Análisis de lotes, «Vida y custodia de los lotes», tema oscuro**: el texto sobre la barra de un lote que aún tienes ahora se lee sea cual sea el color del bróker: era blanco incluso sobre amarillo o verde claro.
 - Lotes: un dividendo o interés pagado después de vender toda la posición va a los lotes que tenías el último día, en lugar de quedar sin asignar con un aviso, cuando se paga en los 90 días siguientes a ese día; los impuestos y comisiones que le pertenecen lo siguen.
 - Análisis de lotes: los tooltips del gráfico del WAC muestran las mismas cantidades y el mismo coste unitario que la tabla de lotes, también tras transferencias y splits entre varios brókeres.
 - Análisis de lotes: el rendimiento de los lotes seleccionados es el mismo en la tabla y en el gráfico de comparación; un airdrop muestra su ganancia en dinero, no en porcentaje, y una selección la muestra aparte de su rendimiento; un lote con un coste desconocido no muestra ninguna ganancia, y dice por qué.
 - Análisis de lotes: con muchas compras del mismo activo (un plan mensual de varios años), las demás páginas siguen respondiendo mientras se calcula el análisis, en lugar de esperar varios segundos; también necesita menos memoria.
+- **Análisis de lotes, gráfico del precio**: la línea y las burbujas de cada bróker ahora se distinguen del fondo: en el tema claro eran casi tan pálidas como él, en el oscuro dos brókeres estaban demasiado apagados.
 
 #### 📉 Análisis de riesgos
 
 - Gráfico de riesgo y rentabilidad: la línea discontinua toma ahora su tipo de partida y su pendiente de la misma respuesta que el punto por el que pasa. Con un índice de referencia que no tienes, puede partir de un tipo distinto al de antes durante un momento después de cambiar el tipo sin riesgo.
 - Análisis de riesgos, «¿Cómo se movió cada uno?»: la ratio «Ganancias / pérdidas» y los «Días extremos» usan ahora los separadores decimales y de millares de tu idioma.
+- **Análisis de riesgos, «Distribución de los rendimientos diarios»**: las barras de los días normales ahora se distinguen del fondo, en los dos temas.
 - Análisis de riesgo: la volatilidad, el ratio de Sharpe y el drawdown de una cartera leen ahora su rentabilidad en los días en que cotizaban los activos que tenías **entonces**, no solo los que tienes hoy. Una rentabilidad de −100 % o menos ya no bloquea toda la pestaña: solo faltan las cifras que la necesitan.
 - **Un activo que aún tienes con un precio a cero** ya no hace fallar toda la página de riesgos, ni los indicadores de riesgo del gráfico de un activo. Ese activo queda fuera de las medidas por activo, con el motivo, y todo lo demás responde; las medidas sobre el historial de la cartera siguen contando ese día. Un precio a cero solo puede venir de la versión 1.2 o anterior: si es un error, corrígelo en la página del activo y este vuelve a entrar.
 - **Las medidas de riesgo sobre el historial de la cartera** ya no pierden los días de un activo que aún tienes cuando queda fuera de las medidas por activo, por ejemplo porque sus últimos precios no tienen tipo de cambio a tu moneda.
@@ -447,8 +453,17 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 📈 Gráficos
 
 - Vista en porcentaje: un gráfico cuyo primer valor es 0 ya no muestra valores brutos en el eje %; velas y señales dejan un hueco, como ya hacía la línea de precios.
+- **Leyendas**: los nombres activos ahora son más marcados en todos los gráficos, y uno que has desactivado es siempre más tenue. En el tema oscuro, en algunos gráficos era más brillante.
 - Página del activo: cuando no se pueden cargar los precios de otro período o de otra divisa, el gráfico anterior ya no se queda en pantalla como si fuera el nuevo. La página avisa de que no se han podido cargar los precios y muestra solo lo que ya tiene del período elegido.
 - Página del activo: la divisa junto al precio es ahora siempre la del precio, también mientras se carga otra divisa o cuando falta el tipo de cambio.
+- Los botones dibujados sobre un gráfico (línea o velas, valores absolutos o porcentaje, ancho de las velas) se veían atenuados y eran difíciles de leer, siempre en un teléfono, que no tiene puntero para pasar por encima. Ahora son totalmente opacos.
+- **Tema oscuro**: en la leyenda larga de un gráfico, la flecha que puedes pulsar ahora destaca sobre la que no lleva a ningún sitio (antes era al revés), y el número de página se lee. En las velas, la fecha y el precio en los extremos de la cruz toman los colores del tema.
+- **«Tus posiciones», Mapa, tema oscuro**: los nombres de los activos y de los grupos ahora se leen en cada recuadro y en cada encabezado.
+- **«Compartir Bróker»**: un porcentaje del medio anillo que cae sobre la porción vecina ahora se lee.
+- **Análisis de lotes, en el teléfono**: la etiqueta «Semanal» ya no tapa el primer nombre de la leyenda en los gráficos del precio y de comparación.
+- **Señales con un eje propio (RSI, MACD, OBV…)**: el nombre del eje ya no tapa la última fecha, y la cifra del valor más alto o más bajo leído de los datos ya no queda bajo los botones.
+- **«Tus posiciones», Periodo, vista de barras**: un importe tan pequeño que se escribe como cero ya no es verde ni rojo.
+- **Cupones, en el teléfono**: la línea de hoy ya no corta los nombres de las filas ni el tipo.
 
 #### 🗂️ Archivos y almacenamiento
 
@@ -461,6 +476,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Página Archivos, subida de informes de bróker**: tras una subida interrumpida, al pulsar «Subir» otra vez se volvían a enviar los informes ya recibidos. Ahora un informe recibido sale de la ventana, los demás conservan su bróker, y al enviarlos de nuevo siguen en el mismo conjunto de informes. Mientras se envían, la ventana lo indica y no se puede modificar ni cerrar.
 - **Página Archivos, errores al subir informes**: un error distinto del límite de espacio se escribía en la página, oculto detrás de la ventana. Ahora aparece dentro de la ventana, con el motivo que da el servidor cuando lo hay, en lugar de las palabras técnicas de la petición. La lista que no se puede cargar, la subida de un archivo y la eliminación que fallan muestran ahora también el motivo que da el servidor, cuando lo hay.
 - **Página Archivos, eliminar un archivo desde su tarjeta** (**Mostrar como tarjetas**): bastaba con pulsar la papelera para eliminar el archivo para siempre. Ahora pide confirmación antes y dice qué archivo es, como en la lista.
+- **Página Archivos, la barra de espacio**: en el tema oscuro, la parte **Base de datos** y su punto apenas se veían, y **Otros archivos de LibreFolio** se confundía con **Informes de brókeres**. Ahora, en los dos temas, **Base de datos** es violeta y **Otros archivos de LibreFolio** gris, y el punto de **Libre**, en la lista bajo la barra, tiene un borde.
 
 #### ⚙️ Ajustes, plugins y cuentas
 

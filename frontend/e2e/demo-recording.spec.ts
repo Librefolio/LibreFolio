@@ -26,6 +26,7 @@ import {requestProblem, schemaProblems} from '../scripts/demo/checks.mjs';
 import {checkPlans, firstProven, toolFingerprints} from '../scripts/demo/plans.mjs';
 import {isBetweenShown} from '../scripts/demo/pairs.mjs';
 import {CATEGORIES, CURRENCIES, groupsIn, HOME, partFolder, PARTS, PERIODS as READY} from '../scripts/demo/parts.mjs';
+import {SIMULATED_SOURCE} from '../scripts/demo/showcase.mjs';
 import {apiFingerprint, isRecorded, openSection} from '../scripts/demo/recording.mjs';
 import {PENDING_START, periodQuestions, vary} from '../scripts/demo/vary.mjs';
 import {asksWeights, weightQuestions} from '../scripts/demo/weights.mjs';
@@ -228,7 +229,11 @@ function variations({kind, marked, brokerIds, starts, firstDays, lineDays, recor
             for (const preset of PERIODS) {
                 const whole = choices.map(({requests, from = brokerIds, groups = [from], indexes = [benchmark]}) => ({requests, from, groups: groupsIn(kind, preset, groups), indexes}));
                 const period = {starts: preset === 'MAX' ? everythingStarts : [starts[preset]], from: {currency: HOME, start: starts['3M'], benchmark}, currency, problem};
-                for (const request of periodQuestions(whole, period)) recorder.add(request);
+                for (const request of periodQuestions(whole, period)) {
+                    recorder.add(request);
+                    const fitted = await recorder.fitted(request);
+                    if (fitted) recorder.add(fitted);
+                }
                 await recorder.flush();
                 say(`${preset}: ${JSON.stringify(recorder.counts)}`);
             }
@@ -376,6 +381,8 @@ const onePress = (category: string) => async (session: Session, currency: string
     const requests = asked(pages);
     // Read without a press: that one goes on to the file, and for five minutes there would be no other.
     if (category === 'lists') recorder.add(get(EXPORT_STATUS));
+    // The site's assets are all priced by «Simulated», which has no settings: an asset's form asks them of that name.
+    if (category === 'assets') recorder.add(get(`/api/v1/settings/plugins?family=asset&plugin_code=${SIMULATED_SOURCE}`));
     if (currency === HOME) for (const request of requests) recorder.add(request);
     else for (const request of requests) if (request.url === ALLOCATION) recorder.add(vary(request, {brokers: brokerIds, currency: HOME, start: '', benchmark: marked[0]}, {currency}));
     await recorder.flush();

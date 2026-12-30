@@ -38,6 +38,7 @@
     import {onMount, tick} from 'svelte';
     import type {EChartsOption, PieSeriesOption} from 'echarts';
     import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
+    import {legendColours} from '$lib/components/charts/legendColours';
     import type {ECharts} from '$lib/components/charts/echarts';
     import {CHART_ANIMATION_CONFIG} from '$lib/components/charts/echartsAnimationConfig';
     import {tooltipPositionAboveFinger} from '$lib/components/charts/echartsTooltipHelpers';
@@ -492,7 +493,7 @@
         const legendBelow = legendPosition === 'bottom' || isNarrow;
 
         // Legend — always scrollable to avoid 4+ unwrapped rows
-        const legendBaseTextStyle: any = {color: neutrals.dashboard.text, fontSize: 11};
+        const legendBaseTextStyle: any = {color: neutrals.legend.on, fontSize: 11};
         const legendTextStyle = mode === 'type' ? {...legendBaseTextStyle, rich: richStyles} : legendBaseTextStyle;
 
         const legendTypeExtras =
@@ -522,10 +523,11 @@
                   bottom: 0,
                   left: 'center',
                   width: '95%',
+                  ...legendColours(neutrals),
+                  // The square of a slice has the card's border: switched off too, or it would look larger than the others.
+                  inactiveBorderColor: neutrals.allocation.sliceBorder,
                   textStyle: legendTextStyle,
-                  pageTextStyle: {color: neutrals.dashboard.text, fontSize: 10},
-                  pageIconColor: neutrals.dashboard.text,
-                  pageIconInactiveColor: neutrals.legendPageIconInactive,
+                  pageTextStyle: {color: neutrals.legend.on, fontSize: 10},
                   pageButtonGap: 4,
               }
             : {
@@ -535,10 +537,10 @@
                   right: 10,
                   top: 20,
                   bottom: 20,
+                  ...legendColours(neutrals),
+                  // The square of a slice has the card's border: switched off too, or it would look larger than the others.
+                  inactiveBorderColor: neutrals.allocation.sliceBorder,
                   textStyle: legendTextStyle,
-                  pageTextStyle: {color: neutrals.dashboard.text},
-                  pageIconColor: neutrals.dashboard.text,
-                  pageIconInactiveColor: neutrals.legendPageIconInactive,
               };
 
         // 'asset' has no legend: the pie takes the room (the icons and the tooltip name the slices).

@@ -7,6 +7,14 @@ import {todayIso} from '$lib/utils/dateOnly';
 import type {DemoManifest} from './demoBackend';
 import {DEMO_NOTICE_EVENT, type DemoNotices} from './demoNotice';
 
+const DEMO = await vi.hoisted(async () => {
+    const {DEMO_PREFIX} = await import('../../../../scripts/demo/build.mjs');
+    return Object.assign(globalThis, {__LF_DEMO_PREFIX__: DEMO_PREFIX}).__LF_DEMO_PREFIX__;
+});
+/** The edges are the browser's, and have tests of their own (`demoAddress.test.ts`). */
+const edges = vi.hoisted(() => vi.fn());
+vi.mock('./demoEdges', async (original) => ({...(await original<typeof import('./demoEdges')>()), translateEdges: edges}));
+
 interface Page {
     __lfDemo: DemoNotices & {recordedOn: string; clockLagDays: number; log: Array<{outcome: string}>};
 }
@@ -89,7 +97,7 @@ describe('the language the app is read in', () => {
         const preferred = async () => ((await (await fetch(PREFERENCES)).json()) as {language: string}).language;
         return {storage, refused, preferred};
     }
-    const WORDS: Record<string, string> = {en: 'Nothing is saved in the demo', it: 'Nella demo non si salva', fr: 'Rien n’est enregistré dans la démo', es: 'En la demo no se guarda nada'};
+    const WORDS: Record<string, string> = {en: 'Nothing can be saved in the demo', it: 'Nella demo non è possibile salvare', fr: 'Dans la démo, il n’est pas possible d’enregistrer', es: 'En la demo no es posible guardar'};
 
     it.each([
         ['nothing kept, a browser in Italian', null, 'it-IT', 'it'],
@@ -121,7 +129,8 @@ it('the app asks through the stand-in, and has no other way out', async () => {
     const {log} = await open();
     expect(globalThis.XMLHttpRequest).toBeUndefined();
     expect(await (await fetch('/api/v1/brokers')).json()).toEqual([{opened_on: '2026-02-11'}]);
-    expect(network.mock.calls).toEqual([['/demo/answers/brokers.json']]);
+    expect(network.mock.calls).toEqual([[`${DEMO}/demo/answers/brokers.json`, undefined]]);
+    expect(edges).toHaveBeenCalled();
     expect(log).toEqual([expect.objectContaining({outcome: 'recorded'})]);
 });
 

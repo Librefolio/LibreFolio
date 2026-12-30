@@ -32,11 +32,15 @@
  * that while it does not exist each case fails on its own.
  *
  * What it deliberately does not assert: the translated sentences, the colours of the segments (design-system roles),
- * how long anything stays on screen, and any CSS class.
+ * how long anything stays on screen, and any CSS class — except in the last block, where the role of a part is read off its
+ * classes to compute that it is seen and told apart, in both themes.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {readable, writable} from 'svelte/store';
 import {cleanup, fireEvent, render, screen, waitFor, within} from '$test/component';
+import {deltaE00} from '$test/colorDistance';
+import {contrastRatio, roleOf, THEMES, utilityColour} from '$test/roleContrast';
+import {toHex} from '../../../../scripts/theme/theme-roles.mjs';
 
 // --- Mocks ----------------------------------------------------------------------------------------------------------
 
@@ -631,6 +635,19 @@ describe('StorageBar — the limit editor: a refused save', () => {
         expect(bar(), 'the bar is still drawn').toHaveAttribute('data-mode', 'limit');
     });
 
+    it('refused by the public demo: the demo’s sentence, not «try again»', async () => {
+        await mountReady(LIMIT_USAGE());
+        api.save.mockRejectedValueOnce(answered(400, {detail: {code: 'demo_read_only', message: 'Nothing can be saved in the demo'}}));
+        await typeLimit('2048');
+
+        await fireEvent.click(saveButton());
+
+        const error = await screen.findByTestId('storage-limit-error');
+        expect(error).toHaveAttribute('data-error-code', 'demo_read_only');
+        expect(error).toHaveTextContent('demoBar.notice.readOnly.title');
+        expect(error).not.toHaveTextContent('storage.limit.errors');
+    });
+
     it('sent again after a refusal, it can succeed: the error is gone', async () => {
         await mountReady(LIMIT_USAGE());
         api.save.mockRejectedValueOnce(noAnswer());
@@ -771,5 +788,55 @@ describe('StorageBar — over the limit', () => {
         await mountReady(LIMIT_USAGE());
 
         expect(screen.queryByTestId('storage-bar-track-marker')).toBeNull();
+    });
+});
+
+// =====================================================================================================================
+// The parts are seen, on the bar and in the legend, in both themes
+// =====================================================================================================================
+describe('StorageBar — a part is seen in both themes', () => {
+    const dot = (id: string) => legend(id)!.querySelector('span[aria-hidden="true"]')!;
+
+    /** A volume with other files in the data folder, so «database», «other files» and «free» are all drawn. */
+    const EVERY_KIND = () => usage({database: 1024 * MiB, uploads: 512 * MiB, other: 512 * MiB}, disk(10 * GiB, 6 * GiB));
+
+    it('the database and the other files keep 3:1 against the track and the panel, in the bar and in the dot', async () => {
+        await mountReady(EVERY_KIND());
+
+        for (const id of ['database', 'dataOther']) {
+            const role = roleOf(segment(id)!, 'bg')!;
+            expect(roleOf(dot(id), 'bg'), `${id}: the dot and the segment differ`).toBe(role);
+            for (const theme of THEMES) {
+                for (const surface of ['field', 'panel']) {
+                    expect(contrastRatio(utilityColour(role, theme), utilityColour(surface, theme)), `${id} «${role}» on ${surface}, ${theme}`).toBeGreaterThanOrEqual(3);
+                }
+            }
+        }
+    });
+
+    it('the database and the other files are told apart from every other part of the data (ΔE00 10 or more), in both themes', async () => {
+        await mountReady(usage({database: 1024 * MiB, uploads: 512 * MiB, brokerReports: 256 * MiB, backups: 512 * MiB, other: 512 * MiB}, disk(10 * GiB, 6 * GiB)));
+
+        const colour = (id: string, theme: (typeof THEMES)[number]) => toHex(utilityColour(roleOf(segment(id)!, 'bg')!, theme));
+        for (const theme of THEMES) {
+            for (const id of ['database', 'dataOther']) {
+                for (const other of ['database', 'uploads', 'brokerReports', 'backups', 'dataOther'].filter((name) => name !== id)) {
+                    expect(deltaE00(colour(id, theme), colour(other, theme)), `${id} and ${other}, ${theme}`).toBeGreaterThanOrEqual(10);
+                }
+            }
+        }
+    });
+
+    it('the free space is empty in the bar, and its dot in the legend has an edge of 3:1 against the panel', async () => {
+        await mountReady(EVERY_KIND());
+
+        // The track has an edge of its own: the free part of the bar draws none.
+        expect(roleOf(segment('free')!, 'bg')).toBeUndefined();
+        expect(roleOf(segment('free')!, 'ring')).toBeUndefined();
+        const ring = roleOf(dot('free'), 'ring');
+        expect(ring, 'the dot of «free» has no edge').toBeDefined();
+        for (const theme of THEMES) {
+            expect(contrastRatio(utilityColour(ring!, theme), utilityColour('panel', theme)), `the edge «${ring}», ${theme}`).toBeGreaterThanOrEqual(3);
+        }
     });
 });

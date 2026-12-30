@@ -155,6 +155,16 @@ describe('the Dashboard', () => {
         expect(await screen.findByTestId('dashboard-controls')).toBeInTheDocument();
     });
 
+    it('a user who really has no Broker: the growth chart waits for no operation', async () => {
+        listRead.mockResolvedValue(answer());
+        const read = vi.spyOn(zodiosApi as unknown as {query_transactions_api_v1_transactions_get: () => Promise<unknown>}, 'query_transactions_api_v1_transactions_get');
+        render(PortfolioView);
+        const chart = await screen.findByTestId('growth-chart', undefined, {timeout: 3_000});
+        await waitFor(() => expect(chart).toHaveAttribute('data-operations', 'drawn'));
+        expect(chart).toHaveAttribute('data-operations-marks', '0');
+        expect(read, 'who owns nothing is asked nothing').not.toHaveBeenCalled();
+    });
+
     it('keeps the saved Broker filter: an unread list is not «none of them is left»', async () => {
         writeDashboardView({brokerIds: [OWNED.id]});
         render(PortfolioView);

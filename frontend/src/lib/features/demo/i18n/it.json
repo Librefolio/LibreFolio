@@ -29,8 +29,7 @@
         "body": "Il portafoglio di esempio è aperto a tutti."
       },
       "readOnly": {
-        "title": "Nella demo non si salva.",
-        "body": "Persone, backup e impostazioni sono inventati: qui si guardano soltanto."
+        "title": "Nella demo non è possibile salvare."
       },
       "currency": {
         "title": "Questa valuta non è nella demo.",

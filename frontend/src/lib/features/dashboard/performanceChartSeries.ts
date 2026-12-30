@@ -5,8 +5,25 @@
  * what changes while the chart is on screen (the narrow layout, the hovered row) is read through a getter when ECharts paints.
  */
 import type * as echarts from 'echarts';
+import {drawnText} from '$lib/components/charts/drawnText';
 import {chartNeutrals} from '$lib/theme/chartTheme';
-import {axisRowBadgeOnly, axisRowNameOnly, buildAxisRich, desktopNetValueAvailableWidth, DESKTOP_NET_LABEL_FONT_SIZE, DESKTOP_NET_LABEL_GAP, MOBILE_NET_AVAILABLE_START_RATIO, MOBILE_NET_LABEL_FONT_SIZE, netValueText, otherEffectColor, palette, signValueColor} from './performanceChartLabels';
+import {
+    axisRowBadgeOnly,
+    axisRowNameOnly,
+    buildAxisRich,
+    desktopNetValueAvailableWidth,
+    DESKTOP_NET_LABEL_FONT_SIZE,
+    DESKTOP_NET_LABEL_GAP,
+    measuredTextWidth,
+    MOBILE_NET_LABEL_FONT_SIZE,
+    MOBILE_ROW_GAP,
+    mobileRowLayout,
+    netValueText,
+    otherEffectColor,
+    palette,
+    SECTION_FONT_SIZE,
+    signValueColor,
+} from './performanceChartLabels';
 import {COMPONENT_KEYS, componentValue, lastNegativeKey, lastPositiveKey, type DisplaySlot} from './performanceChartRows';
 import type {PerformanceView} from './performanceChartTooltip';
 
@@ -188,11 +205,13 @@ export function buildPerformanceSeries(view: PerformanceSeriesView): echarts.Ser
             if (!entry || entry.row.kind !== 'section' || entry.slot === 'bar') return null;
             const [, y] = api.coord([0, rowIndex]);
             const coordSys = params.coordSys as {x: number; width: number};
+            // On a narrow screen the title stands on this very line (`mobileRowTextSeries`): the rule starts after it.
+            const title = entry.slot === 'label' ? measuredTextWidth(entry.row.label, SECTION_FONT_SIZE) + MOBILE_ROW_GAP : 0;
             return {
                 type: 'line',
                 silent: true,
                 shape: {
-                    x1: coordSys.x,
+                    x1: coordSys.x + Math.min(title, coordSys.width),
                     y1: y,
                     x2: coordSys.x + coordSys.width,
                     y2: y,
@@ -223,20 +242,17 @@ export function buildPerformanceSeries(view: PerformanceSeriesView): echarts.Ser
             const [, y] = api.coord([0, rowIndex]);
             const coordSys = params.coordSys as {x: number; width: number};
             const availableWidth = desktopNetValueAvailableWidth(coordSys, scope);
-            return {
-                type: 'text',
-                x: coordSys.x + coordSys.width + DESKTOP_NET_LABEL_GAP,
-                y,
-                silent: true,
-                style: {
+            return drawnText(
+                {
                     text: netValueText(entry.row, currency, DESKTOP_NET_LABEL_FONT_SIZE, availableWidth),
-                    fill: signValueColor(entry.row.net, themeDark, scope),
+                    fill: signValueColor(entry.row.net, currency, themeDark, scope),
                     fontSize: DESKTOP_NET_LABEL_FONT_SIZE,
                     fontWeight: 700,
                     textAlign: 'left',
                     textVerticalAlign: 'middle',
                 },
-            };
+                {x: coordSys.x + coordSys.width + DESKTOP_NET_LABEL_GAP, y, silent: true},
+            );
         },
     };
 
@@ -263,53 +279,31 @@ export function buildPerformanceSeries(view: PerformanceSeriesView): echarts.Ser
             const [, y] = api.coord([0, rowIndex]);
             const coordSys = params.coordSys as {x: number; width: number};
             const rich = buildAxisRich(themeDark, scope);
-            const mobileNetAvailableWidth = coordSys.width * (1 - MOBILE_NET_AVAILABLE_START_RATIO);
 
             if (entry.row.kind === 'section') {
-                return {
-                    type: 'text',
-                    x: coordSys.x,
-                    y,
-                    silent: true,
-                    style: {text: axisRowNameOnly(entry.row, t), rich, textAlign: 'left', textVerticalAlign: 'middle'},
-                };
+                return drawnText({text: axisRowNameOnly(entry.row, t), fill: neutrals.performance.axisName, rich, textAlign: 'left', textVerticalAlign: 'middle'}, {x: coordSys.x, y, silent: true});
             }
 
             const badge = axisRowBadgeOnly(entry.row, view.labels);
+            const layout = mobileRowLayout(entry.row, currency, view.labels, coordSys.width);
             const children: any[] = [
-                {
-                    type: 'text',
-                    x: coordSys.x,
-                    y,
-                    silent: true,
-                    style: {text: axisRowNameOnly(entry.row, t), rich, textAlign: 'left', textVerticalAlign: 'middle'},
-                },
-                {
-                    type: 'text',
-                    x: coordSys.x + coordSys.width,
-                    y,
-                    silent: true,
-                    style: {
-                        text: netValueText(entry.row, currency, MOBILE_NET_LABEL_FONT_SIZE, mobileNetAvailableWidth),
-                        fill: signValueColor(entry.row.net, themeDark, scope),
+                drawnText({text: axisRowNameOnly(entry.row, t), fill: neutrals.performance.axisName, rich, width: layout.nameWidth, overflow: 'truncate', ellipsis: '…', textAlign: 'left', textVerticalAlign: 'middle'}, {x: coordSys.x, y, silent: true}),
+                drawnText(
+                    {
+                        text: layout.net,
+                        fill: signValueColor(entry.row.net, currency, themeDark, scope),
                         fontSize: MOBILE_NET_LABEL_FONT_SIZE,
                         fontWeight: 700,
                         textAlign: 'right',
                         textVerticalAlign: 'middle',
                     },
-                },
+                    {x: coordSys.x + coordSys.width, y, silent: true},
+                ),
             ];
             if (badge) {
-                // Center-right: not glued to the name (which can now be as long as
-                // ~60% of the full row width) nor overlapping the net value at the
-                // far right — a fixed anchor independent of the name's own length.
-                children.push({
-                    type: 'text',
-                    x: coordSys.x + coordSys.width * 0.72,
-                    y,
-                    silent: true,
-                    style: {text: badge, rich, textAlign: 'left', textVerticalAlign: 'middle'},
-                });
+                // Center-right: a fixed anchor, independent of the name's own length,
+                // which gives way only to a net too long for the room after it.
+                children.push(drawnText({text: badge, fill: neutrals.performance.axisName, rich, textAlign: 'left', textVerticalAlign: 'middle'}, {x: coordSys.x + layout.badgeX, y, silent: true}));
             }
 
             return {type: 'group', children};

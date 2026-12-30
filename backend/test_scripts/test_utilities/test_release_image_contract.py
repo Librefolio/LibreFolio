@@ -93,10 +93,11 @@ does not hide the PNGs from the conversion (``avatar_webp_violations``).
 
 **The public demo has jobs of its own** (release 1.5): with the gallery it does not fit in the six hours of one job.
 ``public-demo`` records it beside ``release-pipeline``, which does not wait for it, so a broken demo stops neither the
-images nor the guide; ``publish-demo`` waits for both, on a stable release alone, and is the only one that sees
-``DEMO_DEPLOY_KEY``. It installs nothing, and publishes with the version of the images. Its script is run in bash with a
-stand-in ``node``: a nightly never reaches it. The two jobs that build share one local action, ``.github/actions/setup``:
-every check here reads its steps in the place of the step that uses it.
+images nor the guide; ``publish-demo`` waits for both, on a stable release alone, and is the only one of the two that may
+write: ``public-demo`` runs hundreds of packages, only reads and keeps no token. ``publish-demo`` installs nothing, and
+publishes with the version of the images, by ``scripts/pages_site.py`` (its own tests: ``test_pages_site.py``). Its script is
+run in bash with a stand-in ``python3``: a nightly never reaches it. The two jobs that build share one local action,
+``.github/actions/setup``: every check here reads its steps in the place of the step that uses it.
 
 **Batch 34** pins the version the app shows and what dirties the checkout. The 1.1 release
 screenshots read ``v1.1.0-dirty``: ``VERSION`` froze the backend's version only, and
@@ -126,9 +127,10 @@ after steps that rewrite tracked files.
   logos, every icon is there and git ignores none of them, so a fresh checkout regenerates
   nothing.
 
-**The docs deploy replaces the site**: ``dev.py``'s ``cmd_mkdocs_deploy``, run in a child interpreter with ``run_pipenv``
-and ``copy_docs_assets`` replaced and every other spawn or connection refused, runs one ``mkdocs gh-deploy --force
---no-history`` on ``mkdocs_src/mkdocs.yml`` (``gh-pages`` holds only the latest site) and returns its exit code.
+**One program writes gh-pages**: ``dev.py mkdocs deploy`` and ``mkdocs demo-publish``, run in a child interpreter with
+``run_pipenv``, ``copy_docs_assets`` and ``pages_site.main`` replaced and every other spawn or connection refused, hand the
+branch to ``scripts/pages_site.py`` and return its exit code. The deploy builds ``mkdocs_src/mkdocs.yml`` first, and
+publishes nothing after a build that failed. ``mkdocs gh-deploy`` would write the whole branch, and erase the demo.
 
 Red phase of batch 34, against c5c73f688 (HEAD): its 59 tests, run on ``git show HEAD:``
 copies of the workflow, ``dev.py``, ``vite.config.ts`` and the script, went 46 red and 13
@@ -147,7 +149,7 @@ nothing.
 PURE: reads ``.github/workflows/release.yml``, ``.github/actions/setup``, ``Dockerfile``, ``dev.py``,
 ``frontend/vite.config.ts``, the scripts of ``scripts/ci/`` and the committed icons, and mutates
 copies in memory; the release-notes script runs in bash with the stand-in ``gh``, the
-demo's publishing with a stand-in ``node``, the tag guard's in bash alone, the tree check in sh, the version's function in node, and dev.py's
+demo's publishing with a stand-in ``python3``, the tag guard's in bash alone, the tree check in sh, the version's function in node, and dev.py's
 icon generators and its docs deploy in child interpreters (dev.py is never imported here: its import changes
 directory and ``sys.path``, in a pytest process other units share). No DB, no server, no
 network; writes only under ``tmp_path``.
@@ -989,12 +991,13 @@ def deploy_violations(workflow_text: str) -> list[str]:
 # ---------------------------------------------------------------------------
 
 DEMO_SITE = "frontend/demo-site"
-DEPLOY_KEY = "DEMO_DEPLOY_KEY"
+PAGES_PROGRAM = "scripts/pages_site.py"
 DEMO_ID = "demo"
 TIME_CHECK = "scripts/demo_day.py"
 # The demo is recorded on every run and published on a stable release alone. One on an -rc.N tag stops at the tag guard:
 # the job waits for it, and takes no status function that would let it go on.
 PUBLISHES_DEMO = {STABLE: True, RC: False, PLAIN_PRERELEASE: False, NIGHTLY: False, MAIN: False}
+SECRET = re.compile(r"\bsecrets\.|\bgithub\.token\b")
 STATUS_FUNCTION = re.compile(r"\b(?:always|cancelled|failure)\s*\(")
 STEP_OUTPUT = re.compile(r"\$\{\{\s*steps\.([A-Za-z0-9_-]+)\.outputs\.version\s*\}\}")
 # version=$(cat VERSION) appended to $GITHUB_OUTPUT.
@@ -1006,7 +1009,7 @@ def is_demo(step: dict) -> bool:
 
 
 def is_demo_publish(step: dict) -> bool:
-    return any("demo/publish.mjs" in line or "demo-publish" in line for line in _logical_lines(step))
+    return any(f"{PAGES_PROGRAM} demo" in line or "demo-publish" in line for line in _logical_lines(step))
 
 
 def is_checkout(step: dict) -> bool:
@@ -1097,20 +1100,23 @@ def demo_time_check_violations(workflow_text: str) -> list[str]:
     return problems
 
 
-def demo_secret_violations(workflow_text: str) -> list[str]:
-    """The key that publishes the demo is in one step, the one that publishes; the two jobs of the demo only read the repository."""
+def demo_permission_violations(workflow_text: str) -> list[str]:
+    """What records the demo only reads the repository, and keeps no token; what publishes it may write, and keeps the one its checkout leaves."""
     document = yaml.safe_load(workflow_text)
     jobs = document["jobs"]
-    problems = [f"the job {job} has permissions {jobs.get(job, {}).get('permissions')!r}, not contents: read alone" for job in (DEMO_JOB, PUBLISH_JOB) if jobs.get(job, {}).get("permissions") != {"contents": "read"}]
-    holders = [(job, step) for job in jobs for step in job_steps(document, job) if DEPLOY_KEY in str(step)]
-    if [job for job, _ in holders] != [PUBLISH_JOB] or not is_demo_publish(holders[0][1]):
-        problems.append(f"{DEPLOY_KEY} is in {[f'{job}: {_what(step)}' for job, step in holders]}, not in the step of {PUBLISH_JOB} that publishes alone")
-    around = [{key: value for key, value in document.items() if key != "jobs"}, *({key: value for key, value in job.items() if key != "steps"} for job in jobs.values())]
-    if any(DEPLOY_KEY in str(scope) for scope in around):
-        problems.append(f"{DEPLOY_KEY} is given to a whole job, or to all of them")
-    problems += [f"{_what(step)} of {DEMO_JOB} reads a secret: what records the demo runs hundreds of packages" for step in job_steps(document, DEMO_JOB) if re.search(r"\bsecrets\.|\bgithub\.token\b", str(step))]
-    problems += [f"the checkout of {job} leaves its token in the folder" for job in (DEMO_JOB, PUBLISH_JOB) for step in job_steps(document, job) if is_checkout(step) and (step.get("with") or {}).get("persist-credentials") is not False]
+    problems = [f"the job {job} has permissions {jobs.get(job, {}).get('permissions')!r}, not contents: {given} alone" for job, given in ((DEMO_JOB, "read"), (PUBLISH_JOB, "write")) if jobs.get(job, {}).get("permissions") != {"contents": given}]
+    problems += [f"{job} reads a secret: it needs none" for job in (DEMO_JOB, PUBLISH_JOB) if SECRET.search(str({key: value for key, value in jobs.get(job, {}).items() if key != "steps"}) + str(job_steps(document, job)))]
+    for job, keeps in ((DEMO_JOB, False), (PUBLISH_JOB, True)):
+        kept = [(step.get("with") or {}).get("persist-credentials") is not False for step in job_steps(document, job) if is_checkout(step)]
+        if kept != [keeps]:
+            problems.append(f"the checkout of {job} {'leaves no token in the folder: it could not push' if keeps else 'leaves its token in the folder'}")
     return problems
+
+
+def pages_writer_violations(workflow_text: str) -> list[str]:
+    """gh-pages holds the guide and the demo: nothing in the workflow writes there by itself."""
+    document = yaml.safe_load(workflow_text)
+    return [f"{_what(step)} of {job} pushes by itself: {line!r}" for job in document["jobs"] for step in job_steps(document, job) for line in _logical_lines(step) if re.search(r"\bgit\b.*\bpush\b|\bgh-deploy\b|\bghp-import\b", line)]
 
 
 def demo_publish_violations(workflow_text: str) -> list[str]:
@@ -1127,7 +1133,11 @@ def demo_publish_violations(workflow_text: str) -> list[str]:
     before = "\n".join(line for step in steps[: publishes[0]] for line in _logical_lines(step))
     problems += [f"no git {name} is set before the demo is published: its commit would fail" for name in ("user.name", "user.email") if f"git config --global {name}" not in before]
     if any(re.search(r"\binstall\b|\bnpm\b|\bpipenv\b", line) for step in steps for line in _logical_lines(step)):
-        problems.append(f"{PUBLISH_JOB} installs or runs packages: it holds the key, and publishing needs node alone")
+        problems.append(f"{PUBLISH_JOB} installs or runs packages: it may write the repository, and publishing needs git and python3 alone")
+    if [_what(step) for step in steps if step.get("uses")] != ["actions/checkout", "actions/download-artifact"]:
+        problems.append(f"{PUBLISH_JOB} uses more than the checkout and the download of the site: it may write the repository")
+    if not job.get("timeout-minutes"):
+        problems.append(f"{PUBLISH_JOB} has no limit of time")
     return problems
 
 
@@ -1162,22 +1172,18 @@ def demo_version_violations(workflow_text: str) -> list[str]:
     return problems
 
 
-DEMO_CHECKS = (demo_place_violations, demo_gate_violations, demo_report_violations, demo_time_violations, demo_time_check_violations, demo_secret_violations, demo_publish_violations, demo_artifact_violations, demo_version_violations)
+DEMO_CHECKS = (demo_place_violations, demo_gate_violations, demo_report_violations, demo_time_violations, demo_time_check_violations, demo_permission_violations, pages_writer_violations, demo_publish_violations, demo_artifact_violations, demo_version_violations)
 
-# What the publishing step runs instead of node: its arguments, the key's file as ssh finds it, and where that file is.
-FAKE_NODE = """node() {
-  key="${GIT_SSH_COMMAND#ssh -i }"; key="${key%% *}"
-  printf 'node'; printf ' %s' "$@"; printf '\\n'
-  printf 'key %s %s %s\\n' "$(stat -c %a "$key")" "$(cat "$key")" "$key"
-}
+# What the publishing step runs instead of python3: its arguments, one line for each command.
+FAKE_PYTHON = """python3() { printf 'python3'; printf ' %s' "$@"; printf '\\n'; }
 """
 
 
 def run_demo_publish(step: dict, runner_temp: Path, **given: str) -> subprocess.CompletedProcess[str]:
-    """The publishing step's script as GitHub runs it, with ``given`` for the values of its env and a stand-in ``node``."""
-    assert set(step["env"]) == {DEPLOY_KEY, "DEMO_REPOSITORY", "DEMO_CLOUD_URL", "DEMO_VERSION"}, "the publishing step reads something else: update this test"
+    """The publishing step's script as GitHub runs it, with ``given`` for the values of its env and a stand-in ``python3``."""
+    assert set(step["env"]) == {"DEMO_CLOUD_URL", "DEMO_VERSION"}, "the publishing step reads something else: update this test"
     env = {"PATH": os.environ.get("PATH", os.defpath), "RUNNER_TEMP": str(runner_temp)} | dict.fromkeys(step["env"], "") | given
-    return subprocess.run(["bash", "--noprofile", "--norc", "-e", "-c", FAKE_NODE + step["run"]], env=env, cwd=runner_temp, capture_output=True, encoding="utf-8", timeout=30, check=False)
+    return subprocess.run(["bash", "--noprofile", "--norc", "-e", "-c", FAKE_PYTHON + step["run"]], env=env, cwd=runner_temp, capture_output=True, encoding="utf-8", timeout=30, check=False)
 
 
 # ---------------------------------------------------------------------------
@@ -2062,18 +2068,19 @@ def not_rewritten(after: dict[str, tuple[str, int]], outputs: tuple[str, ...]) -
 
 
 # ---------------------------------------------------------------------------
-# dev.py: the docs deploy replaces the gh-pages site
+# dev.py: the guide and the demo go to gh-pages through scripts/pages_site.py
 # ---------------------------------------------------------------------------
 
-# What the stand-in run_pipenv exits with: neither 0 nor 1, so only a passed-through code equals it.
-DEPLOY_EXIT = 7
-# A child's script: dev.py (argv[1]) loaded as a module; then every way to spawn a process or to connect is refused, and
-# only then are run_pipenv and copy_docs_assets replaced and cmd_mkdocs_deploy called. The report goes to argv[2].
-DEPLOY_DOCS = textwrap.dedent("""\
-    import argparse, importlib.util, json, os, socket, subprocess, sys
+# What the stand-in program exits with: neither 0 nor 1, so only a passed-through code equals it.
+PAGES_EXIT = 7
+# A child's script: dev.py loaded as a module; then every way to spawn a process or to connect is refused, and only then are
+# the build and the program that publishes replaced and the command run.
+PUBLISH_CHILD = textwrap.dedent("""\
+    import importlib.util, json, os, socket, subprocess, sys
     from pathlib import Path
 
-    spec = importlib.util.spec_from_file_location("dev_under_test", sys.argv[1])
+    _, dev_py, report_file, build_exit, pages_exit, *command = sys.argv
+    spec = importlib.util.spec_from_file_location("dev_under_test", dev_py)
     dev = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(dev)
     report = {"refused": [], "calls": [], "returned": None, "error": None}
@@ -2093,46 +2100,48 @@ DEPLOY_DOCS = textwrap.dedent("""\
             setattr(os, name, refuse(f"os.{name}"))
     socket.socket.connect = socket.socket.connect_ex = refuse("socket.connect")
 
-    def run_pipenv(args, **kwargs):
-        report["calls"].append(list(args))
-        return int(sys.argv[3])
+    def answer(code, *before):
+        def answered(args, **kwargs):
+            report["calls"].append([*before, *args])
+            return code
+        return answered
 
-    dev.run_pipenv = run_pipenv
+    dev.run_pipenv = answer(int(build_exit))
+    dev.pages_site.main = answer(int(pages_exit), "pages_site")
     dev.copy_docs_assets = lambda: None
+    dev.forget_docs_site = dev.record_docs_site = lambda root: None  # the mark of the site really built in this checkout
+    sys.argv = ["dev.py", *command]
     try:
-        report["returned"] = dev.cmd_mkdocs_deploy(argparse.Namespace())
+        report["returned"] = dev.main()
     except BaseException as error:
         report["error"] = repr(error)
-    Path(sys.argv[2]).write_text(json.dumps(report), encoding="utf-8")
+    Path(report_file).write_text(json.dumps(report), encoding="utf-8")
     """)
+GUIDE_BUILD = ["mkdocs", "build", "-f", "mkdocs_src/mkdocs.yml"]
 # The report of a deploy that keeps every rule: the broken ones of the tests differ from it in one point each.
-GOOD_DEPLOY = {"refused": [], "calls": [["mkdocs", "gh-deploy", "--force", "--no-history", "-f", "mkdocs_src/mkdocs.yml"]], "returned": DEPLOY_EXIT, "error": None}
+GOOD_DEPLOY = {"refused": [], "calls": [GUIDE_BUILD, ["pages_site", "guide"]], "returned": PAGES_EXIT, "error": None}
 
 
-def deploy_docs(dev_py: Path, workdir: Path) -> dict:
-    """``cmd_mkdocs_deploy`` of ``dev_py`` in a child interpreter, with an empty PATH: nothing is built, spawned or pushed. Its report."""
-    report = workdir / "deploy.json"
-    env = {name: value for name, value in os.environ.items() if not name.startswith("LIBREFOLIO_")} | {"PATH": str(workdir / "no-commands")}
-    child = subprocess.run([sys.executable, "-c", DEPLOY_DOCS, str(dev_py), str(report), str(DEPLOY_EXIT)], cwd=PROJECT_ROOT, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace", timeout=CHILD_TIMEOUT, check=False)
+def publish_with_dev(dev_py: Path, workdir: Path, *command: str, build_exit: int = 0) -> dict:
+    """``dev.py <command>`` in a child interpreter, with an empty PATH: nothing is built, spawned or pushed. Its report."""
+    report = workdir / "publish.json"
+    env = {name: value for name, value in os.environ.items() if not name.startswith("LIBREFOLIO_")} | {"PATH": str(workdir / "no-commands"), "LF_APP_VERSION": "v1.2.0"}
+    child = subprocess.run(
+        [sys.executable, "-c", PUBLISH_CHILD, str(dev_py), str(report), str(build_exit), str(PAGES_EXIT), *command], cwd=PROJECT_ROOT, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace", timeout=CHILD_TIMEOUT, check=False
+    )
     assert child.returncode == 0, child.stdout
     return json.loads(report.read_text(encoding="utf-8"))
 
 
 def docs_deploy_violations(report: dict) -> list[str]:
-    """One ``mkdocs gh-deploy --force --no-history`` on ``mkdocs_src/mkdocs.yml`` through run_pipenv, its exit code returned, and nothing else run."""
-    problems = [f"cmd_mkdocs_deploy went around run_pipenv: refused {report['refused']}"] if report["refused"] else []
+    """The guide of ``mkdocs_src/mkdocs.yml`` built, then handed to ``pages_site.py``, whose exit code is returned; and nothing else run."""
+    problems = [f"mkdocs deploy went around run_pipenv: refused {report['refused']}"] if report["refused"] else []
     if report["error"]:
-        problems.append(f"cmd_mkdocs_deploy raised {report['error']}")
-    if len(report["calls"]) != 1:
-        return [*problems, f"run_pipenv was called {len(report['calls'])} times, not once: {report['calls']}"]
-    argv = report["calls"][0]
-    if argv[:2] != ["mkdocs", "gh-deploy"]:
-        problems.append(f"the deploy runs {argv}, not mkdocs gh-deploy")
-    problems += [f"the deploy lacks {flag}: {argv}" for flag in ("--force", "--no-history") if flag not in argv]
-    if [value for option, value in zip(argv, argv[1:], strict=False) if option == "-f"] != ["mkdocs_src/mkdocs.yml"]:
-        problems.append(f"the deploy does not read mkdocs_src/mkdocs.yml: {argv}")
-    if report["returned"] != DEPLOY_EXIT:
-        problems.append(f"the deploy exits {DEPLOY_EXIT} but cmd_mkdocs_deploy returns {report['returned']!r}")
+        problems.append(f"mkdocs deploy raised {report['error']}")
+    if report["calls"] != GOOD_DEPLOY["calls"]:
+        problems.append(f"mkdocs deploy runs {report['calls']}, not {GOOD_DEPLOY['calls']}")
+    if report["returned"] != PAGES_EXIT:
+        problems.append(f"the publication exits {PAGES_EXIT} but mkdocs deploy returns {report['returned']!r}")
     return problems
 
 
@@ -2677,7 +2686,7 @@ def ask_the_time_after_the_setup(jobs: dict) -> None:
 
 def give_the_key_to_the_recording(jobs: dict) -> None:
     steps = jobs[DEMO_JOB]["steps"]
-    steps[_the_index(steps, is_demo)]["env"] = {"KEY": "${{ secrets.DEMO_DEPLOY_KEY }}"}
+    steps[_the_index(steps, is_demo)]["env"] = {"KEY": "${{ secrets.INVENTED_KEY }}"}
 
 
 def drop_step(predicate):
@@ -2718,15 +2727,22 @@ DEMO_MUTATIONS = {
     "asked-after-the-setup": (demo_time_check_violations, ask_the_time_after_the_setup, "it comes right after the checkout"),
     "asked-of-a-nightly": (demo_time_check_violations, in_job(DEMO_JOB, drop_key(lambda step: TIME_CHECK in (step.get("run") or ""), "if")), "on a nightly, whether the demo ends today is asked"),
     "stops-the-pipeline": (demo_time_check_violations, in_job(JOB, lambda steps: steps.append({"run": f"python3 {TIME_CHECK}"})), "too late for the demo is not too late for a release"),
-    "may-write": (demo_secret_violations, lambda jobs: jobs[DEMO_JOB].pop("permissions"), "the job public-demo has permissions None"),
-    "key-where-it-is-recorded": (demo_secret_violations, give_the_key_to_the_recording, "reads a secret"),
-    "key-for-the-whole-job": (demo_secret_violations, set_in_job(PUBLISH_JOB, "env", {"KEY": "${{ secrets.DEMO_DEPLOY_KEY }}"}), "is given to a whole job"),
-    "token-left": (demo_secret_violations, in_job(DEMO_JOB, lambda steps: steps[_the_index(steps, is_checkout)]["with"].pop("persist-credentials")), "leaves its token in the folder"),
+    "recording-may-write": (demo_permission_violations, set_in_job(DEMO_JOB, "permissions", {"contents": "write"}), "the job public-demo has permissions {'contents': 'write'}"),
+    "all-the-permissions": (demo_permission_violations, lambda jobs: jobs[PUBLISH_JOB].pop("permissions"), "the job publish-demo has permissions None"),
+    "publishing-may-not-write": (demo_permission_violations, set_in_job(PUBLISH_JOB, "permissions", {"contents": "read"}), "not contents: write alone"),
+    "key-where-it-is-recorded": (demo_permission_violations, give_the_key_to_the_recording, "public-demo reads a secret"),
+    "key-for-the-whole-job": (demo_permission_violations, set_in_job(PUBLISH_JOB, "env", {"KEY": "${{ secrets.INVENTED_KEY }}"}), "publish-demo reads a secret"),
+    "token-left": (demo_permission_violations, in_job(DEMO_JOB, lambda steps: steps[_the_index(steps, is_checkout)]["with"].pop("persist-credentials")), "leaves its token in the folder"),
+    "no-token-to-push-with": (demo_permission_violations, in_job(PUBLISH_JOB, lambda steps: steps[_the_index(steps, is_checkout)].update({"with": {"persist-credentials": False}})), "it could not push"),
+    "erases-the-guide": (pages_writer_violations, in_job(PUBLISH_JOB, lambda steps: steps.append({"name": "again", "run": "git -C frontend/demo-site push --force origin HEAD:gh-pages"})), "pushes by itself"),
+    "erases-the-demo": (pages_writer_violations, in_job(JOB, rewrite(is_docs_deploy, r"\./dev\.py mkdocs deploy", "mkdocs gh-deploy --force")), "pushes by itself"),
     "no-wait-for-the-guide": (demo_publish_violations, set_in_job(PUBLISH_JOB, "needs", [DEMO_JOB]), "publish-demo waits for ['public-demo']"),
     "after-a-failure": (demo_publish_violations, set_in_job(PUBLISH_JOB, "if", "always() && github.event_name == 'release'"), "it would publish after a job that failed"),
     "prereleases-too": (demo_publish_violations, set_in_job(PUBLISH_JOB, "if", "github.event_name == 'release'"), "on a prerelease v1.2.0-rc.1, the demo is published"),
     "no-author": (demo_publish_violations, in_job(PUBLISH_JOB, drop_step(lambda step: "git config" in (step.get("run") or ""))), "no git user.name is set"),
-    "installs": (demo_publish_violations, in_job(PUBLISH_JOB, lambda steps: steps.insert(1, {"run": "pip install pipenv"})), "it holds the key"),
+    "installs": (demo_publish_violations, in_job(PUBLISH_JOB, lambda steps: steps.insert(1, {"run": "pip install pipenv"})), "installs or runs packages"),
+    "someone-elses-action": (demo_publish_violations, in_job(PUBLISH_JOB, lambda steps: steps.insert(1, {"uses": "somebody/action@v1"})), "uses more than the checkout"),
+    "hangs": (demo_publish_violations, lambda jobs: jobs[PUBLISH_JOB].pop("timeout-minutes"), "has no limit of time"),
     "another-site": (demo_artifact_violations, in_job(DEMO_JOB, rewrite(leaves_the_site, "public-demo", "demo", field="name")), "not demo into frontend/demo-site"),
     "no-nojekyll": (demo_artifact_violations, in_job(DEMO_JOB, lambda steps: steps[_the_index(steps, leaves_the_site)]["with"].pop("include-hidden-files")), "it would lack .nojekyll"),
     "once-only": (demo_artifact_violations, in_job(DEMO_JOB, lambda steps: steps[_the_index(steps, leaves_the_site)]["with"].pop("overwrite")), "could not be run again"),
@@ -2750,28 +2766,14 @@ class TestPublicDemo:
         assert_rejected(check(mutate_document(workflow_text, mutation)), expected)
 
     @pytest.mark.parametrize("cloud", ["", "https://cloud.example.com"], ids=["no-cloud", "cloud"])
-    def test_the_demo_is_published_with_the_key_in_a_file_that_goes_away(self, workflow_text, tmp_path, cloud):
+    def test_the_demo_is_published_as_the_version_of_the_images(self, workflow_text, tmp_path, cloud):
         step = next((step for step in pipeline_steps(workflow_text, PUBLISH_JOB) if is_demo_publish(step)), None)
         assert step is not None, f"no step of {PUBLISH_JOB} publishes the demo"
 
-        result = run_demo_publish(step, tmp_path, DEMO_DEPLOY_KEY="invented key", DEMO_REPOSITORY="owner/demo", DEMO_CLOUD_URL=cloud, DEMO_VERSION="v1.2.0")
+        result = run_demo_publish(step, tmp_path, DEMO_CLOUD_URL=cloud, DEMO_VERSION="v1.2.0")
 
         assert result.returncode == 0, result
-        published, key = result.stdout.splitlines()
-        assert published == "node frontend/scripts/demo/publish.mjs --to git@github.com:owner/demo.git --version v1.2.0" + (f" --cloud {cloud}" if cloud else "")
-        assert key.startswith(f"key 600 invented key {tmp_path}/"), key
-        assert list(tmp_path.iterdir()) == [], "the key is still there"
-
-    @pytest.mark.parametrize("given", [{"DEMO_REPOSITORY": "owner/demo"}, {"DEMO_DEPLOY_KEY": "invented key"}], ids=["no-key", "no-repository"])
-    def test_a_demo_with_no_place_to_go_is_not_published_and_not_an_error(self, workflow_text, tmp_path, given):
-        step = next((step for step in pipeline_steps(workflow_text, PUBLISH_JOB) if is_demo_publish(step)), None)
-        assert step is not None, f"no step of {PUBLISH_JOB} publishes the demo"
-
-        result = run_demo_publish(step, tmp_path, DEMO_VERSION="v1.2.0", **given)
-
-        assert result.returncode == 0, result
-        assert "::notice title=Public demo::" in result.stdout
-        assert "node" not in result.stdout
+        assert result.stdout == f"python3 {PAGES_PROGRAM} demo --version v1.2.0" + (f" --cloud {cloud}" if cloud else "") + "\n"
 
 
 class TestSetupAction:
@@ -3237,32 +3239,52 @@ class TestInstall:
         assert_rejected(install_violations(mutate_text(dev_text, pattern, replacement, "dev.py")), *expected)
 
 
-class TestDocsDeploy:
-    """gh-pages holds only the latest site: dev.py mkdocs deploy, run in a child interpreter where it can push nothing."""
+class TestPublishing:
+    """``dev.py mkdocs deploy`` and ``mkdocs demo-publish``, run in a child interpreter where they can push nothing."""
 
-    def test_the_deploy_replaces_the_site_without_history_and_passes_its_exit_code(self, tmp_path):
-        assert docs_deploy_violations(deploy_docs(DEV_PY, tmp_path)) == []
+    def test_the_deploy_builds_the_guide_and_hands_it_to_the_one_program(self, tmp_path):
+        assert docs_deploy_violations(publish_with_dev(DEV_PY, tmp_path, "mkdocs", "deploy")) == []
+
+    def test_a_guide_that_was_not_built_is_not_published(self, tmp_path):
+        report = publish_with_dev(DEV_PY, tmp_path, "mkdocs", "deploy", build_exit=3)
+
+        assert (report["calls"], report["returned"]) == ([GUIDE_BUILD], 3)
 
     def test_a_deploy_that_spawns_by_itself_is_refused(self, tmp_path):
         stand_in = tmp_path / "dev.py"  # spawns a harmless interpreter, never a real command
-        stand_in.write_text('import subprocess, sys\n\n\ndef cmd_mkdocs_deploy(args):\n    return subprocess.run([sys.executable, "-c", "pass"]).returncode\n', encoding="utf-8")
+        stand_in.write_text('import subprocess, sys, types\n\npages_site = types.SimpleNamespace()\n\n\ndef main():\n    return subprocess.run([sys.executable, "-c", "pass"]).returncode\n', encoding="utf-8")
 
-        assert_rejected(docs_deploy_violations(deploy_docs(stand_in, tmp_path)), "refused ['subprocess.Popen']", "run_pipenv was called 0 times")
+        assert_rejected(docs_deploy_violations(publish_with_dev(stand_in, tmp_path, "mkdocs", "deploy")), "refused ['subprocess.Popen']", "mkdocs deploy runs []")
 
     @pytest.mark.parametrize(
         ("broken", "expected"),
         [
-            ({"calls": [["mkdocs", "gh-deploy", "--force", "-f", "mkdocs_src/mkdocs.yml"]]}, "lacks --no-history"),
-            ({"calls": [["mkdocs", "gh-deploy", "--no-history", "-f", "mkdocs_src/mkdocs.yml"]]}, "lacks --force"),
-            ({"calls": [["mkdocs", "build", "--force", "--no-history", "-f", "mkdocs_src/mkdocs.yml"]]}, "not mkdocs gh-deploy"),
-            ({"calls": [["mkdocs", "gh-deploy", "--force", "--no-history", "-f", "mkdocs.yml"]]}, "does not read mkdocs_src/mkdocs.yml"),
+            ({"calls": [["mkdocs", "gh-deploy", "--force", "--no-history", "-f", "mkdocs_src/mkdocs.yml"]]}, "gh-deploy"),
+            ({"calls": [["pages_site", "guide"]]}, "mkdocs deploy runs [['pages_site', 'guide']]"),
+            ({"calls": [["mkdocs", "build", "-f", "mkdocs.yml"], ["pages_site", "guide"]]}, "'mkdocs.yml'"),
             ({"returned": 0}, "returns 0"),
         ],
-        ids=["history-kept", "not-forced", "not-a-deploy", "other-config", "exit-code-dropped"],
+        ids=["erases-the-demo", "not-built", "other-config", "exit-code-dropped"],
     )
     def test_the_deploy_check_fails_on_a_broken_report(self, broken, expected):
         assert docs_deploy_violations(GOOD_DEPLOY) == []
         assert_rejected(docs_deploy_violations(GOOD_DEPLOY | broken), expected)
+
+    @pytest.mark.parametrize(
+        ("options", "expected"),
+        [
+            ([], ["--version", "v1.2.0"]),
+            (["--cloud", "https://cloud.example.com"], ["--version", "v1.2.0", "--cloud", "https://cloud.example.com"]),
+            (["--links-only"], ["--links-only"]),
+            (["--links-only", "--cloud", "https://cloud.example.com"], ["--links-only", "--cloud", "https://cloud.example.com"]),
+            (["--links-only", "--cloud", ""], ["--links-only", "--cloud", ""]),
+        ],
+        ids=["demo", "demo-with-a-link", "no-link", "another-link", "an-empty-address-is-not-no-link"],
+    )
+    def test_the_demo_is_handed_to_the_same_program(self, tmp_path, options, expected):
+        report = publish_with_dev(DEV_PY, tmp_path, "mkdocs", "demo-publish", *options)
+
+        assert report == {"refused": [], "calls": [["pages_site", "demo", *expected]], "returned": PAGES_EXIT, "error": None}
 
 
 class TestIconRegeneration:
