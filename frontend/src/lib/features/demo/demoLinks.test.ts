@@ -6,6 +6,11 @@
 import {afterAll, beforeAll, beforeEach, expect, it, vi} from 'vitest';
 import type {DemoNotices} from './demoNotice';
 
+await vi.hoisted(async () => {
+    const {DEMO_PREFIX} = await import('../../../../scripts/demo/build.mjs');
+    Object.assign(globalThis, {__LF_DEMO_PREFIX__: DEMO_PREFIX});
+});
+
 const page = globalThis as unknown as {__lfDemo: DemoNotices};
 /** What the app hears of a click: its own listeners are on the page, after the demo's. */
 const heard = vi.fn();
