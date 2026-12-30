@@ -145,6 +145,7 @@ Desglose por tipo, sector y geografía: instantánea actual o evolución histór
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-sector-history" data-title="📊 Por sector (histórica)" alt="Asignación por sector — Histórica">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-now" data-title="📊 Por geografía (actual)" alt="Asignación por geografía — Actual">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-history" data-title="📊 Por geografía (histórica)" alt="Asignación por geografía — Histórica">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="short-allocation" data-title="📉 Vendido en corto" alt="Asignación — con un activo vendido en corto">
 </div>
 
 ### 🗓️ Calendario de cupones
@@ -164,6 +165,7 @@ La pestaña Asignación: la base del 100 % y lo que queda fuera, el anillo con s
     <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="allocation-tab" data-title="🥧 Pestaña Asignación" alt="Pestaña Asignación">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-filters" data-title="🎚️ Filtros" alt="Pestaña Asignación — Filtros">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-matrix" data-title="🔲 Clase por sector" alt="Pestaña Asignación — Matriz de clase por sector">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="short-allocation-tab" data-title="📉 Vendido en corto" alt="Pestaña Asignación — con un activo vendido en corto">
 </div>
 
 ### 📋 Posiciones
@@ -177,6 +179,7 @@ Cambia entre Cartera y Periodo, luego compara datos en vistas de tabla o mapa, a
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-performance-map" data-title="📊 Periodo / Mapa" alt="Posiciones — Mapa del período">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-yoc" data-title="💰 Rendimiento sobre coste" alt="Posiciones — Rendimiento sobre coste">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-fx-on-cash" data-title="💱 Efecto del tipo de cambio sobre el efectivo" alt="Posiciones — Efecto del tipo de cambio sobre el efectivo">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="short-positions" data-title="📉 Vendido en corto" alt="Posiciones — con un activo vendido en corto">
 </div>
 
 ### 📈 Rendimiento de las posiciones
@@ -848,6 +851,7 @@ Cambia entre Cartera y Periodo, luego compara datos en vistas de tabla o mapa.
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="positions-performance-table" data-title="📈 Periodo / Tabla" alt="Posiciones del bróker — Tabla del período">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="positions-performance-map" data-title="📊 Periodo / Mapa" alt="Posiciones del bróker — Mapa del período">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="positions-yoc" data-title="💰 Rendimiento sobre coste" alt="Posiciones del bróker — Rendimiento sobre coste">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="short-positions" data-title="📉 Vendido en corto" alt="Posiciones del bróker — con un activo vendido en corto">
 </div>
 
 ### ℹ️ Información del bróker
@@ -1205,6 +1209,18 @@ Cómo moverse entre las preguntas de la pestaña Riesgo: un menú con las cifras
     <img class="gallery-img" data-category="dashboard" data-name="risk-questions" alt="🧭 Una pregunta cada vez">
 </div>
 
+En una tableta, la barra de nombres permanece arriba mientras te desplazas.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-questions-tablet" alt="🧭 Una pregunta cada vez — en una tableta">
+</div>
+
+Donde hay espacio, cada pregunta del menú muestra tres cifras.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-questions-badges" alt="🧭 Una pregunta cada vez — tres cifras por pregunta">
+</div>
+
 Lo mismo en la página de un activo, con sus tres preguntas.
 
 <div class="screenshot-container">
@@ -1235,6 +1251,12 @@ Qué posiciones realmente conllevan tu riesgo: las tres tarjetas, el peso y la c
     <img class="gallery-img" data-category="dashboard" data-name="risk-diversification" alt="🧩 ¿Estoy tan diversificado como creo?">
 </div>
 
+Con un activo vendido en corto en la cartera, la pregunta dice por qué no puede responder.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="short-risk" alt="🧩 ¿Estoy tan diversificado como creo? — con un activo vendido en corto">
+</div>
+
 ### ⚖️ ¿Me están pagando por este riesgo?
 
 El rendimiento de tu cartera y de cada posición frente a sus oscilaciones, comparado con un índice de referencia: la tabla abierta por las filas Cartera e índice de referencia, y el gráfico riesgo/rendimiento con la línea discontinua.
@@ -1253,6 +1275,12 @@ Los años de la cartera junto a sus referencias, bajo la tabla: un grupo de barr
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="⚖️ ¿Me están pagando por este riesgo? — rentabilidad por año">
+</div>
+
+Cuando a un benchmark le faltan los precios de uno de los años, el bloque lo dice y ofrece descargarlos.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-sync" alt="⚖️ ¿Me están pagando por este riesgo? — un año sin precios">
 </div>
 
 ### 🔮 ¿Qué pasaría si…?

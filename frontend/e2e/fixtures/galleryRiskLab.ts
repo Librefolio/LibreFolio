@@ -481,7 +481,7 @@ export function riskItemsOf(body: unknown): RiskItem[] | null {
  * described the original body — its length, its compression, its chunking — no longer describe this
  * one, so they are left for the new body to set (as galleryReportSets.ts does).
  */
-async function fulfillWith(route: Route, response: APIResponse, json: unknown): Promise<void> {
+export async function fulfillWith(route: Route, response: APIResponse, json: unknown): Promise<void> {
     const stale = new Set(['content-length', 'content-encoding', 'transfer-encoding']);
     const headers = Object.fromEntries(Object.entries(response.headers()).filter(([name]) => !stale.has(name.toLowerCase())));
     await route.fulfill({response, headers, json});
