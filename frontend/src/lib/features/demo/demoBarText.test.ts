@@ -144,7 +144,7 @@ it.each<['it' | 'en' | 'fr' | 'es', string]>([
 describe('what else the demo does not do', () => {
     it.each<['filter' | 'example' | 'download' | 'signed_in', string, string]>([
         ['filter', 'Questo filtro non è nella demo.', 'Le voci escluse sono ancora contate.'],
-        ['example', 'Numeri di esempio.', 'La demo non ricalcola: il risultato è registrato e non segue i valori scritti.'],
+        ['example', 'Numeri di esempio.', 'La demo non ricalcola: il risultato è registrato e nell’app può essere diverso.'],
         ['download', 'Nella demo non si scarica.', 'Nell’app installata il file arriva sul tuo computer.'],
         ['signed_in', 'Nella demo non c’è un accesso.', 'Il portafoglio di esempio è aperto a tutti.'],
     ])('%s', async (kind, title, body) => {

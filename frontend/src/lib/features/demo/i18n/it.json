@@ -18,7 +18,7 @@
       },
       "example": {
         "title": "Numeri di esempio.",
-        "body": "La demo non ricalcola: il risultato è registrato e non segue i valori scritti."
+        "body": "La demo non ricalcola: il risultato è registrato e nell’app può essere diverso."
       },
       "download": {
         "title": "Nella demo non si scarica.",
