@@ -19020,7 +19020,7 @@
     }
   },
   "user/dashboard/charts/growth.en.md": {
-    "md5": "aad6192bc86e2ba224698ad025b6214c",
+    "md5": "1fc06d35819d44aae4637576b89d7c50",
     "langs_done": [
       "es",
       "fr",
@@ -19029,15 +19029,15 @@
     "last_translated": "2026-12-11T12:03:54.426688+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-28T20:26:37.957256+00:00",
+        "stamped_at": "2026-12-30T13:31:51.324068+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-28T20:26:37.957256+00:00",
+        "stamped_at": "2026-12-30T13:31:51.324068+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-28T20:26:37.957256+00:00",
+        "stamped_at": "2026-12-30T13:31:51.324068+00:00",
         "stamped_by": "translate-stamp"
       }
     }
