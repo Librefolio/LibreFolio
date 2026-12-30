@@ -474,6 +474,59 @@ class TestTheHolderFigures:
         assert (calendar.period_collected.gross, calendar.period_collected.net) == (Decimal("800"), Decimal("696"))
 
     @pytest.mark.asyncio
+    async def test_a_tax_in_another_currency_is_converted_before_the_net(self, tmp_path):
+        """PF-H2: 100 USD with a linked tax of 12.50 EUR at 1.10 leaves 86.25 USD (13.75 USD of tax), never 87.50; in the
+        report's euros, 100 / 1.10 less the 12.50 paid. The rate is the receipt's day's, also for a tax written later."""
+        async with _world(tmp_path) as world:
+            asset = await _bond(world, currency="USD")
+            await _write(world, [buy("buy", asset, currency="USD"), interest("i1", asset, date(2025, 9, 16), "100", "USD"), tax("t1", asset, date(2025, 9, 30), "-12.50", "i1")])
+            await _rates(world, [(date(2025, 9, 16), "1.10"), (date(2025, 9, 30), "1.25"), (A_PAST, "1.25")])
+            calendar = await _calendar(world, date_from=FROM, date_to=A_PAST)
+        day = _day(_bond_of(calendar, asset), C_2025_09)
+        assert (day.collected, day.collected_net) == (Decimal("100"), Decimal("86.25"))
+        assert day.collected_net_report == day.collected_report - Decimal("12.50")
+        assert abs(day.collected_net_report - Decimal("78.409")) < Decimal("0.001")
+        assert (calendar.period_collected.gross, calendar.period_collected.net) == (day.collected_report, day.collected_net_report)
+        assert calendar.missing_fx_pairs == []
+
+    @pytest.mark.asyncio
+    async def test_a_tax_in_yen_and_one_in_the_coupons_currency_are_both_taken_off(self, tmp_path):
+        """PF-H2: a coupon of 400 EUR, 26 EUR and 1600 JPY of tax at 160 JPY a euro: 400 - 26 - 10 = 364, never -1226."""
+        async with _world(tmp_path) as world:
+            asset = await _bond(world)
+            await _write(world, [buy("buy", asset), interest("i1", asset, date(2025, 9, 16), "400"), tax("t1", asset, date(2025, 9, 16), "-26", "i1"), tax("t2", asset, date(2025, 9, 16), "-1600", "i1", "JPY")])
+            await _rates(world, [(date(2025, 9, 16), "160")], quote="JPY")
+            calendar = await _calendar(world, date_from=FROM, date_to=A_PAST)
+        day = _day(_bond_of(calendar, asset), C_2025_09)
+        assert (day.collected, day.collected_net, day.collected_net_report) == (COUPON, Decimal("364"), Decimal("364"))
+        assert (calendar.period_collected.gross, calendar.period_collected.net) == (COUPON, Decimal("364"))
+
+    @pytest.mark.asyncio
+    async def test_a_tax_without_a_rate_leaves_the_net_unknown_and_keeps_the_gross(self, tmp_path):
+        """PF-H2: no rate for the yen: the day has its gross and no net, the period's net is unknown (never the gross, never a
+        part of it), the pair is named, and every gross total stays."""
+        async with _world(tmp_path) as world:
+            asset = await _bond(world)
+            await _write(
+                world,
+                [
+                    buy("buy", asset),
+                    interest("i1", asset, date(2025, 9, 16), "400"),
+                    tax("t1", asset, date(2025, 9, 16), "-1600", "i1", "JPY"),
+                    interest("i2", asset, date(2026, 3, 17), "400"),
+                    tax("t2", asset, date(2026, 3, 17), "-104", "i2"),
+                ],
+            )
+            calendar = await _calendar(world)
+        bond = _bond_of(calendar, asset)
+        unknown, taxed = _day(bond, C_2025_09), _day(bond, C_2026_03)
+        assert (unknown.collected, unknown.collected_net, unknown.collected_report, unknown.collected_net_report) == (COUPON, None, COUPON, None)
+        assert (taxed.collected_net, taxed.collected_net_report) == (Decimal("296"), Decimal("296")), "the other coupon is not touched"
+        assert (calendar.period_collected.gross, calendar.period_collected.net) == (Decimal("800"), None)
+        assert _month(calendar, C_2025_09).collected == COUPON
+        assert calendar.missing_fx_pairs == ["JPY/EUR"]
+
+    @pytest.mark.asyncio
     async def test_the_maturity_income_all_goes_to_the_maturity_day(self, tmp_path):
         """Plan test 13: the last coupon plus the redemption's surplus booked as interest is one income, on the maturity day."""
         maturity = date(2026, 9, 15)

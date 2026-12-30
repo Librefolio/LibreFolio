@@ -77,6 +77,9 @@ The rows of the time range have a tinted background, the same the range has in t
     EUR**. When the coupon arrives with 26.00 EUR of tax linked to it, **Collected** reads 100.00 EUR, and *net 74.00
     EUR* under it.
 
+A tax in another currency is turned into the coupon's at the exchange rate of the day the coupon arrived: 100.00 USD with
+12.50 EUR of tax, at 1.10, is *net 86.25 USD*. Without that rate the row shows the gross and no net.
+
 The amounts of a row are in the bond's currency. The figures at the top and the bars are in the Dashboard's currency.
 The redemption of the capital is not a coupon: it is in no row and in no total.
 

@@ -88,8 +88,8 @@ def _day(holder, day):
     return found[0]
 
 
-def _income(income_id, day, amount="175", event_day=None, tax="0"):
-    return IncomeRecord(id=income_id, day=day, amount=D(amount), event_day=event_day, tax=D(tax))
+def _income(income_id, day, amount="175", event_day=None):
+    return IncomeRecord(id=income_id, day=day, amount=D(amount), event_day=event_day)
 
 
 WHOLE = [_move(BOUGHT, "10000")]
@@ -559,7 +559,7 @@ class TestPaymentLines:
         assert [line.pay_date for line in lines].count(MATURITY) == 1
 
     def test_the_collected_gross_and_net_are_the_sums_of_the_days_incomes(self, cc):
-        holder = _hold(cc, WHOLE, [_income(1, date(2028, 7, 16), "100", tax="15"), _income(2, date(2028, 7, 18), "75", tax="10")])
+        holder = _hold(cc, WHOLE, [_income(1, date(2028, 7, 16), "100"), _income(2, date(2028, 7, 18), "75")])
         amounts = {1: cc.LineAmounts(gross=D("100"), net=D("85")), 2: cc.LineAmounts(gross=D("75"), net=D("65"))}
 
         lines, left_out = cc.payment_lines(holder, expected=FULL, unconverted=(), incomes=amounts)
@@ -570,6 +570,17 @@ class TestPaymentLines:
         assert first.expected == D("175")
         assert left_out == ()
         assert all(line.collected is None for line in lines if line.pay_date != FIRST)
+
+    def test_an_income_with_its_net_unknown_leaves_the_days_net_unknown_and_its_gross(self, cc):
+        """PF-H2: a tax in another currency without a rate; never the net of the other income alone."""
+        holder = _hold(cc, WHOLE, [_income(1, date(2028, 7, 16), "100"), _income(2, date(2028, 7, 18), "75")])
+        amounts = {1: cc.LineAmounts(gross=D("100"), net=D("85")), 2: cc.LineAmounts(gross=D("75"), net=None)}
+
+        lines, left_out = cc.payment_lines(holder, expected=FULL, unconverted=(), incomes=amounts)
+
+        first = next(line for line in lines if line.pay_date == FIRST)
+        assert (first.collected, first.collected_net, first.net_known, left_out) == (D("175"), None, False, ())
+        assert all(line.net_known for line in lines if line.pay_date != FIRST)
 
     def test_no_tax_linked_the_net_is_none(self, cc):
         holder = _hold(cc, WHOLE, [_income(1, date(2028, 7, 16))])
