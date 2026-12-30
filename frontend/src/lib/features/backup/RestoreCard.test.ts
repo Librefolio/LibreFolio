@@ -159,7 +159,7 @@ interface RestoreRequests {
     getRestoreCheck: (stageId: string) => Promise<RestoreStage>;
     deleteRestoreCheck: (stageId: string) => Promise<void>;
     /** B5-1b: `ownerUserId`, the owner's account chosen in the report (managed only), `null` when none. */
-    confirmRestore: (stageId: string, ownerUserId?: number | null) => Promise<RestoreStatus>;
+    confirmRestore: (stageId: string, ownerUserId?: number | null, removableBackups?: string[], ownerPassword?: string) => Promise<RestoreStatus>;
     cancelPendingRestore: () => Promise<void>;
     requestRestart: () => Promise<RestoreRestartAccepted>;
     probeServer: () => Promise<'up' | 'down'>;
@@ -1367,13 +1367,14 @@ type OwnerChoice = Exclude<NonNullable<RestoreStageReport['owner_choice']>, unkn
 
 const CHOSEN_OWNER = 7;
 
-function ownerChoice(): OwnerChoice {
+function ownerChoice(mayUsePassword = false): OwnerChoice {
     return {
         owner_email: 'owner@example.org',
         forced_user_id: null,
+        may_use_password: mayUsePassword,
         candidates: [
-            {user_id: 3, username: 'giulia.bianchi', email: 'giulia@example.org', owner_email: false, administrator: true, is_superuser: true, is_active: true},
-            {user_id: CHOSEN_OWNER, username: 'operator7', email: null, owner_email: false, administrator: true, is_superuser: true, is_active: true},
+            {user_id: 3, username: 'giulia.bianchi', email: 'giulia@example.org', owner_email: false, administrator: true, is_superuser: true, is_active: true, has_password: true},
+            {user_id: CHOSEN_OWNER, username: 'operator7', email: null, owner_email: false, administrator: true, is_superuser: true, is_active: true, has_password: true},
         ],
     };
 }
@@ -1381,21 +1382,22 @@ function ownerChoice(): OwnerChoice {
 const ownerModal = () => screen.getByTestId('owner-choice-modal');
 
 /** The report of a managed instance, the word typed and confirmed: the owner modal open, nothing sent. */
-async function ownerModalCard() {
-    const view = await reportCard(report({owner_choice: ownerChoice()}));
+async function ownerModalCard(mayUsePassword = false) {
+    const view = await reportCard(report({owner_choice: ownerChoice(mayUsePassword)}));
     await typeAndConfirm();
     expect(screen.getByTestId('owner-choice-modal'), 'precondition: the owner modal is open').toBeInTheDocument();
     expect(api.confirmRestore, 'confirmed before the owner was chosen').not.toHaveBeenCalled();
     return view;
 }
 
-/** The owner `CHOSEN_OWNER` picked and confirmed in the owner modal. */
-async function chooseOwner(): Promise<void> {
+/** The owner `CHOSEN_OWNER` picked and confirmed in the owner modal, with a password when one is given. */
+async function chooseOwner(password?: string): Promise<void> {
     const options = within(ownerModal())
         .getAllByTestId('owner-choice-option')
         .filter((option) => option.getAttribute('data-user-id') === String(CHOSEN_OWNER));
     expect(options, `precondition: the user ${CHOSEN_OWNER} is offered`).toHaveLength(1);
     await fireEvent.click(options[0]);
+    if (password !== undefined) await fireEvent.input(within(ownerModal()).getByTestId('owner-choice-password'), {target: {value: password}});
     await fireEvent.click(within(ownerModal()).getByTestId('owner-choice-confirm'));
     await settle();
 }
@@ -1487,6 +1489,94 @@ describe('B5-1b — RestoreCard: the owner chosen goes with the confirmation', (
 
         expect(api.getRestoreCheck.mock.calls.length, 'the forgotten check was read again').toBe(readsBefore);
         expect(card()).toHaveAttribute('data-state', 'idle');
+    });
+});
+
+/*
+ * With the owner's password the report and its owner's window stay on the page while the server answers: a refusal about the
+ * password alone is the window's to say, and what was typed in the report is still there. Any other refusal is the card's.
+ */
+describe('RestoreCard: the owner chosen with the password of the backup', () => {
+    const SECRET = 'the password of then';
+    const refusalShown = () => within(ownerModal()).queryByTestId('owner-choice-refusal')?.getAttribute('data-code') ?? null;
+
+    it('the password goes with the confirmation, the report and the window wait on the page; accepted, the restart at once', async () => {
+        await ownerModalCard(true);
+        const answer = deferred<RestoreStatus>();
+        api.confirmRestore.mockReturnValueOnce(answer.promise);
+        api.requestRestart.mockResolvedValueOnce(accepted());
+        serve('down');
+
+        await chooseOwner(SECRET);
+
+        expect(api.confirmRestore.mock.calls).toEqual([[STAGE_ID, CHOSEN_OWNER, [], SECRET]]);
+        expect(ownerModal()).toBeInTheDocument();
+        expect(screen.getByTestId('restore-report')).toBeInTheDocument();
+        expect(screen.queryByTestId('restore-steps-modal'), 'no other window over them').toBeNull();
+        expect(within(ownerModal()).getByTestId('owner-choice-cancel')).toBeDisabled();
+        expect(screen.getByTestId('restore-drop'), 'nor can the report under it be left').toBeDisabled();
+
+        answer.resolve(pending());
+        await settle();
+
+        expect(api.requestRestart).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId('restart-overlay')).toHaveAttribute('data-outcome', 'waiting');
+        expect(screen.queryByTestId('owner-choice-modal')).toBeNull();
+        expect(screen.queryByTestId('restore-report')).toBeNull();
+    });
+
+    it.each<[number, string]>([
+        [400, 'owner_password_wrong'],
+        [429, 'TOO_MANY_ATTEMPTS'],
+        [409, 'owner_no_password'],
+        [403, 'owner_password_not_owner'],
+    ])('%i %s: the window is still there, on the same report with the word typed; nothing on the card, no message', async (status, code) => {
+        await ownerModalCard(true);
+        const word = screen.getByTestId('restore-confirm-input');
+        api.confirmRestore.mockRejectedValueOnce(refusal(status, code));
+
+        await chooseOwner(SECRET);
+
+        expect(ownerModal()).toBeInTheDocument();
+        expect(screen.getByTestId('restore-confirm-input'), 'the report was drawn again').toBe(word);
+        expect(word).toHaveValue(WORD);
+        expect(card()).toHaveAttribute('data-state', 'report');
+        expect(screen.queryByTestId('restore-error')).toBeNull();
+        expect(events('backup.restore.failed')).toEqual([]);
+        expect(api.requestRestart).not.toHaveBeenCalled();
+        expect(document.body.innerHTML, 'the password is nowhere on the page').not.toContain(SECRET);
+        expect(sessionStorage.getItem(KEY)).toBe(STAGE_ID);
+    });
+
+    it('wrong twice, then right: each is said, and the third confirms', async () => {
+        await ownerModalCard(true);
+        api.confirmRestore.mockRejectedValueOnce(refusal(400, 'owner_password_wrong'));
+        await chooseOwner('first');
+        expect(refusalShown()).toBe('owner_password_wrong');
+
+        api.confirmRestore.mockRejectedValueOnce(refusal(400, 'owner_password_wrong'));
+        await chooseOwner('second');
+        expect(refusalShown()).toBe('owner_password_wrong');
+
+        api.confirmRestore.mockResolvedValueOnce(pending());
+        api.requestRestart.mockResolvedValueOnce(accepted());
+        serve('down');
+        await chooseOwner(SECRET);
+
+        expect(api.confirmRestore.mock.calls.map((call) => call[3])).toEqual(['first', 'second', SECRET]);
+        expect(card()).toHaveAttribute('data-state', 'restarting');
+    });
+
+    it('another refusal is the card’s, as without a password', async () => {
+        await ownerModalCard(true);
+        api.confirmRestore.mockRejectedValueOnce(refusal(409, 'owner_conflict'));
+
+        await chooseOwner(SECRET);
+
+        expect(card()).toHaveAttribute('data-state', 'failed');
+        expect(screen.getByTestId('restore-error')).toHaveAttribute('data-error-code', 'owner_conflict');
+        expect(screen.queryByTestId('owner-choice-modal')).toBeNull();
+        expect(events('backup.restore.failed')).toHaveLength(1);
     });
 });
 

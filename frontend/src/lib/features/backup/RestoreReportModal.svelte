@@ -31,8 +31,10 @@
         /** The confirmation is out: nothing can be clicked. */
         busy?: boolean;
         /** `ownerUserId`: the account the owner chose (B5-1), `null` when the report asks for none. `removableBackups`: the
-         * kept backups listed when the administrator let the restore delete them (L10), absent when none was asked for. */
-        onConfirm: (ownerUserId: number | null, removableBackups?: string[]) => void;
+         * kept backups listed when the administrator let the restore delete them (L10), absent when none was asked for.
+         * `ownerPassword`: the password of that account in the backup, when the owner of now typed it. The answer to it is the
+         * refusal its window has to say (a code of `OWNER_PASSWORD_KEYS`), or `null`. */
+        onConfirm: (ownerUserId: number | null, removableBackups?: string[], ownerPassword?: string) => void | Promise<string | null>;
         onDrop: () => void;
         /** «I'll decide later» (C9-6): the report closes, its check stays on the server. Without it, no such button. */
         onLater?: () => void;
@@ -91,7 +93,7 @@
         if (ownerChoice === null) return [];
         const forced = ownerChoice.forced_user_id;
         const offered = ownerChoice.candidates.filter((candidate) => (forced !== null ? candidate.user_id === forced : candidate.administrator));
-        return offered.map((candidate) => ({id: candidate.user_id, username: candidate.username, email: candidate.email ?? '', is_superuser: candidate.is_superuser, is_active: candidate.is_active}));
+        return offered.map((candidate) => ({id: candidate.user_id, username: candidate.username, email: candidate.email ?? '', is_superuser: candidate.is_superuser, is_active: candidate.is_active, has_password: candidate.has_password}));
     });
     let ownerOpen = $state(false);
 
@@ -101,14 +103,23 @@
         else ownerOpen = true;
     }
 
-    function send(ownerUserId: number | null) {
-        if (allowed !== null && allowed.length > 0) onConfirm(ownerUserId, allowed);
-        else onConfirm(ownerUserId);
+    function send(ownerUserId: number | null, ownerPassword?: string): void | Promise<string | null> {
+        const removable = allowed !== null && allowed.length > 0 ? allowed : undefined;
+        if (ownerPassword !== undefined) return onConfirm(ownerUserId, removable, ownerPassword);
+        return removable === undefined ? onConfirm(ownerUserId) : onConfirm(ownerUserId, removable);
     }
 
-    function confirmOwner(userId: number) {
+    /** With a password the window stays open until the answer: a refusal about it is said there, and nothing is lost here. */
+    async function confirmOwner(userId: number, ownerPassword?: string): Promise<string | null> {
+        if (ownerPassword === undefined) {
+            ownerOpen = false;
+            void send(userId);
+            return null;
+        }
+        const answer = await send(userId, ownerPassword);
+        if (typeof answer === 'string') return answer;
         ownerOpen = false;
-        send(userId);
+        return null;
     }
 
     const REFUSED_INPUT = new Set(['insertFromPaste', 'insertFromPasteAsQuotation', 'insertFromDrop']);
@@ -127,7 +138,8 @@
     let verifyUser = $state('');
     let verifyPassword = $state('');
     let verifyState = $state<VerifyState>('idle');
-    const canVerify = $derived(onVerify !== undefined && report.administrators.length > 0 && !report.blockers.includes('storage_limit'));
+    // Where an owner is chosen it is not offered: the password that counts is asked, and checked, at the confirmation.
+    const canVerify = $derived(onVerify !== undefined && ownerChoice === null && report.administrators.length > 0 && !report.blockers.includes('storage_limit'));
     $effect(() => {
         if (verifyUser === '' && report.administrators.length > 0) verifyUser = report.administrators[0];
     });
@@ -266,8 +278,9 @@
                 </p>
                 <p class="text-lf-secondary">{$_('backup.restore.report.signInAgain')}</p>
                 {#if ownerChoice !== null}
-                    <!-- The restore closes the password of whoever becomes the owner: a new one comes from the link sent to them. -->
-                    <p class="text-lf-secondary" data-testid="restore-report-owner-sign-in">{$_('backup.restore.report.ownerSignIn')}</p>
+                    <!-- Whoever becomes the owner chooses a new password from the link sent to them, unless the owner of now types
+                         theirs at the confirmation. -->
+                    <p class="text-lf-secondary" data-testid="restore-report-owner-sign-in">{$_(ownerChoice.may_use_password ? 'backup.restore.report.ownerSignInPassword' : 'backup.restore.report.ownerSignIn')}</p>
                 {/if}
                 {#if stageId}
                     <!-- C9-10: each administrator with the avatar of the backup's copy; the name stays text, for the eye and the screen reader. -->
@@ -460,5 +473,5 @@
 </ModalBase>
 
 {#if ownerChoice !== null}
-    <OwnerChoiceModal open={open && ownerOpen} ownerEmail={ownerChoice.owner_email} users={ownerUsers} {busy} onConfirm={confirmOwner} onCancel={() => (ownerOpen = false)} />
+    <OwnerChoiceModal open={open && ownerOpen} ownerEmail={ownerChoice.owner_email} users={ownerUsers} mayUsePassword={ownerChoice.may_use_password} {busy} onConfirm={confirmOwner} onCancel={() => (ownerOpen = false)} />
 {/if}

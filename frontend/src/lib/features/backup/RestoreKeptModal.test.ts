@@ -14,7 +14,9 @@
  *     told (`restoreSignal.version` grows), which then lists the check to resume or discard;
  *   - a restore already waiting for the next start: `restore-kept-already-waiting`, and nothing is started;
  *   - a refusal shows `restore-kept-error` with its code, and `restore-kept-retry` takes the backup again;
- *   - the close button during the password step: `onClose`, the card told, nothing sent.
+ *   - the close button during the password step: `onClose`, the card told, nothing sent;
+ *   - the owner chosen with the password of the backup: refused, the report and the owner's window are still there with
+ *     what was typed; accepted, the restart.
  *
  * The seams, as in RestoreCard.test.ts: `$lib/i18n` renders every key as itself, `./backupApi` swaps the restore
  * functions for `vi.fn` (a call a case did not expect rejects), `$lib/api` throws on any request, `notify` is a spy. The
@@ -277,6 +279,49 @@ describe('A10 — RestoreKeptModal: a kept backup restored in its own modal', ()
         await settle();
 
         expect(api.confirmRestore.mock.calls).toEqual([[STAGE_ID, null, [kept.job_id]]]);
+    });
+
+    it('the owner with the password of the backup: a wrong one leaves the report as it was, the right one goes on to the restart', async () => {
+        const owner = {user_id: 7, username: 'operator7', email: 'owner@example.org', owner_email: true, administrator: true, is_superuser: true, is_active: true, has_password: true};
+        const ownerChoice = {owner_email: 'owner@example.org', forced_user_id: owner.user_id, may_use_password: true, candidates: [owner]};
+        api.restoreFromKeptBackup.mockResolvedValueOnce({upload_id: UPLOAD_ID, size: 4096, kind: 'zip'});
+        api.startRestoreCheck.mockResolvedValueOnce({...doneStage(), report: {...report(), owner_choice: ownerChoice}});
+        const onClose = await mount();
+        const word = screen.getByTestId('restore-confirm-input');
+        await fireEvent.input(word, {target: {value: 'violet'}});
+        await fireEvent.click(screen.getByTestId('restore-confirm'));
+        const confirmWith = async (password: string) => {
+            await fireEvent.input(screen.getByTestId('owner-choice-password'), {target: {value: password}});
+            await fireEvent.click(screen.getByTestId('owner-choice-confirm'));
+            await settle();
+        };
+
+        let refuse!: (reason: unknown) => void;
+        api.confirmRestore.mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)));
+        await confirmWith('not this one');
+        expect(screen.getByTestId('owner-choice-modal'), 'the window waits').toBeInTheDocument();
+        expect(screen.queryByTestId('restore-kept'), 'the steps do not take the report’s place').toBeNull();
+        expect(screen.getByTestId('owner-choice-cancel')).toBeDisabled();
+        expect(screen.getByTestId('restore-drop'), 'nor can the report under it be left').toBeDisabled();
+        refuse(refusal('owner_password_wrong', 400));
+        await settle();
+
+        expect(screen.getByTestId('owner-choice-refusal')).toHaveAttribute('data-code', 'owner_password_wrong');
+        expect(screen.getByTestId('restore-confirm-input'), 'the report was drawn again').toBe(word);
+        expect(word).toHaveValue('violet');
+        expect(onClose).not.toHaveBeenCalled();
+
+        api.confirmRestore.mockResolvedValueOnce(status({state: 'pending', stage_id: STAGE_ID, confirmed_at: '2026-11-08T09:00:00Z', confirmed_by: 'admin'}));
+        api.requestRestart.mockResolvedValueOnce({...status({state: 'pending', stage_id: STAGE_ID}), outcome_ticket: 'kq8Z3vR-wT0yN5mB_xH2cL7pJ4sF9dG1eA6uK0iO3rY'});
+        api.probeServer.mockResolvedValue('down');
+        await confirmWith('the password of then');
+
+        expect(api.confirmRestore.mock.calls).toEqual([
+            [STAGE_ID, owner.user_id, [], 'not this one'],
+            [STAGE_ID, owner.user_id, [], 'the password of then'],
+        ]);
+        expect(screen.getByTestId('restart-overlay')).toBeInTheDocument();
+        expect(screen.queryByTestId('restore-report')).toBeNull();
     });
 
     it('a restore already waiting for the next start is said, and nothing is started', async () => {
