@@ -73,8 +73,14 @@ interface ReviewedTransport {
     why: string;
 }
 
-/** Files that keep a transport of their own, each with the reason. None since AI Export writes through the shared one (TL 25/11). */
-const REVIEWED_TRANSPORTS: readonly ReviewedTransport[] = [];
+/** Files that touch the browser's clipboard themselves, each with the reason. No copy action is here. */
+const REVIEWED_TRANSPORTS: readonly ReviewedTransport[] = [
+    {
+        file: 'src/lib/features/demo/demoEdges.ts',
+        form: CLIPBOARD,
+        why: "It copies nothing: in the public demo only, it wraps the browser's writeText so that a copied link of the app opens in the site's folder. The shared transport still does the writing.",
+    },
+];
 
 interface Hit {
     file: string;
