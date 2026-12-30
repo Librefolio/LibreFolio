@@ -191,3 +191,6 @@ hygiene»; what a lot adds to the train in `release-coordinator`, «What a lot a
   putting a question to the developer that stands on it.
 - 25/12/2026 — `dev.py test <category> a b c` runs only the action `a`, with `b` and `c` as filters on test names: a train that listed six
   actions in one command ended in «No tests found». One command per action, and read the reds with grep over the whole log.
+- 30/12/2026 — KDE's file index (Baloo) had grown to 40 GB with 1.7 GB used: it swells when many files are created or deleted
+  and never shrinks by itself. When the disk is short, read `balooctl6 indexSize`; suspend Baloo before a big deletion or
+  move; rebuild the index (`balooctl6 purge`) only with the developer's yes.
