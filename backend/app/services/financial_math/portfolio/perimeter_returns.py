@@ -139,7 +139,7 @@ def _slice_states(result: PortfolioCalculationResult, asset_ids: frozenset[int],
     (only those four fields are the slice's own). A value not known is 0: a slice reads no part of it.
 
     Not known: an asset held without a value at one broker at least, units in transit without one, a short position open
-    (the replay gives a debt of units no value), and every day from a movement after ``date_from`` with no rate.
+    (the replay values it, but a debt is not a slice of what is owned), and every day from a movement after ``date_from`` with no rate.
     """
     if result.position_frames is None:
         raise ValueError("the returns of a slice need the position frames: run the engine with include_positions=True")
