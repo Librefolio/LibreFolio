@@ -160,7 +160,8 @@
             "trackingError": "Cuánto se separan los rendimientos del activo de los del índice de referencia, día a día: la dispersión de la diferencia, anualizada.",
             "informationRatio": "La diferencia media con el índice de referencia dividida por su dispersión, anualizada: lo regular que fue la diferencia. Un guion cuando la diferencia nunca varió.",
             "sharpeWithRate": "Cuánta rentabilidad media anual por encima de la tasa libre de riesgo por cada unidad de volatilidad: la recompensa por el riesgo asumido, subidas y caídas por igual.",
-            "sortinoWithRate": "Cuánta rentabilidad media anual por encima de la tasa libre de riesgo por cada unidad de oscilación por debajo de esa tasa: solo cuentan las caídas bajo la tasa, no las subidas."
+            "sortinoWithRate": "Cuánta rentabilidad media anual por encima de la tasa libre de riesgo por cada unidad de oscilación por debajo de esa tasa: solo cuentan las caídas bajo la tasa, no las subidas.",
+            "expectedReturnUnderAYear": "Rentabilidad anualizada: la media del periodo elegido, llevada a un año. El periodo es más corto que un año, así que es una proyección y no lo que el activo rindió de verdad: puede incluso bajar de −100 %."
           },
           "axisReturn": "Rentabilidad media anual",
           "period": {

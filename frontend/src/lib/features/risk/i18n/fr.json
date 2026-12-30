@@ -160,7 +160,8 @@
             "trackingError": "À quel point les rendements de l'actif s'écartent de ceux de la référence, jour après jour : la dispersion de l'écart, annualisée.",
             "informationRatio": "L'écart moyen avec la référence divisé par sa dispersion, annualisé : la régularité de l'écart. Un tiret quand l'écart n'a jamais varié.",
             "sharpeWithRate": "Combien de rendement moyen annuel au-dessus du taux sans risque pour chaque unité de volatilité : la rémunération du risque pris, hausses et baisses confondues.",
-            "sortinoWithRate": "Combien de rendement moyen annuel au-dessus du taux sans risque pour chaque unité de variation sous ce taux : seules les baisses sous le taux comptent, pas les hausses."
+            "sortinoWithRate": "Combien de rendement moyen annuel au-dessus du taux sans risque pour chaque unité de variation sous ce taux : seules les baisses sous le taux comptent, pas les hausses.",
+            "expectedReturnUnderAYear": "Rendement annualisé : la moyenne de la période choisie, ramenée à une année. La période est plus courte qu'un an, c'est donc une projection et non ce que l'actif a réellement rapporté : elle peut même descendre sous −100 %."
           },
           "axisReturn": "Rendement moyen annuel",
           "period": {

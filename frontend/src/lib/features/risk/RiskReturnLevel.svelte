@@ -83,6 +83,8 @@
         labels: {volatility: string; return: string; capitalMarketLine: string};
         /** The rate the answers on screen were charged, as a fraction: the Sharpe and Sortino helps name it. */
         riskFreeRate?: number;
+        /** The figures cover less than a year: the annual return is a projection, and its help says so. */
+        underAYear?: boolean;
         /** The chart's height. */
         height?: string;
         /** A heading over the table and the chart. */
@@ -111,7 +113,7 @@
         lineNote?: string;
     }
 
-    let {rows, points, capabilities, assetIcons, testIdPrefix, cellTestIdPrefix, storageKey, labels, riskFreeRate, height, title, outside = null, tableRef = $bindable(), afterTable, bars, chartTitle, trajectory, afterChart, notesLead, notesTail, lineNote}: Props = $props();
+    let {rows, points, capabilities, assetIcons, testIdPrefix, cellTestIdPrefix, storageKey, labels, riskFreeRate, underAYear = false, height, title, outside = null, tableRef = $bindable(), afterTable, bars, chartTitle, trajectory, afterChart, notesLead, notesTail, lineNote}: Props = $props();
 
     let cellPrefix = $derived(cellTestIdPrefix ?? testIdPrefix);
 
@@ -173,6 +175,17 @@
         return id === 'sharpe' || id === 'sortino' ? withRateKey(HELP_KEYS[id], riskFreeRate) : HELP_KEYS[id];
     }
 
+    /**
+     * What a column's title says when it is explained. Under a year the return has a help of its own (the developer,
+     * 30/12/2026), which names the figure itself and stands in place of the usual one: «describes the past, not a
+     * forecast» beside «a projection» would contradict it.
+     */
+    function headerHelp(id: ValueColumn): string {
+        if (id === 'expectedReturn' && underAYear) return $t('risk.assetSet.levels.l3.columnHelp.expectedReturnUnderAYear');
+        const fullTitleKey = FULL_TITLE_KEYS[id];
+        return fullTitleKey ? $t('risk.levels.l3.table.namedHelp', {values: {name: $t(fullTitleKey), help: $t(helpKey(id))}}) : $t(helpKey(id));
+    }
+
     /** The columns a page may leave `undefined` per row: the ratios, measured by a query of their own. */
     const RATIO_COLUMNS: ReadonlySet<ValueColumn> = new Set<ValueColumn>(['sortino', 'sharpe', 'beta', 'correlation', 'activeReturn', 'trackingError', 'informationRatio']);
 
@@ -228,7 +241,7 @@
             id,
             header: () => $t(TITLE_KEYS[id]),
             ...(fullTitleKey ? {displayName: () => $t(fullTitleKey)} : {}),
-            headerTooltip: () => (fullTitleKey ? $t('risk.levels.l3.table.namedHelp', {values: {name: $t(fullTitleKey), help: $t(helpKey(id))}}) : $t(helpKey(id))),
+            headerTooltip: () => headerHelp(id),
             type: 'number',
             align: 'right',
             width,

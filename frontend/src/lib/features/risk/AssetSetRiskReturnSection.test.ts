@@ -1074,6 +1074,20 @@ describe('AssetSetRiskReturnSection — the headers explain, they do not link', 
         expect(normalize(help.textContent), `${column}: the tooltip is not the message of ${helpKey(column)}`).toBe(normalize(get(_)(helpKey(column))));
     });
 
+    // The dev, 30/12: the window the figures were measured on, not the one picked, says whether the return is a projection.
+    it.each([
+        {name: 'a history that starts late', window: LATE_START, projection: true},
+        {name: 'a year', window: FULL_YEAR, projection: false},
+        {name: 'a year less a weekend', window: SIX_DAYS_LATE, projection: false},
+        {name: 'more than a year', window: YEAR_AND_MORE, projection: false},
+    ])('expectedReturn, over $name: its help says it is a projection, $projection', async ({window, projection}) => {
+        mountWith({...WITH_BENCHMARK, riskReturn: withWindow(RISK_RETURN, window.metadata)});
+
+        const help = await mouseRest(screen.getByTestId('dt-sort-expectedReturn'));
+        const usual = get(_)('risk.levels.l3.table.namedHelp', {values: {name: get(_)('risk.assetSet.levels.l3.expectedReturn'), help: get(_)(helpKey('expectedReturn'))}});
+        expect(normalize(help.textContent)).toBe(normalize(projection ? get(_)(`${helpKey('expectedReturn')}UnderAYear`) : usual));
+    });
+
     it('name: its title carries no help — the one column without one', async () => {
         mountWith(WITH_BENCHMARK);
 

@@ -2711,7 +2711,7 @@ test.describe('Risk analysis functional integration', () => {
             }
         });
 
-        test("the return's title is the short name, and resting on it opens the full name first", async ({page}) => {
+        test("the return's title is the short name, and resting on it says that under a year it is a projection", async ({page}) => {
             await installRiskMocks(page);
             const panel = await openDashboardRisk(page);
             const title = l3Table(panel).getByTestId('dt-sort-expectedReturn');
@@ -2724,8 +2724,9 @@ test.describe('Risk analysis functional integration', () => {
             // when the delay ends: `hoverUntilHelpOpens` rests on the title again until the help is open,
             // within a deadline.
             const help = await hoverUntilHelpOpens(page, title, "resting on the return's title must open its help");
-            const fullName = await catalogueSentence(page, 'risk.assetSet.levels.l3.expectedReturn');
-            await expect.poll(() => help.evaluate((element) => (element.textContent ?? '').split('\n')[0].trim()), {message: "the help does not open with the return's full name, on a line of its own"}).toBe(fullName);
+            // The mocks' answers were measured over 87 days (`risk-mocks.ts`): the help is the projection's, alone.
+            const projection = await catalogueSentence(page, 'risk.assetSet.levels.l3.columnHelp.expectedReturnUnderAYear');
+            await expect(help, 'under a year the help must say that the return is a projection').toHaveText(projection);
         });
 
         /**
