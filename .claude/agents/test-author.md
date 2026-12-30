@@ -104,6 +104,11 @@ makes it stop testing, and it still reports green.
 | `locator.waitFor()` | `locator.evaluate()` |
 | `locator.click()` — auto-waits for actionability **and stability**; it will not click a moving element, so an animation sleep before a click is always dead weight | `locator.isVisible()` — **its `timeout` option is ignored**; it answers about *this instant* |
 
+**A test that fakes the passing of time fakes it for its own module only** (developer decision, 30/12/2026). Patch the name
+the module under test uses (`monkeypatch.setattr(<module>, 'asyncio', …)`, a `sleep` or a clock it takes as a parameter),
+never `asyncio.sleep`, `time.sleep` or the clock of the whole process: a library's own timer reads them too, and the test
+that slows down or hangs is a neighbour's.
+
 For the right-hand column the fix is not deletion, it is **transformation**: turn the
 one-shot read into a retrying assertion, or wrap it in `expect.poll`. `e2e/fixtures/probe.ts`
 exists for the common case — `appears(locator, ms)` is the honest form of
