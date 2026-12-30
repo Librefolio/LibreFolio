@@ -256,6 +256,7 @@ Several coordinators and many children share one 15 GB laptop. Lanes keep the da
     | a page with gallery shots | `dev.py mkdocs gallery --filter '<its section>'` |
     | `frontend/e2e/` | `npm run check:e2e` |
     | anything in the frontend | every `*.gate.test.ts` and `src/lib/utils/privacy` (already in the full Vitest) |
+    | a file under `frontend/src` | **before** the train starts, the tests that read the text of a changed file: `python3 .claude/skills/testing-frontend/source_readers.py <worktree> <base> <tip>` lists them (developer decision, 30/12/2026) |
     | `backend/app/schemas/`, or the frontend code that reads an API answer | `front-utility contract-fields`, and read its warnings (below the table) |
 
   - **The contract-fields warnings are read, not waved through** (developer decision, 24/12/2026: a warning, not a
