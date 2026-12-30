@@ -142,8 +142,9 @@ both reach the Dashboard.
   cost are both known; realized = Σ (proceeds − cost). A disposal left out is reported instead: its pair, or the cost
   basis its pool lacks. There is no per-sale WAC query. A row's count of sales and cost sold, the base of a closed
   position's annualized return, leave the buy-backs out.
-- **Period-boundary values** (positions contribution). Each row reads the engine's `position_states_start` /
-  `position_states_end`: the end cost only when `cost_complete`. `unrealized_pnl` is `None` while the cost is
+- **Period-boundary values** (positions contribution). Each row reads the engine's positions at the end of the
+  period's first day (`held_spans.positions_held_on()`) and of its last (`position_states_end`): the end cost only when
+  `cost_complete`. `unrealized_pnl` is `None` while the cost is
   incomplete, so no partial cost enters an unrealized figure.
 - **Holdings.** `wac_per_unit` is the historical WAC already in the report currency (`None` while incomplete). It is
   also the Yield on Cost denominator, which therefore needs no conversion at the end date.

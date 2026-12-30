@@ -67,9 +67,8 @@ A later `date_from` gets for its days exactly the states of the full replay.
   plus `STALE_PRICE_THRESHOLD_DAYS` + 1, since a price is stale when it is carried more than
   `STALE_PRICE_THRESHOLD_DAYS` days;
 - a split;
-- or it is the first replayed day, `date_from`, or `period_start` when a caller names one in the replay. The app names
-  none: the start of the period on screen is a quiet day like the others, and carries the candle of the last computed
-  day.
+- or it is the first replayed day, or `date_from`. The start of the period on screen is a quiet day like the others, and
+  carries the candle of the last computed day.
 
 **An asset not yet held makes no day dirty.** Its quotes and the day its price turns stale count from its first
 movement on (`first_movements`, which the engine passes to `DailyStateBuilder`): the P&L of a day, its candle included,

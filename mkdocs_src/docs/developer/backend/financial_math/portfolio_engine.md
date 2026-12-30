@@ -28,8 +28,8 @@ One call of `calculate()`:
 2. **Transactions.** It loads the scope's transactions and their split links (`load_split_links()`, `splits.py`), and
    classifies them (`ScopeAwareTransactionClassifier`, `classifier.py`). It fixes the range of daily states (below).
 3. **Cache.** It returns the cached `PortfolioCalculationResult` when the `portfolio_blob` cache holds one for the same
-   key — scope, currency, options, data fingerprints and the day of `position_states_start` — that starts on or before
-   the requested start and ends on the requested end date.
+   key — scope, currency, options, data fingerprints and the requested start — that starts on or before the first day of
+   the range and ends on its last.
 4. **Inputs.** It loads the prices, `quote_base_quantity`, currencies, types and classifications of the held assets,
    and preloads the FX rates in one `unit_rate_steps()` call (`_preload_fx_rates()`: each currency's windows of days,
    read as steps; the map answers on the asked days only). The prices load [from each asset's anchor](#price-anchor).
@@ -55,9 +55,8 @@ turns it into `INVALID_SPLIT_RATIO`.
 
 **Two outputs of the run.**
 
-- `position_states_start` holds the positions at the end of `calculate(period_start=…)`, or of `date_from` when it is
-  not named. The app does not ask it any more ([one run per page](#one-run-per-page)): the tests compare the position
-  frames with it.
+- `position_states_end` holds the positions at the end of the run's last day. Those of any other day come from the
+  position frames, through `held_spans.positions_held_on()` ([one run per page](#one-run-per-page)).
 - `internal_asset_transfers` lists each linked TRANSFER of a security between two brokers of the scope, with its value
   on arrival and the cost the sender moved: the Performance table's transfer split (`contributions.py`).
 
