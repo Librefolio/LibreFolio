@@ -147,6 +147,7 @@
         "admins": "Amministratori del backup: {names}.",
         "signInAgain": "Dopo il ripristino si accede con uno di loro, con la password di allora; tutte le sessioni aperte ora si chiudono.",
         "ownerSignIn": "Chi sarà il titolare dell'istanza, invece, entra con una password nuova: la sceglie dal link che riceve per email.",
+        "ownerSignInPassword": "Il titolare dell'istanza lo scegli alla conferma. Se scrivi la sua password, entra con quella; altrimenti ne sceglie una nuova dal link che riceve per email.",
         "linksExpired": "Gli inviti e i link inviati prima del ripristino saranno scaduti: inviali di nuovo se serve.",
         "warningsTitle": "Il ripristino può procedere, ma:",
         "warning": {
@@ -256,6 +257,7 @@
         "owner_choice_invalid": "L'account scelto non può diventare del titolare: scegline uno fra quelli proposti.",
         "owner_email_not_set": "LIBREFOLIO_ADMIN_EMAIL non è impostata: non si può scegliere l'account del titolare. Chiedi al fornitore dell'hosting.",
         "owner_conflict": "Il backup contiene due account con lo stesso indirizzo o lo stesso nome, l'indirizzo del titolare come nome di un altro account, oppure un amministratore che aspetta ancora il suo link di configurazione: qui non si può ripristinare.",
+        "owner_password_not_owner": "Solo il titolare di adesso può confermare con la password. Puoi confermare lo stesso: il titolare sceglierà una password nuova dal link che riceve per email.",
         "backups_not_removable_restart": "L'elenco dei backup è cambiato mentre lo leggevi, quindi LibreFolio non è stato riavviato. Guarda di nuovo l'elenco, poi riprova."
       },
       "password": {
@@ -328,7 +330,14 @@
     "ownerChoice": {
       "title": "Chi è il titolare di questa istanza?",
       "intro": "Scegli quale utente di questo backup diventa l'amministratore che paga l'istanza.",
+      "introPassword": "Scegli il tuo utente fra quelli di questo backup e scrivi la sua password: sarà il titolare, l'amministratore che paga l'istanza.",
       "notice": "A questo utente verrà messa l'email del titolare ({email}) e diventerà amministratore protetto. La sua password di adesso e i suoi collegamenti a un provider non varranno più: un link per scegliere una password nuova viene inviato a quell'indirizzo. Se l'email non può partire, chiedi a chi ospita questa istanza di mandarti un link nuovo.",
+      "passwordLabel": "Password di {username} in questo backup",
+      "keepsNotice": "{username} prende l'email del titolare ({email}) e diventa amministratore protetto. Dopo il ripristino entra con questa password; i suoi collegamenti a un provider non varranno più. A quell'indirizzo arriva un'email che lo dice.",
+      "noPassword": "Non ho questa password",
+      "havePassword": "Ho la password",
+      "withoutPassword": "{username} non ha una password: entrava con un provider. Per farne il titolare si usa il link inviato per email.",
+      "wrongPassword": "Non è la password di {username} in questo backup. Niente è stato confermato.",
       "locked": "Un utente di questo backup ha già l'email del titolare: è lui il titolare.",
       "adminBadge": "Amministratore",
       "inactiveBadge": "Disattivato",
