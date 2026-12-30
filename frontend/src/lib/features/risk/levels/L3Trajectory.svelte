@@ -89,6 +89,7 @@
     });
 
     let portfolioLabel = $derived($t('risk.levels.l3.scatter.portfolioName'));
+    let benchmarkLabel = $derived($t('risk.levels.l3.scatter.tooltip.benchmark'));
     const percent = (value: number): string => formatPercent(value, {scale: 100, signed: false, digits: 1});
 
     /** «3 months» for a preset, else the days. */
@@ -110,8 +111,8 @@
         absent: absentText,
     });
 
-    let rows = $derived(tracks && instant ? buildL3TrajectoryRows({tracks, instant, sortInstant: sortInstant || instant, benchmarkId, assetNames, portfolioLabel, texts, order}) : []);
-    let data = $derived(tracks ? buildL3Trajectory({tracks, benchmarkId, assetNames, portfolioLabel, order}) : null);
+    let rows = $derived(tracks && instant ? buildL3TrajectoryRows({tracks, instant, sortInstant: sortInstant || instant, benchmarkId, assetNames, portfolioLabel, benchmarkLabel, texts, order}) : []);
+    let data = $derived(tracks ? buildL3Trajectory({tracks, benchmarkId, assetNames, portfolioLabel, benchmarkLabel, order}) : null);
     let points = $derived(data && instant ? pointsAt(data, instant) : []);
 
     let centre = $derived<QuadrantCentre>(benchmarkId === null ? 'portfolio' : chosenCentre === 'portfolio' && !tracks?.portfolio ? 'benchmark' : chosenCentre);
