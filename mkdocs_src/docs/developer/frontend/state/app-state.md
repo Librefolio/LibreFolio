@@ -36,7 +36,7 @@ navigation, and the public configuration, notices and block state of the instanc
 | **What's new** | `$lib/features/changelog/whatsNewStore.svelte.ts` | Whether the «What's new» window is due: the user's `whats_new` names released chapters of the bundled changelog, and the window was not closed on this page load. `dismiss()` hides it and posts `POST /auth/whats-new/seen`. See [What's new](../onboarding/deferred-popups.md#whats-new). |
 | **Changelog window** | `$lib/features/changelog/changelogModalStore.svelte.ts` | Whether the app's one changelog window is open. The Sidebar mounts the only `ChangelogModal`, bound to `changelogModal.open`, and closes it when it unmounts; the sidebar's version and Settings → About open it with `show()`, its close calls `close()`. |
 | **Chart Settings** | `stores/chartSettingsStore.svelte.ts` | Chart preferences of the FX and Assets pages: line colouring, area fill, grid lines, stale-data gradient, axis scales, the asset Calendar Return window, overlay signals. Kept per user in `localStorage` (`lf_{userId}_chartSettingsStore`), in two scopes, `fx` and `assets`, each with global settings and per-item overrides (pair slug, `asset-{id}`). |
-| **Date Range** | `stores/dateRangeStore.svelte.ts` | The date range (start, end) shared by the Dashboard, the broker detail page, and the Assets and FX pages, list and detail. Each page holds it through `$lib/features/dashboard/dateRangeController.svelte.ts` (the Dashboard and the broker detail page inside `PortfolioView`): the resolved dates, the picker's «min» while «All» waits for its first day, «All» itself, and `widen`, the period a save of a detail page's data editor widens, kept on that page only. |
+| **Date Range** | `stores/dateRangeStore.svelte.ts` | The date range (start, end) and the badge it was chosen with, shared by the Dashboard, the broker detail page, and the Assets and FX pages, list and detail. Each page holds it through `$lib/features/dashboard/dateRangeController.svelte.ts` (the Dashboard and the broker detail page inside `PortfolioView`): the resolved dates, the picker's «min» while «All» waits for its first day, «All» itself, and `widen`, the period a save of a detail page's data editor widens, kept on that page only. |
 
 - **Changelog chapters** come from `localizedChangelog`, whose cache of loaded translations is a `SvelteMap`: a window
   waiting for a language sees the load that fills it, its own or another's.
@@ -44,8 +44,16 @@ navigation, and the public configuration, notices and block state of the instanc
   exception to browser storage: a user preference the server keeps in the user settings, with the administrator's
   default, read from the settings store. The chart period lives in Date Range.
 - **Date Range** lives in `sessionStorage` (`librefolio_dateRange`), so it belongs to the browser tab and survives a
-  reload. On a full page load, `start` and `end` in the URL win; it falls back to the last three months when the
-  account changes.
+  reload. It falls back to the last three months when the account changes.
+    - **A badge ends today.** The store keeps the choice (`PeriodChoice` of `ui/date/datePresets.ts`: a preset, or an
+      amount and a unit) beside the dates, and works them out again when the day changes. Dates picked by hand have no
+      choice and never move.
+    - **When.** On a page load, on a page opened next, on the page's Refresh (`rollToToday`), and while the page is open:
+      `followToday`, which each page calls in `onMount`, listens to `utils/dayWatch.ts` (local midnight, a look at the
+      clock every minute, the tab seen again, the window's focus). A date half typed is never replaced. The static
+      demo does not move while it is open: its day is the recording's.
+    - **The URL.** On a full page load, `start` and `end` in the URL win, except when they are the stored badge's own
+      dates: then the badge holds, moves on, and the layout writes the new dates in the address.
 
 ---
 

@@ -449,6 +449,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Si la lista de brókers no se carga, ahora la pantalla lo dice**, con **Reintentar**. El Panel y la página de brókers ya no parecen una cuenta vacía, y las páginas que aún muestran datos avisan de que pueden estar incompletos.
 - **Página del bróker, pestaña «Info»**: el estado de la cuenta («Activa» o «Cerrada») se muestra en tu idioma.
 - El texto más claro ahora se lee bien también en una fila seleccionada, en una insignia gris y en un panel bajo el puntero, donde era demasiado tenue.
+- **Un periodo elegido con su botón llega siempre hasta hoy**: «1A», «YTD», «Todo» o una duración a tu elección avanzan ahora con el día, también con la página abierta después de medianoche, al volver a abrirla o con **Recargar**. Antes las fechas seguían siendo las del día en que las elegiste. Las fechas elegidas a mano no se mueven nunca.
 
 #### 📈 Gráficos
 
