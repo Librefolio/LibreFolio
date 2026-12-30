@@ -24,6 +24,8 @@ it tells the page that the restore waits for the unblock.
 """
 
 import asyncio
+import math
+from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response, status
@@ -58,8 +60,11 @@ from backend.app.schemas.backup import (
     RestoreWaitingCheck,
     RestoreWaitingList,
 )
+from backend.app.services.accounts import login_throttle
+from backend.app.services.platform.client_address import rate_limit_address
 from backend.app.services.platform.instance_backup import outcome, restart, restore_jobs, restore_room, stage_peek
 from backend.app.services.platform.instance_backup.apply import (
+    OwnerPassword,
     RestoreBackupsNotRemovableError,
     RestoreNotPendingError,
     RestoreState,
@@ -72,6 +77,7 @@ from backend.app.services.platform.instance_backup.apply import (
 )
 from backend.app.services.platform.instance_backup.envelope import EnvelopeError
 from backend.app.services.platform.instance_backup.jobs import out_of_space
+from backend.app.services.platform.instance_backup.owner import owner_choice_required
 from backend.app.services.platform.instance_backup.paths import BackupPathError
 from backend.app.services.platform.instance_backup.staging import StagingBusyError, StagingReport, read_report
 from backend.app.utils.runtime.http_errors import coded_http_error
@@ -112,6 +118,17 @@ def _state_unreadable(exc: RestoreStateUnreadableError | None = None) -> HTTPExc
     if exc is not None:
         refusal.detail = {**refusal.detail, "reason": exc.reason}
     return refusal
+
+
+def _counted_for(admin: User, request: Request) -> Callable[[Callable[[], bool]], bool]:
+    """Runs the comparison of a password of the backup under the limit on guessing: one count for every route that
+    compares one, by who is signed in and from which address."""
+    address = rate_limit_address(request)
+    return lambda verify: login_throttle.check_restored_password(admin.id, address, verify)
+
+
+def _too_many_attempts(exc: login_throttle.TooManyAttemptsError) -> HTTPException:
+    return coded_http_error(status.HTTP_429_TOO_MANY_REQUESTS, "TOO_MANY_ATTEMPTS", "Too many wrong passwords: try again later", headers={"Retry-After": str(max(1, math.ceil(exc.retry_after)))})
 
 
 def _declared_size(request: Request) -> int | None:
@@ -201,7 +218,7 @@ def _upload_failure(exc: BaseException, limit_mb: int) -> BaseException:
     return exc
 
 
-def _report_view(report: StagingReport) -> RestoreStageReport:
+def _report_view(report: StagingReport, *, by_the_owner: bool = False) -> RestoreStageReport:
     return RestoreStageReport(
         backup_created_at=report.backup.created_at,
         backup_app_version=report.backup.app_version,
@@ -241,19 +258,20 @@ def _report_view(report: StagingReport) -> RestoreStageReport:
         room_missing=report.room_missing,
         restorable=report.restorable,
         expires_at=report.expires_at,
-        owner_choice=_owner_choice_view(report),
+        owner_choice=_owner_choice_view(report, by_the_owner=by_the_owner),
         users_active=report.users_active,
         users_limit=report.users_limit,
         users_over_limit=report.users_over_limit,
     )
 
 
-def _owner_choice_view(report: StagingReport) -> RestoreOwnerChoice | None:
+def _owner_choice_view(report: StagingReport, *, by_the_owner: bool) -> RestoreOwnerChoice | None:
     """B5-1: the accounts of the backup the owner may choose, with their addresses, on a managed instance only; the
-    administrators' route alone shows it (never the hosting panel, never a log)."""
+    administrators' route alone shows it (never the hosting panel, never a log). ``by_the_owner``: whether the reader is
+    the instance's owner now, who alone may confirm with the password of the account chosen."""
     from backend.app.services.accounts.user_service import same_email  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.apply import owner_choices  # noqa: PLC0415
-    from backend.app.services.platform.instance_backup.owner import configured_owner_email, owner_choice_required  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.owner import configured_owner_email  # noqa: PLC0415
 
     if not owner_choice_required():
         return None
@@ -272,22 +290,23 @@ def _owner_choice_view(report: StagingReport) -> RestoreOwnerChoice | None:
             administrator=candidate.is_superuser and candidate.is_active,
             is_superuser=candidate.is_superuser,
             is_active=candidate.is_active,
+            has_password=candidate.has_password,
         )
         for candidate in report.owner_candidates
     ]
-    return RestoreOwnerChoice(required=True, owner_email=owner_email, forced_user_id=forced, candidates=candidates)
+    return RestoreOwnerChoice(required=True, owner_email=owner_email, forced_user_id=forced, may_use_password=by_the_owner, candidates=candidates)
 
 
-def _stage_view(check: restore_jobs.RestoreCheck, *, reader: str | None = None) -> RestoreStage:
-    """A check as the API shows it. ``reader``: the username of the administrator who reads it; when the backup has no
-    such administrator, its report ends with ``confirming_account_not_in_backup`` (L3), for that reader only."""
+def _stage_view(check: restore_jobs.RestoreCheck, *, reader: User | None = None) -> RestoreStage:
+    """A check as the API shows it. ``reader``: the administrator who reads it; when the backup has no administrator of
+    their username, its report ends with ``confirming_account_not_in_backup`` (L3), for that reader only."""
     report = None
     if check.status == "done":
         try:
-            report = _report_view(read_report(get_data_dir(), check.stage_id))
+            report = _report_view(read_report(get_data_dir(), check.stage_id), by_the_owner=reader is not None and reader.is_instance_owner)
         except FileNotFoundError:
             logger.warning("A finished restore check has no readable report", stage_id=check.stage_id)
-    if report is not None and reader is not None and reader not in report.administrators:
+    if report is not None and reader is not None and reader.username not in report.administrators:
         report = report.model_copy(update={"warnings": [*report.warnings, "confirming_account_not_in_backup"]})
     return RestoreStage(
         stage_id=check.stage_id,
@@ -389,7 +408,7 @@ def get_restore_check(stage_id: str, admin: User = Depends(require_admin)) -> Re
     """The state of a check: its phase and progress while it runs, then its report, or the code of its refusal. The
     report warns the administrator who reads it when the backup does not hold their account (L3)."""
     try:
-        return _stage_view(restore_jobs.read_check(stage_id), reader=admin.username)
+        return _stage_view(restore_jobs.read_check(stage_id), reader=admin)
     except restore_jobs.CheckNotFoundError:
         raise coded_http_error(status.HTTP_404_NOT_FOUND, "restore_stage_not_found", "No check has this id") from None
 
@@ -400,15 +419,20 @@ def get_restore_check(stage_id: str, admin: User = Depends(require_admin)) -> Re
     responses={
         404: {"description": "The backup has no active administrator with this username (code `restore_admin_not_found`)"},
         409: {"description": "The check has no opened copy any more: dropped, expired, or given back for the space limit (code `restore_stage_copy_gone`)"},
+        429: {"description": "On a managed instance, too many wrong passwords from this administrator and address, here and at the confirmation (code `TOO_MANY_ATTEMPTS`, with `Retry-After`): the password was not looked at"},
     },
 )
-async def verify_restore_password(stage_id: str, body: RestoreVerifyPasswordRequest, _admin: User = Depends(require_admin)) -> RestoreVerifyPasswordAnswer:
+async def verify_restore_password(stage_id: str, body: RestoreVerifyPasswordRequest, request: Request, admin: User = Depends(require_admin)) -> RestoreVerifyPasswordAnswer:
     """Whether a password is the one an administrator of the checked backup signs in with after the restore (C9-8), and
     the reason when it will not let them in: its hash in the copy, compared with bcrypt in a thread. The password is never
-    stored, logged, or sent back."""
+    stored, logged, or sent back. On a managed instance, where a right one may keep the owner's account open after the
+    restore, the wrong ones are limited together with the confirmation's."""
     password = body.password.get_secret_value()
+    counted = _counted_for(admin, request) if owner_choice_required() else None
     try:
-        check = await asyncio.to_thread(stage_peek.verify_admin_password, get_data_dir(), stage_id, body.username, password)
+        check = await asyncio.to_thread(stage_peek.verify_admin_password, get_data_dir(), stage_id, body.username, password, counted=counted)
+    except login_throttle.TooManyAttemptsError as exc:
+        raise _too_many_attempts(exc) from None
     except stage_peek.StageCopyGoneError:
         raise coded_http_error(status.HTTP_409_CONFLICT, "restore_stage_copy_gone", "The check has no opened copy any more") from None
     except stage_peek.StageAdminNotFoundError:
@@ -456,7 +480,13 @@ def delete_restore_check(stage_id: str, _admin: User = Depends(require_admin)) -
 # =============================================================================
 
 #: The answer of each refusal of a confirmation; any other ``RestoreStateError`` is a conflict.
-_CONFIRM_STATUS = {"restore_stage_not_found": status.HTTP_404_NOT_FOUND, "restore_stage_expired": status.HTTP_410_GONE, "owner_choice_not_applicable": status.HTTP_400_BAD_REQUEST}
+_CONFIRM_STATUS = {
+    "restore_stage_not_found": status.HTTP_404_NOT_FOUND,
+    "restore_stage_expired": status.HTTP_410_GONE,
+    "owner_choice_not_applicable": status.HTTP_400_BAD_REQUEST,
+    "owner_password_wrong": status.HTTP_400_BAD_REQUEST,
+    "owner_password_not_owner": status.HTTP_403_FORBIDDEN,
+}
 _NOT_PENDING = "No restore waits for the next start"
 _IN_PROGRESS = frozenset({"applying", "applied", "rolling_back"})
 
@@ -496,26 +526,41 @@ def _status_view(state: RestoreState | None) -> RestoreStatus:
     status_code=status.HTTP_202_ACCEPTED,
     response_model=RestoreStatus,
     responses={
-        400: {"description": "An owner's account named on an instance that is not managed (code `owner_choice_not_applicable`): nothing confirmed"},
+        400: {"description": "An owner's account, or a password for it, on an instance that is not managed (code `owner_choice_not_applicable`); or the password is not the one of the account in the backup (code `owner_password_wrong`): nothing confirmed, and the check still stands"},
+        403: {"description": "A password for the owner's account from an administrator who is not the instance's owner now (code `owner_password_not_owner`): nothing confirmed; without a password the same administrator confirms as ever"},
         404: {"description": "No check has this id, or its copy is gone (code `restore_stage_not_found`)"},
         409: {
-            "description": "The check still runs (code `restore_stage_running`); it refused the archive, or found what forbids a restore (code `restore_not_restorable`); LibreFolio was updated since the check (code `restore_stage_outdated`); another restore waits (code `restore_already_pending`); or `allow_removing_backups` names what is not a kept backup a restore may remove, one deleted meanwhile included, or no longer covers the room that lacks now (code `backups_not_removable`): check the archive again. On a managed instance (B5-1): no owner's account named (code `owner_choice_required`), one the report does not offer (code `owner_choice_invalid`), no `LIBREFOLIO_ADMIN_EMAIL` (code `owner_email_not_set`), the owner's address changed since the check (code `restore_stage_outdated`), or the backup holds two accounts on one address or one name, the owner's address as another account's name, or an administrator still waiting for its setup link while no account holds the owner's address (code `owner_conflict`)"
+            "description": "The check still runs (code `restore_stage_running`); it refused the archive, or found what forbids a restore (code `restore_not_restorable`); LibreFolio was updated since the check (code `restore_stage_outdated`); another restore waits (code `restore_already_pending`); or `allow_removing_backups` names what is not a kept backup a restore may remove, one deleted meanwhile included, or no longer covers the room that lacks now (code `backups_not_removable`): check the archive again. On a managed instance (B5-1): no owner's account named (code `owner_choice_required`), one the report does not offer (code `owner_choice_invalid`), no `LIBREFOLIO_ADMIN_EMAIL` (code `owner_email_not_set`), the owner's address changed since the check (code `restore_stage_outdated`), or the backup holds two accounts on one address or one name, the owner's address as another account's name, or an administrator still waiting for its setup link while no account holds the owner's address (code `owner_conflict`); or a password for an account that has none, since it signs in only from a provider (code `owner_no_password`)"
         },
         410: {"description": "The check expired: check the archive again (code `restore_stage_expired`)"},
+        429: {"description": "Too many wrong passwords from this administrator and address, here and at `verify-password` (code `TOO_MANY_ATTEMPTS`, with `Retry-After`): the password was not looked at, nothing confirmed"},
         500: _CONFIRM_FAILED,
         507: {"description": "Not enough free space to confirm the restore (code `backup_no_space`): nothing confirmed"},
     },
 )
-def confirm_restore_check(stage_id: str, body: RestoreConfirmRequest | None = None, admin: User = Depends(require_admin)) -> RestoreStatus:
+def confirm_restore_check(stage_id: str, request: Request, body: RestoreConfirmRequest | None = None, admin: User = Depends(require_admin)) -> RestoreStatus:
     """Confirm the restore of a checked archive. Nothing changes yet: the next start of the server applies it, and ends
     every session; ``POST /backup/restore/restart`` stops the server for that start. A full disk answers 507
     ``backup_no_space``, any other failure to write the confirmation 500 ``restore_confirm_failed``: either way nothing
     is confirmed, since the state is written last and atomically (B-31). A state that cannot be read answers 500
-    ``restore_state_unreadable``: a restore that may be half applied is never written over (B-32)."""
+    ``restore_state_unreadable``: a restore that may be half applied is never written over (B-32).
+
+    With ``owner_password``, the account that becomes the owner's keeps its password: only the owner of now may ask it, and
+    the password is looked at last, once everything else allows the restore."""
+    body = body or RestoreConfirmRequest()
+    password = OwnerPassword(body.owner_password, by_the_owner=admin.is_instance_owner, counted=_counted_for(admin, request)) if body.owner_password is not None else None
     try:
-        body = body or RestoreConfirmRequest()
-        confirmed = restore_jobs.confirm_check(stage_id, confirmed_by=admin.username, owner_user_id=body.owner_user_id, allow_removing_backups=body.allow_removing_backups, data_dir=get_data_dir())
+        confirmed = restore_jobs.confirm_check(
+            stage_id,
+            confirmed_by=admin.username,
+            owner_user_id=body.owner_user_id,
+            owner_password=password,
+            allow_removing_backups=body.allow_removing_backups,
+            data_dir=get_data_dir(),
+        )
         return _status_view(confirmed)
+    except login_throttle.TooManyAttemptsError as exc:
+        raise _too_many_attempts(exc) from None
     except restore_jobs.CheckNotFoundError:
         raise coded_http_error(status.HTTP_404_NOT_FOUND, "restore_stage_not_found", "No check has this id") from None
     except restore_jobs.CheckRunningError:

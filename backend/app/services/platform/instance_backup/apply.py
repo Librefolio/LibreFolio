@@ -68,7 +68,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import psutil
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator, model_validator
 
 try:
     import fcntl
@@ -252,6 +252,10 @@ class RestoreState(BaseModel):
     #: Whether, while the restore waited for its owner, a command put in ``owner_user_id`` another account than the one the
     #: restore chose. It does not say that the owner has it. ``None`` in a state written before.
     owner_changed: bool | None = None
+    #: Whether the owner of now typed the password of ``owner_user_id`` when they confirmed, and it was right: the commit
+    #: then keeps it, and drops this yes when the account no longer fits (``_proof_stands``). Never the password, its hash
+    #: or anything made from them. A command that gives the instance to an owner drops it too.
+    owner_password_proved: bool = False
     #: B5-1d: the largest id of the one-time links the restored database held right after the swap, taken by this
     #: process. The commit revokes the links up to it; a link with a greater id was issued by this start (the first
     #: administrator's setup link, for data without an account) and is kept. ``None``: not known, every link is revoked.
@@ -344,6 +348,25 @@ class RestoreOwnerChoiceNotApplicableError(RestoreStateError):
     """An owner's account named where none is chosen: an instance that is not managed (B5-1)."""
 
     code = "owner_choice_not_applicable"
+
+
+class RestoreOwnerPasswordNotOwnerError(RestoreStateError):
+    """A password for the owner's account from an administrator who is not the instance's owner now: only the owner may keep
+    a password of the backup. Without one, the same administrator confirms as ever."""
+
+    code = "owner_password_not_owner"
+
+
+class RestoreOwnerNoPasswordError(RestoreStateError):
+    """The account chosen as the owner's has no password: it signs in only from a provider."""
+
+    code = "owner_no_password"
+
+
+class RestoreOwnerPasswordWrongError(RestoreStateError):
+    """The password is not the one of the account chosen as the owner's."""
+
+    code = "owner_password_wrong"
 
 
 class RestoreNotPendingError(RestoreStateError):
@@ -811,18 +834,49 @@ def _check_owner_report(report, owner_email: str) -> None:
         raise RestoreOwnerConflictError(f"The backup cannot give the owner their account: {', '.join(report.owner_conflicts)}. To restore it: {_OWNER_CONFLICT_ADVICE}")
 
 
-def _check_owner_choice(report, confirmed_via: str, owner_user_id: int | None) -> tuple[int | None, str | None]:
+@dataclass(frozen=True)
+class OwnerPassword:
+    """The password typed for the account chosen as the owner's: ``by_the_owner``, whether whoever confirms is the
+    instance's owner now; ``counted`` runs the comparison under a limit on guessing, whose refusal goes out as it is
+    (``login_throttle.check_restored_password``)."""
+
+    value: SecretStr
+    by_the_owner: bool
+    counted: Callable[[Callable[[], bool]], bool]
+
+
+def _prove_owner_password(data_dir: Path, stage_id: str, user_id: int, password: OwnerPassword) -> None:
+    """Refuse a password that is not the one of the account ``user_id`` of the checked copy. The last question of a
+    confirmation, so that one refused for another reason is no attempt; slow (bcrypt), so never under the apply lock."""
+    from backend.app.services.accounts.auth_service import has_password, verify_password_or_dummy  # noqa: PLC0415 — accounts import the platform services
+    from backend.app.services.platform.instance_backup import stage_peek  # noqa: PLC0415 — it imports the accounts
+
+    if not password.by_the_owner:
+        raise RestoreOwnerPasswordNotOwnerError("Only the owner of this instance can keep a password of the backup")
+    try:
+        hashed = stage_peek.account_hash(data_dir, stage_id, user_id)
+    except stage_peek.StageCopyGoneError:
+        raise RestoreStageMissingError("No checked copy has this id") from None
+    if hashed is None:
+        raise RestoreOwnerChoiceInvalidError("This account cannot become the owner's: choose one the report offers")
+    if not has_password(hashed):
+        raise RestoreOwnerNoPasswordError("This account has no password: it signs in only from a provider")
+    if not password.counted(lambda: verify_password_or_dummy(password.value.get_secret_value(), hashed)):
+        raise RestoreOwnerPasswordWrongError("This is not the password of the account in the backup")
+
+
+def _check_owner_choice(report, confirmed_via: str, owner_user_id: int | None, *, with_password: bool = False) -> tuple[int | None, str | None]:
     """The owner's account of a confirmation, and the outcome to record at once (B5-1, B5-1j).
 
     From the app of a managed instance (``admin``): the owner's choice, mandatory and one of the report's. By the hosting
     panel or on the command line of a managed instance with ``LIBREFOLIO_ADMIN_EMAIL`` set: nobody chooses, so the
     account is picked from the report (``pick_owner``); ``none`` is recorded when nobody can be. Elsewhere none, and a
-    choice named is refused. Where the account is chosen or picked, the report must have been read for this owner's
-    address, and must hold no conflict."""
+    choice named, or a password for it, is refused. Where the account is chosen or picked, the report must have been read
+    for this owner's address, and must hold no conflict."""
     from backend.app.services.platform.instance_backup.owner import configured_owner_email, owner_choice_required  # noqa: PLC0415 — owner imports this module
 
     by_the_app = confirmed_via == "admin"
-    if owner_user_id is not None and (not owner_choice_required() or not by_the_app):
+    if (owner_user_id is not None or with_password) and (not owner_choice_required() or not by_the_app):
         raise RestoreOwnerChoiceNotApplicableError("No owner's account is chosen for this restore")
     if not owner_choice_required():
         return None, None
@@ -954,7 +1008,7 @@ def record_owner_by_hand(data_dir: Path, stage_id: str, user_id: int, outcome: s
         state = _restore_in(top, stage_id)
         if state is None or not (_awaits_owner(state) or (settled_too and state.status == "committed")):
             return False
-        _write_in(data_dir, top, state.model_copy(update={**_owner_becomes(state, user_id), "owner_outcome": outcome}))
+        _write_in(data_dir, top, state.model_copy(update={**_owner_becomes(state, user_id), "owner_outcome": outcome, "owner_password_proved": False}))
     logger.warning("The owner of the restored data was set by hand", stage_id=stage_id, user_id=user_id, outcome=outcome)
     return _owner_problem(state) is not None
 
@@ -989,8 +1043,9 @@ def reset_owner_assignment(data_dir: Path | None = None, *, said: dict[str, str]
     while it stands. That outcome is cleared, in one write with the account it is tried on: the restore's choice while it is
     in the database, else the one that holds the owner's address (``instance_owner.owner_seat``), whose username goes in
     ``said`` as ``username``. With nobody to take, or a database that cannot tell, the account stays: a state that names
-    none would open the instance. Only a command picks, never a start. Whether a server serves the data directory: it only
-    retries at its start, so then nothing is called here.
+    none would open the instance. Only a command picks, never a start. A password proved at the confirmation counts no
+    more, even for the same account. Whether a server serves the data directory: it only retries at its start, so then
+    nothing is called here.
 
     ``RestoreOwnerNotFailedError`` when there is nothing to clear (nothing is written); ``RestoreInUseError`` while
     another process is setting the owner now. Lock order: the owner's lock, then the apply lock.
@@ -1010,7 +1065,7 @@ def reset_owner_assignment(data_dir: Path | None = None, *, said: dict[str, str]
             code = state.owner_outcome.removeprefix("error:")
             seat = seat_of_the_owner(data_dir, state.owner_user_id)
             other = seat.account if seat is not None and seat.account is not None and seat.account.id != state.owner_user_id else None
-            _write_state(data_dir, state.model_copy(update={**(_owner_becomes(state, other.id) if other is not None else {}), "owner_outcome": None}))
+            _write_state(data_dir, state.model_copy(update={**(_owner_becomes(state, other.id) if other is not None else {}), "owner_outcome": None, "owner_password_proved": False}))
     if other is not None and said is not None:
         said["username"] = other.username
     logger.warning("The failed assignment of the owner's account was cleared: it is tried again", stage_id=state.stage_id, code=code, another_account=other is not None)
@@ -1023,6 +1078,7 @@ def confirm_restore(
     confirmed_by: str,
     confirmed_via: ConfirmedVia = "admin",
     owner_user_id: int | None = None,
+    owner_password: OwnerPassword | None = None,
     allow_removing_backups: Sequence[str] | None = None,
     data_dir: Path | None = None,
     now: datetime | None = None,
@@ -1038,6 +1094,11 @@ def confirm_restore(
     the safety backup; none or empty: no yes. ``RestoreBackupsNotRemovableError`` when one is not a kept backup that may
     go, when the disk filled up meanwhile and another would have to go too, or with a restore of a hosting panel: nothing is
     confirmed, and the check still stands.
+
+    ``owner_password``: the password of ``owner_user_id`` in the backup. When it is right the account keeps it, and the
+    state records that yes alone. It is asked about last, after every other refusal but one: another confirmation that comes
+    first while it is compared. ``RestoreOwnerPasswordNotOwnerError``, ``RestoreOwnerNoPasswordError``,
+    ``RestoreOwnerPasswordWrongError``, or what its ``counted`` raises: nothing is confirmed.
 
     The copy of the very restore that waits is ``RestoreAlreadyPendingError`` before all the others: its check expires
     before its confirmation does, and whoever confirms it again must not hear that the restore is lost.
@@ -1057,24 +1118,15 @@ def confirm_restore(
         # No report it can read (B-53). A transient error of the disk is no missing copy: it reaches the caller, an error
         # to try again, never a «not found» that makes the tab forget the check (B-55).
         raise RestoreStageMissingError("No checked copy has this id") from None
-    if report.blockers:
-        raise RestoreNotRestorableError(f"The archive cannot be restored: {', '.join(report.blockers)}")
-    # C8: data grown since the check, or a limit its hosting provider lowered: asked again here with the numbers of now, from the
-    # limit the check recorded, never the setting in the database; the check is made again.
-    problem = problem_at_confirmation(report.database_size + report.files_size, report.storage_limit_mb, report.storage_limit_locked, data_dir=data_dir, restored_database_bytes=report.database_size)
-    # L10: a disk the kept backups can make room on refuses nothing; without a yes the start then waits (``no_space``).
-    problem, _to_allow = restore_room.settle(problem, data_dir, may_remove=confirmed_via != "panel", source=report.source_backup, now=now)
-    if problem is not None:
-        # CLD-3d: what the volume lacks is the room the hosting panel can give (``space_needed``).
-        space_needed.record(data_dir, "restore_check", "volume", problem.disk_missing_bytes, job_id=stage_id)
-        raise RestoreNotRestorableError("The archive cannot be restored: storage_limit")
-    if report.expires_at <= now:
-        raise RestoreStageExpiredError("The check of the archive expired: check it again")
-    head = alembic_head_revision()
-    if head is not None and head != report.head_revision:
-        raise RestoreStageOutdatedError("LibreFolio was updated since the check: check the archive again")
-    owner_user_id, owner_outcome = _check_owner_choice(report, confirmed_via, owner_user_id)
+    _check_report(data_dir, stage_id, report, confirmed_via, now)
+    owner_user_id, owner_outcome = _check_owner_choice(report, confirmed_via, owner_user_id, with_password=owner_password is not None)
     allowed = _check_allowed(data_dir, allow_removing_backups, confirmed_via, report.source_backup, lambda: restore_room.missing_by_report(data_dir, report), now)
+    proved = False
+    if owner_password is not None and owner_user_id is not None:
+        if waiting is not None and waiting.status in ACTIVE:
+            raise RestoreAlreadyPendingError("A restore already waits for the next start")
+        _prove_owner_password(data_dir, stage_id, owner_user_id, owner_password)
+        proved = True
     ensure_private_dir(restore_dir(data_dir), data_dir)
     with _apply_lock(data_dir):
         current = _read_state(data_dir, now)
@@ -1095,6 +1147,7 @@ def confirm_restore(
             owner_user_id=owner_user_id,
             owner_outcome=owner_outcome,
             owner_changed=False,
+            owner_password_proved=proved,
             source_backup=report.source_backup,
             allow_removing_backups=allowed,
             allowed_at=now if allowed else None,
@@ -1106,7 +1159,29 @@ def confirm_restore(
     # The room of the volume for this restore is judged enough: a need of a check on the volume is gone.
     space_needed.clear(data_dir, "restore_check", ("volume",))
     logger.warning("Restore confirmed: the next start of the server applies it", stage_id=stage_id, confirmed_by=confirmed_by, confirmed_via=confirmed_via, action=report.action, may_remove_backups=len(allowed or ()))
+    if state.owner_password_proved:
+        logger.warning("The password of the owner's account was proved: the restore keeps it", stage_id=stage_id, user_id=owner_user_id, confirmed_by=confirmed_by)
     return state
+
+
+def _check_report(data_dir: Path, stage_id: str, report, confirmed_via: ConfirmedVia, now: datetime) -> None:
+    """Refuse a check that found what forbids a restore, or that no longer holds now: the room, its age, LibreFolio's revision."""
+    if report.blockers:
+        raise RestoreNotRestorableError(f"The archive cannot be restored: {', '.join(report.blockers)}")
+    # C8: data grown since the check, or a limit its hosting provider lowered: asked again here with the numbers of now, from the
+    # limit the check recorded, never the setting in the database; the check is made again.
+    problem = problem_at_confirmation(report.database_size + report.files_size, report.storage_limit_mb, report.storage_limit_locked, data_dir=data_dir, restored_database_bytes=report.database_size)
+    # L10: a disk the kept backups can make room on refuses nothing; without a yes the start then waits (``no_space``).
+    problem, _to_allow = restore_room.settle(problem, data_dir, may_remove=confirmed_via != "panel", source=report.source_backup, now=now)
+    if problem is not None:
+        # CLD-3d: what the volume lacks is the room the hosting panel can give (``space_needed``).
+        space_needed.record(data_dir, "restore_check", "volume", problem.disk_missing_bytes, job_id=stage_id)
+        raise RestoreNotRestorableError("The archive cannot be restored: storage_limit")
+    if report.expires_at <= now:
+        raise RestoreStageExpiredError("The check of the archive expired: check it again")
+    head = alembic_head_revision()
+    if head is not None and head != report.head_revision:
+        raise RestoreStageOutdatedError("LibreFolio was updated since the check: check the archive again")
 
 
 def _check_allowed(data_dir: Path, job_ids: Sequence[str] | None, confirmed_via: ConfirmedVia, source: str | None, missing: Callable[[], int | None], now: datetime) -> list[str] | None:
@@ -1569,9 +1644,12 @@ def finish_pending_restore(data_dir: Path | None = None, *, boot: Boot | None = 
         if state.status == "applied" and state.boot == boot:
             now = now or _now()
             kept, to_close = _owner_at_commit(data_dir, state)
-            value, revoked = _close_the_way_in(data_dir, now, to_close, stage_id=state.stage_id, token_watermark=state.token_watermark, kept_owner_user_id=kept, before=state.session_version_before)
+            proved = state.owner_password_proved and to_close is not None and _proof_stands(database_path(data_dir), to_close)
+            if state.owner_password_proved and not proved:
+                logger.warning("The password proved for the owner's account no longer counts at the commit: the account is closed like any chosen owner's", stage_id=state.stage_id, user_id=state.owner_user_id)
+            value, revoked = _close_the_way_in(data_dir, now, to_close, stage_id=state.stage_id, token_watermark=state.token_watermark, kept_owner_user_id=kept, before=state.session_version_before, password_proved=proved)
             # Its data replaced the other's: from here only its own owner counts.
-            update = {"status": "committed", "finished_at": now, "session_version": value, "owner_owed": None}
+            update = {"status": "committed", "finished_at": now, "session_version": value, "owner_owed": None, "owner_password_proved": proved}
             if state.owner_outcome == OWNER_OUTCOME_KEPT and kept is None:
                 update["owner_outcome"] = None  # the account no longer fits the rule: treated as B5-1j, the first start gives the link
             state = state.model_copy(update=update)
@@ -1628,7 +1706,40 @@ def _kept_owner_valid(database: Path, user_id: int) -> bool:
         return False
 
 
-def _close_the_way_in(data_dir: Path, now: datetime, owner_user_id: int | None = None, *, stage_id: str | None = None, token_watermark: int | None = None, kept_owner_user_id: int | None = None, before: int | None = None) -> tuple[int, int]:
+def _proof_stands(database: Path, user_id: int) -> bool:
+    """Whether the account, whose password was proved at the confirmation, still has one in the restored database and can
+    really become the owner's: ``LIBREFOLIO_ADMIN_EMAIL`` is set and no other account holds it. Read-only; ``False`` when
+    the database cannot be read."""
+    from backend.app.services.accounts.auth_service import has_password  # noqa: PLC0415 — accounts import the platform services
+    from backend.app.services.platform.instance_backup.owner import configured_owner_email  # noqa: PLC0415 — owner imports this module
+
+    owner_email = configured_owner_email()
+    if owner_email is None:
+        return False
+    try:
+        with closing(sqlite3.connect(f"{database.resolve().as_uri()}?mode=ro", uri=True)) as conn:
+            conn.execute("PRAGMA trusted_schema = OFF")
+            row = conn.execute("SELECT hashed_password FROM users WHERE id = ?", (user_id,)).fetchone()
+            return row is not None and has_password(str(row[0])) and not _held_by_another(conn, owner_email, user_id)
+    except sqlite3.Error:
+        return False
+
+
+def _held_by_another(conn: sqlite3.Connection, address: str, user_id: int) -> bool:
+    return conn.execute("SELECT 1 FROM users WHERE id != ? AND lower(email) = lower(?) LIMIT 1", (user_id, address)).fetchone() is not None
+
+
+def _close_the_way_in(
+    data_dir: Path,
+    now: datetime,
+    owner_user_id: int | None = None,
+    *,
+    stage_id: str | None = None,
+    token_watermark: int | None = None,
+    kept_owner_user_id: int | None = None,
+    before: int | None = None,
+    password_proved: bool = False,
+) -> tuple[int, int]:
     """Close in the restored database every way in that was open before the restore, in one transaction; the session
     version given to every account, and how many one-time links were revoked.
 
@@ -1645,7 +1756,7 @@ def _close_the_way_in(data_dir: Path, now: datetime, owner_user_id: int | None =
       backup's author wrote them. They are the opened ones the host issued, and any opened one marked as emailed
       (``sent_at``), whoever made it.
     - The account the owner chose (a restore confirmed from the app of a managed instance, B5-1) is closed:
-      ``_close_owner_account``.
+      ``_close_owner_account``, which with ``password_proved`` (``_proof_stands``) leaves it its password.
     - ``kept_owner_user_id`` (B5-1l, a restore from the hosting panel whose backup has one owner holding the owner's
       address): that account keeps its session version, its password, its owner flag and its opened links; every other
       account is as above.
@@ -1680,7 +1791,7 @@ def _close_the_way_in(data_dir: Path, now: datetime, owner_user_id: int | None =
             )
             _clear_owner_flag(conn, keep=kept_owner_user_id)
             if owner_user_id is not None:
-                _close_owner_account(conn, owner_user_id, unusable, owner_email, stage_id)
+                _close_owner_account(conn, owner_user_id, unusable, owner_email, stage_id, password_proved=password_proved)
     if kept_owner_user_id is not None:
         logger.warning("Panel restore: the owner's password and sessions are kept", stage_id=stage_id, user_id=kept_owner_user_id)
     return value, revoked
@@ -1703,23 +1814,26 @@ def _clear_owner_flag(conn: sqlite3.Connection, keep: int | None = None) -> None
         conn.execute("UPDATE users SET is_instance_owner = 0 WHERE is_instance_owner != 0 AND id IS NOT ?", (keep,))
 
 
-def _close_owner_account(conn: sqlite3.Connection, user_id: int, unusable: str, owner_email: str | None, stage_id: str | None) -> None:
+def _close_owner_account(conn: sqlite3.Connection, user_id: int, unusable: str, owner_email: str | None, stage_id: str | None, *, password_proved: bool = False) -> None:
     """The account the owner chose, in the commit's transaction (B5-1): from the first request on the restored data,
     whoever prepared the backup cannot sign in as it. Its password becomes unusable; when the owner's address is set and
     no other account holds it, the account takes it and becomes an active administrator (and the instance's owner, where
     the column exists). The first start then sends the owner the link (``owner.assign_restored_owner``). Never violates
     the unique index on the address: checked first, in the same transaction. No address in a log line.
 
-    Its links to a sign-in provider go with the password, whatever happens to the address: they open an account as a
-    password does, and whoever prepared the backup may have linked it to themselves. A database without them passes."""
-    if conn.execute("UPDATE users SET hashed_password = ? WHERE id = ?", (unusable, user_id)).rowcount != 1:
+    Its links to a sign-in provider go, whatever happens to the password and to the address: they open an account as a
+    password does, and whoever prepared the backup may have linked it to themselves. A database without them passes.
+
+    ``password_proved``: the owner typed its password when they confirmed the restore, so it stays, provided the account
+    really takes the owner's address."""
+    if conn.execute("SELECT 1 FROM users WHERE id = ?", (user_id,)).fetchone() is None:
         logger.warning("The account the owner chose is not in the restored data: nothing to close", stage_id=stage_id, user_id=user_id)
         return
     if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'user_identities'").fetchone() is not None:
         conn.execute("DELETE FROM user_identities WHERE user_id = ?", (user_id,))
     assigned = False
     if owner_email is not None:
-        if conn.execute("SELECT 1 FROM users WHERE id != ? AND lower(email) = lower(?) LIMIT 1", (user_id, owner_email)).fetchone():
+        if _held_by_another(conn, owner_email, user_id):
             logger.warning("Another account of the restored data holds the owner's address: only the chosen account's password is closed", stage_id=stage_id, user_id=user_id)
         else:
             conn.execute("UPDATE users SET email = ?, is_superuser = 1, is_active = 1 WHERE id = ?", (owner_email, user_id))
@@ -1727,6 +1841,10 @@ def _close_owner_account(conn: sqlite3.Connection, user_id: int, unusable: str, 
             if "is_instance_owner" in {row[1] for row in conn.execute("PRAGMA table_info(users)")}:
                 conn.execute("UPDATE users SET is_instance_owner = 1 WHERE id = ?", (user_id,))
             assigned = True
+    if password_proved and assigned:
+        logger.warning("The account the owner chose keeps its password, proved when the restore was confirmed", stage_id=stage_id, user_id=user_id, assigned=assigned)
+        return
+    conn.execute("UPDATE users SET hashed_password = ? WHERE id = ?", (unusable, user_id))
     logger.warning("The account the owner chose is closed: its password unusable until the owner's link", stage_id=stage_id, user_id=user_id, assigned=assigned)
 
 

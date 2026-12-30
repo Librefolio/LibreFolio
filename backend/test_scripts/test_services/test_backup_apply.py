@@ -1398,6 +1398,8 @@ def test_confirm_writes_a_pending_state_from_the_report_atomically_and_privately
         # No restore before this one whose owner still has no account.
         "owner_owed": None,
         "undone": None,
+        # 161-H1: only the app, for an owner named with their password.
+        "owner_password_proved": False,
     }
     assert state.model_dump() == expected, f"the state of a confirmed restore: {state.model_dump()}"
     written = state_file(instance.root)
@@ -3526,6 +3528,8 @@ STATE_FIELDS = {
     "stuck_backups",
     "owner_owed",
     "undone",
+    # 161-H1: a yes, never the password nor its hash (``test_backup_owner_password.py``).
+    "owner_password_proved",
 }
 #: How SQLAlchemy stores a datetime in SQLite: UTC, no offset, always six digits of microseconds.
 SQLALCHEMY_DATETIME = "%Y-%m-%d %H:%M:%S.%f"
