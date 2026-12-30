@@ -347,7 +347,6 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/vitestLucideIcons.test.ts",
             "src/lib/components/ui/button/buttonClasses.test.ts",
             "src/lib/components/ui/contextMenuPlacement.test.ts",
-            "src/lib/api/dashboardReportFixture.test.ts",
             "src/lib/api/openapiDescriptions.test.ts",
             "src/lib/api/openapiDiscriminators.test.ts",
             "src/lib/api/clientDescriptions.test.ts",

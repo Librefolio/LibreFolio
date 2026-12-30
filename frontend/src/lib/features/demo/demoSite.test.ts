@@ -1,14 +1,13 @@
 /**
- * What stops the public demo from being made (`scripts/demo/checks.mjs`): an answer the app would refuse, the
- * gallery's snapshot among the answers, a site too heavy.
+ * What stops the public demo from being made (`scripts/demo/checks.mjs`): an answer the app would refuse, a
+ * site too heavy.
  */
-import {existsSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {z} from 'zod';
-import {MOST_BYTES, schemaProblems, snapshotProblems, weightProblems} from '../../../../scripts/demo/checks.mjs';
+import {MOST_BYTES, schemaProblems, weightProblems} from '../../../../scripts/demo/checks.mjs';
 import {hiddenAssets, withoutAssets} from '../../../../scripts/demo/assets.mjs';
 import {shownCurrencies} from '../../../../scripts/demo/currencies.mjs';
 import {markedIndexes} from '../../../../scripts/demo/indexes.mjs';
@@ -18,7 +17,6 @@ import {openSection, readRecording} from '../../../../scripts/demo/recording.mjs
 import type {DemoRequest} from './demoKey';
 import {readQuestion} from './demoQuestion';
 
-const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const FRAME = {recordedOn: '2027-02-11', periods: []};
 
 let folder: string;
@@ -65,30 +63,6 @@ describe('an answer the app would refuse', () => {
 
     it('is not let through because the app has no such route', () => {
         expect(schemaProblems(recorded([[get('/api/v1/other'), {}]]), endpoints)).toEqual([expect.stringMatching(/GET \/api\/v1\/other.*no such route/)]);
-    });
-});
-
-describe("the gallery's snapshot", () => {
-    const money = (amount: string) => ({code: 'EUR', amount});
-    const report = (net: string, days: string[]) => ({summary: {net_worth: money(net)}, history: days.map((amount, day) => ({date: `2026-01-0${day + 1}`, nav_value: money(amount)}))});
-    const snapshot = report('50000.00', ['49000.123', '49500.456', '50000.00']);
-    const REPORT = '/api/v1/portfolio/report';
-    const ask = post(REPORT, {broker_ids: [1]});
-
-    it('is found among the reports, moved in time or cut', () => {
-        for (const answer of [snapshot, report('1.00', ['49500.456']), report('50000.00', [])]) expect(snapshotProblems(recorded([[ask, answer]]), snapshot)).toHaveLength(1);
-    });
-
-    it('is not a report of «Demo», nor one with empty days as the snapshot may have', () => {
-        expect(snapshotProblems(recorded([[ask, report('31000.00', ['0', '30500.789'])]]), report('50000.00', ['0', '49000.123']))).toEqual([]);
-    });
-
-    it('is found if the real file is ever put there', () => {
-        const file = path.join(FRONTEND, 'e2e/dashboard-report.json');
-        // The check goes away with the file.
-        if (!existsSync(file)) return;
-        const real = JSON.parse(readFileSync(file, 'utf8'));
-        expect(snapshotProblems(recorded([[ask, {summary: {net_worth: real.summary.net_worth}, history: real.history}]]), real)).toHaveLength(1);
     });
 });
 

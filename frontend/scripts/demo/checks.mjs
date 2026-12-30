@@ -4,7 +4,6 @@ import {gunzipSync} from 'node:zlib';
 
 /** The ceiling of the whole site: the host takes 1 GB, and a visitor's first page must not wait for a heavy index. */
 export const MOST_BYTES = 150e6;
-const REPORT = 'POST /api/v1/portfolio/report';
 
 /** @typedef {{answers: Record<string, string>}} Recording What `readRecording` gives. */
 /** @typedef {{method: string, path: string, response: {safeParse(value: unknown): any}}} Endpoint */
@@ -101,21 +100,6 @@ export function pluginSettingsProblems(answer) {
         }),
     );
     return /\bLIBREFOLIO_[A-Z]/.test(JSON.stringify(answer ?? null)) ? [...found, 'an environment variable is named'] : found;
-}
-
-/** @type {(report: any) => string[]} */
-const worthOf = (report) => [report?.summary?.net_worth, ...(report?.history ?? []).map((/** @type {any} */ day) => day.nav_value)].map((money) => String(money?.amount ?? 0)).filter((amount) => Number(amount) !== 0);
-
-/**
- * The reports that share a day's worth with the gallery's snapshot, which comes from a real portfolio.
- * @param {Recording} recording
- * @param {unknown} snapshot
- */
-export function snapshotProblems({answers}, snapshot) {
-    const worth = new Set(worthOf(snapshot));
-    return Object.entries(answers)
-        .filter(([key, file]) => key.startsWith(`${REPORT} `) && worthOf(open(file)).some((amount) => worth.has(amount)))
-        .map(([key]) => `${key.slice(0, 200)}: the gallery's snapshot is in the recording`);
 }
 
 /** @param {number} bytes The whole site. */

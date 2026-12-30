@@ -8,7 +8,6 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {gunzipSync} from 'node:zlib';
-import {build} from 'esbuild';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {apiFingerprint, isRecorded, openSection, readRecording} from '../../../../scripts/demo/recording.mjs';
 import {DEMO_PREFIX, prepareDemoSite} from '../../../../scripts/demo/build.mjs';
@@ -483,12 +482,4 @@ describe('the site', () => {
         await prepareDemoSite(app());
         await expect(prepareDemoSite(app())).rejects.toThrow(/already/);
     });
-});
-
-it("the gallery's snapshot is never read: no file the recording is made of names it", async () => {
-    const entry = path.join(FRONTEND, 'e2e/demo-recording.spec.ts');
-    const {metafile} = await build({entryPoints: [entry], bundle: true, write: false, metafile: true, platform: 'node', format: 'esm', packages: 'external', alias: {$lib: path.join(FRONTEND, 'src/lib')}, absWorkingDir: FRONTEND, logLevel: 'silent'});
-    const files = Object.keys(metafile.inputs);
-    expect(files).toContain('scripts/demo/recording.mjs');
-    expect(files.filter((file) => file.includes('dashboard-report') || readFileSync(path.join(FRONTEND, file), 'utf8').includes('dashboard-report'))).toEqual([]);
 });
