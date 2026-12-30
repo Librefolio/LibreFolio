@@ -9,7 +9,7 @@ Risk is worth taking only if it pays. This block sets the return of your portfol
 **Tools shown**
 
 - **Volatility** — how much the returns swing over a year → [Volatility](../../../financial-theory/technical-analysis/risk-metrics/volatility.md)
-- **Ann. return** — the average return, scaled to a year → [Observed Annualization](../../../financial-theory/technical-analysis/risk-metrics/observed-annualization.md)
+- **Ann. return** — the average return, scaled to a year. Measured on less than a year it is a projection, not what was actually returned, and it can fall below −100 %: the column's help then says so. → [Observed Annualization](../../../financial-theory/technical-analysis/risk-metrics/observed-annualization.md)
 - **Sortino** — the return earned for each unit of downward swings → [Sortino Ratio](../../../financial-theory/technical-analysis/risk-metrics/sortino-ratio.md)
 - **Sharpe** — the return earned for each unit of swings, up or down → [Sharpe Ratio](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 - **Beta** — how much a holding moves when the benchmark moves → [Beta & Active Return](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)

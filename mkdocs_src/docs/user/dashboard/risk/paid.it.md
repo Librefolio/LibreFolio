@@ -9,7 +9,7 @@ Il rischio vale la pena solo se ripaga. Questo blocco confronta il rendimento de
 **Strumenti mostrati**
 
 - **Volatilità** — quanto oscillano i rendimenti nell'arco di un anno → [Volatilità](../../../financial-theory/technical-analysis/risk-metrics/volatility.md)
-- **Rend. ann.** — il rendimento medio, rapportato a un anno → [Annualizzazione osservata](../../../financial-theory/technical-analysis/risk-metrics/observed-annualization.md)
+- **Rend. ann.** — il rendimento medio, rapportato a un anno. Misurato su meno di un anno è una proiezione, non quanto è stato reso davvero, e può scendere sotto −100 %: in quel caso lo dice anche l'aiuto della colonna. → [Annualizzazione osservata](../../../financial-theory/technical-analysis/risk-metrics/observed-annualization.md)
 - **Sortino** — il rendimento ottenuto per ogni unità di oscillazione al ribasso → [Indice di Sortino](../../../financial-theory/technical-analysis/risk-metrics/sortino-ratio.md)
 - **Sharpe** — il rendimento ottenuto per ogni unità di oscillazione, in rialzo o in ribasso → [Indice di Sharpe](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 - **Beta** — quanto si muove una posizione quando si muove il benchmark → [Beta e rendimento attivo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)

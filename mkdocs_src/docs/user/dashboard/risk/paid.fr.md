@@ -9,7 +9,7 @@ Le risque ne vaut la peine d'être pris que s'il rapporte. Ce bloc compare le re
 **Outils affichés**
 
 - **Volatilité** — l'ampleur des variations des rendements sur un an → [Volatilité](../../../financial-theory/technical-analysis/risk-metrics/volatility.md)
-- **Rendement ann.** — le rendement moyen, ramené à une année → [Annualisation observée](../../../financial-theory/technical-analysis/risk-metrics/observed-annualization.md)
+- **Rendement ann.** — le rendement moyen, ramené à une année. Mesuré sur moins d'un an, c'est une projection et non ce qui a réellement été rapporté, et il peut descendre sous −100 % : l'aide de la colonne le dit alors. → [Annualisation observée](../../../financial-theory/technical-analysis/risk-metrics/observed-annualization.md)
 - **Sortino** — le rendement obtenu pour chaque unité de variation à la baisse → [Ratio de Sortino](../../../financial-theory/technical-analysis/risk-metrics/sortino-ratio.md)
 - **Sharpe** — le rendement obtenu pour chaque unité de variation, à la hausse ou à la baisse → [Ratio de Sharpe](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 - **Bêta** — l'ampleur du mouvement d'une position lorsque l'indice de référence bouge → [Bêta et rendement actif](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)
