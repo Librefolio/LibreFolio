@@ -663,7 +663,7 @@ class TestInKindAdjustmentCapital:
 
 
 class TestPositionStates:
-    """Verify engine emits position snapshots at start and end of frame."""
+    """Verify engine emits the positions held at the end of its last day."""
 
     def test_end_positions_emitted(self):
         """Position states are emitted for positions with qty > 0 at end."""
@@ -684,19 +684,18 @@ class TestPositionStates:
         result = _build(txs)
         assert len(result.position_states_end) == 0
 
-    def test_start_positions_at_date_from_include_earlier_movements(self):
-        """Positions at the end of date_from include the movements replayed before it."""
+    def test_positions_include_the_movements_before_date_from(self):
+        """The positions of a day include the movements replayed before the first emitted state, never the later ones."""
         txs = [
             _c(_tx(tx_id=1, quantity=Decimal("10"), amount=Decimal("-1000"), dt=date(2025, 1, 2))),
             _c(_tx(tx_id=2, quantity=Decimal("5"), amount=Decimal("-600"), dt=date(2025, 1, 8))),
         ]
         # date_from=Jan 5 → tx1 is replayed before the first emitted state, tx2 after it
-        result = _build(txs, date_from=date(2025, 1, 5))
-        assert result.position_states_start_date == date(2025, 1, 5)
-        assert len(result.position_states_start) == 1
-        assert result.position_states_start[0].quantity == Decimal("10")
-        # End includes both
-        assert result.position_states_end[0].quantity == Decimal("15")
+        (on_date_from,) = _build(txs, date_from=date(2025, 1, 5), date_to=date(2025, 1, 5)).position_states_end
+        assert (on_date_from.date, on_date_from.quantity) == (date(2025, 1, 5), Decimal("10"))
+        # A run to a later day includes both
+        (at_the_end,) = _build(txs, date_from=date(2025, 1, 5)).position_states_end
+        assert at_the_end.quantity == Decimal("15")
 
 
 # =============================================================================

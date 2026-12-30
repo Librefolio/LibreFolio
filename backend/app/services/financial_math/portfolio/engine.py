@@ -229,7 +229,6 @@ class PortfolioCalculationEngine:
         target_currency: str | None = None,
         include_candles: bool = False,
         include_acquisition_funding: bool = False,
-        period_start: date_type | None = None,
         include_positions: bool = False,
         apply_ownership_share: bool = True,
     ) -> PortfolioCalculationResult:
@@ -251,11 +250,6 @@ class PortfolioCalculationEngine:
         ``include_positions`` (#48, default False) adds ``position_frames``: each held position's values from
         ``date_from`` on, one frame per stretch in which none of them changes (``PositionFrame``). Part of the blob-cache
         key, like the two flags above.
-
-        ``period_start`` (MF-A) names the day whose end ``position_states_start`` is taken at — the start of the
-        caller's period while the states run from ``date_from`` (t=0 for the Dashboard). Without it the snapshot is
-        ``date_from``'s. It is part of the blob-cache key, so a cached run never answers with another day's
-        snapshot.
 
         ``apply_ownership_share`` (MF6-3, D4, default True) scales each broker by the share the user counts
         (``native_cash.effective_share``); False counts every broker whole, as an editor sees it (the broker page). Part
@@ -399,9 +393,8 @@ class PortfolioCalculationEngine:
             include_acquisition_funding,
             # #48: the position frames are in the result only when asked
             include_positions,
-            # The day of position_states_start: the named period start, else the requested start (the first replayed
-            # day); a run from t=0 never answers for a later date_from with its own first day's snapshot.
-            period_start or date_from,
+            # The start asked: a run from t=0 never answers for a later date_from with its own days before it
+            date_from,
             # MF6-3: the whole brokers (the broker page) or the user's shares
             apply_ownership_share,
         )
@@ -448,7 +441,6 @@ class PortfolioCalculationEngine:
                 include_candles=include_candles,
                 include_acquisition_funding=include_acquisition_funding,
                 include_positions=include_positions,
-                period_start=period_start,
                 broker_shares=broker_shares,
                 classification=classification,
                 split_linked_tx_ids=split_linked_tx_ids,
@@ -502,7 +494,6 @@ class PortfolioCalculationEngine:
         include_candles: bool,
         include_acquisition_funding: bool,
         include_positions: bool,
-        period_start: date_type | None,
         broker_shares: dict[int, Decimal],
         classification,
         split_linked_tx_ids: set[int],
@@ -614,7 +605,6 @@ class PortfolioCalculationEngine:
             compute_candles=include_candles,
             compute_acquisition_funding=include_acquisition_funding,
             compute_position_frames=include_positions,
-            period_start=period_start,
         )
         # The builder reads only loaded column attributes of the transactions (no relationship, no deferred column) and no
         # session, and calculate() never commits or expires: nothing it touches loads lazily from the worker thread.

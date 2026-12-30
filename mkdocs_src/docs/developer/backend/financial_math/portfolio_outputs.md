@@ -77,9 +77,8 @@ A position is held when its quantity, at the owner's share, is past `QUANTITY_DU
 `short_positions.is_open()` is the one predicate: the day's valuation, the holdings, the Performance rows
 (`PortfolioService.get_positions_contribution()`) and the position series ask it.
 
-The builder asks it at the snapshot at the end of `period_start`
-(`position_states_start`), at the one of `date_to` (`position_states_end`) and in the day's valuation loop. A residual
-within the threshold has:
+The builder asks it in the day's valuation loop and at the snapshot at the end of `date_to` (`position_states_end`). A
+residual within the threshold has:
 
 - no market value, no cost in `open_cost_basis`, no `by_asset` or `by_type` amount, no part of its broker's
   `nav_contribution`, no frame and no snapshot entry;

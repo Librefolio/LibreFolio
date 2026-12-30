@@ -280,14 +280,12 @@ class _RecordedFlights(dict):
 
 class _OldEngineRun:
     """``PortfolioService._engine_run`` with the flags each caller passed before FB-14. ``caller`` is set by the test
-    before each public call; ``query`` is the report's query (its include flags chose the report's engine flags) and
-    ``period_start`` the start of the period it asks, which the shared run no longer takes (EX-P2).
+    before each public call; ``query`` is the report's query (its include flags chose the report's engine flags).
 
-    One flag is not the old one: the Performance table reads its start from the position frames since EX-P2, so its callers
-    ask them here too."""
+    Two flags are not the old ones: the engine knows no start of the period any more (``period_start``, EX-P2 and EX-P9b), and
+    the Performance table reads its start from the position frames, so its callers ask them here too."""
 
-    def __init__(self, period_start: date | None) -> None:
-        self.period_start = period_start
+    def __init__(self) -> None:
         self.caller: str | None = None
         self.query: PortfolioReportQuery | None = None
         self.calls: list[str] = []
@@ -301,13 +299,10 @@ class _OldEngineRun:
             flags = {
                 "include_candles": include_candles,
                 "include_acquisition_funding": self.query.include_acquisition_funding,
-                "period_start": self.period_start if self.query.include_positions_contribution else None,
                 "include_positions": self.query.include_positions_contribution,
             }
-        elif self.caller == "series":
-            flags = {"period_start": self.period_start, "include_positions": True}
-        elif self.caller == "contribution":
-            flags = {"period_start": self.period_start, "include_positions": True}
+        elif self.caller in ("series", "contribution"):
+            flags = {"include_positions": True}
         elif self.caller == "funding":
             flags = {"include_acquisition_funding": True}
         else:  # pragma: no cover — a typo in the test
@@ -420,7 +415,7 @@ class TestOneBuildPerPage:
     async def test_the_old_flags_build_twice(self, book, builds, monkeypatch):
         """Guard of the count above: with the old per-caller flags the same two requests make two builds."""
         print_section("FB-14 guard: the old flags — the report and the series build twice")
-        old = _OldEngineRun(WINDOW[0])
+        old = _OldEngineRun()
         monkeypatch.setattr(PortfolioService, "_engine_run", old.as_method())
         async with AsyncSession(book.engine, expire_on_commit=False) as session:
             service = PortfolioService(session)
@@ -602,7 +597,7 @@ class TestOneBuildForEveryPeriod:
 
 async def _old_and_new(monkeypatch: pytest.MonkeyPatch, caller: str, window: tuple[date, date] | None, compute, query: PortfolioReportQuery | None = None):
     """The output under the old flags of ``caller``, then under the shared run, each on empty caches."""
-    old_run = _OldEngineRun(window[0] if window else None)
+    old_run = _OldEngineRun()
     old_run.caller, old_run.query = caller, query
     _clear_caches()
     with monkeypatch.context() as patch:

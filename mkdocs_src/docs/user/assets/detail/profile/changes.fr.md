@@ -38,7 +38,7 @@ L’icône d’horloge 🕘 ouvre la fenêtre **Historique de** pour un élémen
 
 - Pour un **nombre** (un pourcentage, un montant, une durée…), un graphique depuis le premier jour de l’élément : un signe ouvre chaque nouvelle valeur : un cercle pour une source, un losange pour une valeur saisie à la main, un losange vide pour une valeur d’avant le profil.
 - Pour les **pays** et les **secteurs**, un graphique d’une modification, la plus récente en premier ; cliquez sur une autre ligne du tableau pour voir celle-ci. **Barres** affiche uniquement les entrées dont le poids a changé, la plus forte variation en premier : le poids avant en gris, le poids après dans la couleur de l’entrée, et la différence en points de pourcentage. Dix au départ, puis **Afficher N de plus**. **Aires** affiche tout l’historique, empilé, comme sur le tableau de bord. Une entrée a la même couleur dans les deux graphiques. La fenêtre mémorise votre choix dans ce navigateur. Une part comportant un seul pays ou secteur n’a pas de graphique.
-- En dessous, le même tableau que **Dernières modifications**, avec chaque modification de cet élément, et le même **Oublier**.
+- En dessous, le même tableau que **Dernières modifications**, avec chaque modification de cet élément, dans l’ordre de **Vrai depuis** : une correction du passé reste à son jour. On y trouve le même **Oublier**.
 - Un texte n’a pas de graphique.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">

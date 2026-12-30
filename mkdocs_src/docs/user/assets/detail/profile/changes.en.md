@@ -69,8 +69,8 @@ too.
   **Area** shows the whole history, stacked, as on the Dashboard. An entry has the same colour in both charts. The
   window remembers your choice in this browser.
   A share with a single country or sector has no chart.
-- Below, the same table as **Latest changes**, with every change of this one item, the same **Forget**, and
-  [**Correct**](#data-history) on each row.
+- Below, the same table as **Latest changes**, with every change of this one item, in the order of **True
+  from**: a correction of the past stands on its day. Each row has the same **Forget**, and [**Correct**](#data-history).
 - A text has no chart.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
