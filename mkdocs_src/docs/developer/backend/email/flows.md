@@ -150,7 +150,9 @@ The work, in this order:
 8. a unit of the per-address counter (`address_budget_hit()`): a counter filled since the admission rolls back, and
    nothing is kept;
 9. the commit, then the email, to the account's address in its language. If it does not go out, whatever the reason,
-   the new link is revoked: it reached nobody.
+   the new link is revoked: it reached nobody;
+10. for the recorded owner of a managed instance, `mark_link_sent()` writes the link's `sent_at`: once used, the link
+    [confirms their address](../../architecture/access_control/admin_api.md#owner-email-confirmed).
 
 ### 🔐 An Account That Cannot Use a Password {: #flow-forgot-provider }
 

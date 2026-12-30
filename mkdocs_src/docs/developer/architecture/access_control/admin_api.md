@@ -271,7 +271,7 @@ Both read the pending link the same way (`_pending_link()`):
 1. the last link for the variable's address, while the change is `pending`, even expired or refused. A `blocked` change
    has none;
 2. otherwise the last password link marked with the owner's address, neither used nor revoked, even expired. An ordinary
-   «forgot password» link carries no address, so it never counts.
+   «forgot password» link carries no address, so it is never the pending one.
 
 `None` after a restore does not mean that the owner chose a password. A «forgot password» request goes through
 `create_password_reset()`, which revokes the restore's link, expired or not. If its email then fails, the new link is
@@ -303,26 +303,36 @@ token and the body out.
 `owner_email_confirmed(session)` tells the hosting panel whether the owner proved that they read the mailbox of
 `LIBREFOLIO_ADMIN_EMAIL`. It only reads the stored links and never returns an address.
 
-A link counts when the host issued it to the recorded owner for that address: purpose `email_change` or
-`password_reset`, no `created_by_user_id`, the variable's address in `email`, not revoked. «Forgot password» and
-`user reset-link` store no address, so they never count.
+**A link of the host** is one it issued to the recorded owner for that address: purpose `email_change` or
+`password_reset`, no `created_by_user_id`, the variable's address in `email`, not revoked.
+
+**A «forgot password» link can only turn the answer into `True`.** `user_service.emailed_on_request()` tells it from the
+others: a `password_reset` with no creator and no address, but with `sent_at`.
+
+- Only `forgotten_password_work()` writes `sent_at` on such a link: for the recorded owner of a managed instance, once
+  the email went.
+- A link of `user reset-link` has no `sent_at`; an administrator's has a creator. Neither counts, even if the app then
+  emails it.
+- It stores no address and needs none. Every change of `users.email` revokes the account's live reset links, so a link
+  that can still be used went to the address of now. A test lists the places that write `users.email`.
 
 ```mermaid
 flowchart TD
     A{"Managed, a usable variable,<br>a recorded owner?"} -->|"no"| N["None"]
     A -->|"yes"| B{"The owner's address<br>is the variable's?"}
     B -->|"no"| F["False"]
-    B -->|"yes"| C{"Such a link emailed and opened,<br>not before the address was written?"}
+    B -->|"yes"| C{"A link of either kind emailed and used,<br>not before the address was written?"}
     C -->|"yes"| T["True"]
-    C -->|"no"| D{"One opened<br>without sent_at?"}
+    C -->|"no"| D{"A link of the host opened<br>without sent_at?"}
     D -->|"yes"| N
-    D -->|"no"| E{"Any such link?"}
+    D -->|"no"| E{"Any link of the host?"}
     E -->|"yes"| F
     E -->|"no"| N
 ```
 
 - **`users.email_verified_at` is the clock.** The click writes it and the link's `consumed_at` with the same instant; an
-  address written by a command leaves it empty. So «not before» fails for an address rewritten later.
+  address written by a command leaves it empty. So «not before» fails for an address rewritten later. A «forgot
+  password» link writes it when it is used (`spend_password_reset()`); a reset link that does not count leaves it alone.
 - **Without `sent_at` nothing is certain**: the host may have handed the link over, as the log did before the column
   existed.
 - **The route adds the restore.** `_owner_email_confirmed()` in `backend/app/api/v1/panel.py` answers `None` while a
@@ -341,7 +351,7 @@ any other deletion. Cleaning up old links must keep the owner's opened ones, or 
 | `./dev.py test api users-admin` | `backend/test_scripts/test_api/test_users_admin_api.py` | The administrator API, its guards and its logs; the deletion and its preview; in process: the protection hook replaced, the log event, an injected failure; `avatar_url` (UADM-AV-01 to 04) and `pending_verification` (UADM-VER-01 to 05) in `GET /users` and in the `PATCH` answer; `TestDecidedUnderTheWriteLock` (UADM-LOCK-01 to 15) |
 | `./dev.py test api account-deletion` | `backend/test_scripts/test_api/test_account_deletion_api.py` | The own deletion and its preview over HTTP; its `TestDecidedUnderTheWriteLock` (ACCDEL-LOCK-01 to 03) |
 | `./dev.py test services admin-bootstrap` | `backend/test_scripts/test_services/test_admin_bootstrap.py` | The user CLI read under the lock (LOCK-CLI-01, LOCK-CLI-02) |
-| `./dev.py test services owner-link`, `./dev.py test utils user-cli-owner-link` | `test_owner_link.py`, `test_user_cli_owner_link.py` | The owner's link: in no log, sent again, its state, which one confirms the address; the command's exit codes and JSON line |
+| `./dev.py test services owner-link`, `./dev.py test utils user-cli-owner-link` | `test_owner_link.py`, `test_user_cli_owner_link.py` | The owner's link: in no log, sent again, its state, which one confirms the address, a «forgot password» one included, and the places that write `users.email`; the command's exit codes and JSON line |
 | `./dev.py test services owner-email-change`, `./dev.py test api owner-email-change`, `./dev.py test db migration-005` | — | The owner's address |
 
 The lock tests run without threads: a rival commits on another connection right before the code's first write. The
