@@ -1334,3 +1334,10 @@ div.lf-screenshot-carousel-item.alloc-crop-container img.gallery-img {
 .md-typeset details[class] > summary::after {
     color: var(--lf-callout-icon);
 }
+
+/* The box javascripts/cloud-offer.js shows is for who reads on the site, not for a printed guide. */
+@media print {
+    .md-typeset .lf-cloud-offer {
+        display: none;
+    }
+}
