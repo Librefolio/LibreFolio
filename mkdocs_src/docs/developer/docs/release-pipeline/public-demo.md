@@ -59,7 +59,7 @@ The limits are in `scripts/demo_day.py`:
 It waits for the other two jobs, and runs on a stable release only. It downloads `public-demo` and publishes it with
 `scripts/pages_site.py`.
 
-- **`DEMO_CLOUD_URL`**, a repository variable, optional: the `https://` address the «Cloud» link opens.
+- **`DEMO_CLOUD_URL`**, a repository variable, optional: the `https://` address of «Cloud». Empty, the address online stays.
 - **Of the two jobs of the demo, only this one may write** the repository. It installs no package.
 
 ### 🌿 One branch, two parts {: #one-branch }
@@ -69,8 +69,8 @@ The guide and the demo share `gh-pages`. Each command replaces its own part and 
 | Command of `dev.py` | Replaces | Keeps |
 |---------------------|----------|-------|
 | `mkdocs deploy` | The guide, at the root of the site | The demo, in `demo/` |
-| `mkdocs demo-publish` | The demo, in `demo/` | The guide |
-| `mkdocs demo-publish --links-only` | The «Cloud» link, one file | Everything else |
+| `mkdocs demo-publish` | The demo, in `demo/` | The guide, and the «Cloud» address |
+| `mkdocs demo-publish --links-only` | The «Cloud» address, one file | Everything else |
 
 - **Every publication leaves the branch as one commit** with no parent.
 - **Two publications at once**: the later push is refused, and it starts over from what is online, three times at most.
@@ -89,6 +89,9 @@ Nothing online changes when:
 
 ## 🔗 The «Cloud» link, by hand {: #cloud-link }
 
+One address, in the demo's `demo/links.json`, turns on two things: the button in the demo's bar, which opens it, and the
+box at the top of the guide's installation page, which has a link of its own.
+
 Run in a host terminal at the project root, with push access to the repository. It records and builds nothing, and the
 demo must already be online.
 
@@ -96,16 +99,19 @@ demo must already be online.
 ./dev.py mkdocs demo-publish --links-only --cloud https://example.com
 ```
 
-Without `--cloud`, it removes the link:
+Only `--no-cloud` turns both off:
 
 ```bash
-./dev.py mkdocs demo-publish --links-only
+./dev.py mkdocs demo-publish --links-only --no-cloud
 ```
 
-!!! warning "The next stable release sets the link again"
+A new demo published with neither option keeps the address online, and prints it. When there is none to keep, or it cannot
+be read, the demo goes out without one and a warning says so.
 
-    It takes it from `DEMO_CLOUD_URL`, and removes it when the variable is empty. To keep a link set by hand, change the
-    variable too.
+!!! warning "`DEMO_CLOUD_URL` wins at the next stable release"
+
+    When the variable has an address, the release puts it in the place of the one online. After a change by hand, give the
+    variable the same address, or empty it.
 
 ---
 
@@ -116,7 +122,7 @@ Without `--cloud`, it removes the link:
   of the `public-demo` artifact, kept 7 days, in `frontend/demo-site/`, then run, in a host terminal at the project root:
 
 ```bash
-./dev.py mkdocs demo-publish --cloud https://example.com   # without --cloud, the demo has no «Cloud» link
+./dev.py mkdocs demo-publish   # keeps the «Cloud» address online; --cloud https://example.com gives another
 ```
 
 ---

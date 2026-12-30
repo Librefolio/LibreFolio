@@ -3276,10 +3276,12 @@ class TestPublishing:
             ([], ["--version", "v1.2.0"]),
             (["--cloud", "https://cloud.example.com"], ["--version", "v1.2.0", "--cloud", "https://cloud.example.com"]),
             (["--links-only"], ["--links-only"]),
+            (["--links-only", "--no-cloud"], ["--links-only", "--no-cloud"]),
+            (["--no-cloud"], ["--version", "v1.2.0", "--no-cloud"]),
             (["--links-only", "--cloud", "https://cloud.example.com"], ["--links-only", "--cloud", "https://cloud.example.com"]),
             (["--links-only", "--cloud", ""], ["--links-only", "--cloud", ""]),
         ],
-        ids=["demo", "demo-with-a-link", "no-link", "another-link", "an-empty-address-is-not-no-link"],
+        ids=["demo", "demo-with-a-link", "neither-is-for-the-program-to-refuse", "no-link", "demo-without-a-link", "another-link", "an-empty-address-is-not-no-link"],
     )
     def test_the_demo_is_handed_to_the_same_program(self, tmp_path, options, expected):
         report = publish_with_dev(DEV_PY, tmp_path, "mkdocs", "demo-publish", *options)
