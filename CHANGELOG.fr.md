@@ -363,6 +363,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Tableau des actifs.** Le filtre de «Tx» ne recouvre plus le titre «Type», et l'étiquette du type s'affiche en entier. Les colonnes que l'on peut afficher (mesures de risque, «Unités/cotation») ont aussi la place pour leur titre.
 - **Actifs et taux de change.** Ouvertes directement, par rechargement ou depuis un favori, leurs listes et leurs pages affichent désormais le drapeau de chaque devise au lieu d'un drapeau blanc. Sur le Tableau de bord et la page d'un courtier, un montant affiché avant le chargement de la liste des devises ne reste plus sans symbole ni drapeau.
 
+#### 🗓️ Événements d'actif et éditeur de données
+
+- **Nouvel événement à partir d'un dividende ou d'un intérêt** : la valeur proposée est désormais par unité (le montant reçu ÷ la quantité détenue, multiplié par la base de cotation : pour 100 de nominal pour une obligation cotée ainsi). Auparavant, c'était tout le montant reçu. Quand elle ne peut pas être calculée, comme avec un montant dans une autre devise, le champ reste vide.
+
 #### 💱 Taux de change
 
 - **Page de la paire de change** : ouvrir une autre paire affiche ses propres fournisseurs, l'historique « Tout » et la vue enregistrée, et ferme l'éditeur de données, ou l'éditeur de taux ouvert de la paire précédente.

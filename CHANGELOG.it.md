@@ -363,6 +363,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Tabella degli asset.** Il filtro di «Mov.» non copre più il titolo «Tipo», e l'etichetta del tipo si legge per intero. Anche le colonne che si possono accendere (dati di rischio, «Unità/prezzo») hanno spazio per il loro titolo.
 - **Asset e tassi di cambio.** Aperti direttamente, ricaricando o da un segnalibro, i loro elenchi e le loro pagine ora mostrano la bandiera di ogni valuta invece di una bandiera bianca. Nella Dashboard e nella pagina di un broker, un importo mostrato prima che l'elenco delle valute sia caricato non resta più senza simbolo e bandiera.
 
+#### 🗓️ Eventi degli asset e l'editor dati
+
+- **Nuovo evento da un dividendo o un interesse**: il valore proposto ora è per unità (l'importo ricevuto ÷ la quantità posseduta, per la base di quotazione: per 100 di nominale per un'obbligazione quotata così). Prima era l'intero importo ricevuto. Se non si può calcolare, come con un importo in un'altra valuta, il campo resta vuoto.
+
 #### 💱 Tassi di cambio
 
 - **Pagina della coppia di cambio**: aprire un'altra coppia mostra i suoi provider, lo storico «Tutto» e la vista salvata, e chiude l'editor dei dati, o l'editor dei tassi aperto della coppia precedente.

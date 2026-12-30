@@ -363,6 +363,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Assets table.** The «Tx» filter no longer covers the «Type» title, and the type badge is shown whole. The columns you can switch on (risk figures, «Units/quote») have room for their titles too.
 - **Assets and exchange rates.** Opened directly, by a reload or a saved link, their lists and pages now show the flag of each currency instead of a white one. On the Dashboard and a broker's page, an amount drawn before the list of currencies has loaded no longer stays without its symbol and flag.
 
+#### 🗓️ Asset events and the data editor
+
+- **New event from a dividend or an interest**: the proposed value is now per unit (the amount received ÷ the quantity held, times the quote base: per 100 of nominal for a bond quoted that way). It used to be the whole amount received. When it cannot be worked out, as with an amount in another currency, the field stays empty.
+
 #### 💱 Exchange rates
 
 - **Exchange-rate pair page**: opening another pair shows its own providers, the «All» history and the saved view, and closes the data editor, or the open rates editor of the pair before.
