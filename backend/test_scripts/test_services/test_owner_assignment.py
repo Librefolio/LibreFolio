@@ -394,8 +394,9 @@ async def test_a_chosen_account_that_is_inactive_or_not_an_administrator_becomes
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("case", ["NOT_MANAGED", "OWNER_EMAIL_NOT_SET", "USER_NOT_FOUND", "EMAIL_TAKEN_BY_EMAIL", "EMAIL_TAKEN_BY_USERNAME", "EMAIL_TAKEN_BY_USERNAME_AND_NO_ACCOUNT"])
-async def test_a_missing_precondition_raises_and_changes_nothing(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch, case: str) -> None:
-    """A52-020: each of the four codes — the address taken by email in any A–Z case, or as a username (said also
+@pytest.mark.parametrize("keeping", [False, True], ids=["link", "password-kept"])
+async def test_a_missing_precondition_raises_and_changes_nothing(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch, case: str, keeping: bool) -> None:
+    """A52-020, for both ways of giving the instance (161-H2): each of the four codes — the address taken by email in any A–Z case, or as a username (said also
     when the account is not there: what to free comes before whom to name) —, raised before any write: no row changed, no token, no email."""
     print_section(f"A52-020: {case}")
     user_id = await _scene(engine, monkeypatch)
@@ -417,7 +418,7 @@ async def test_a_missing_precondition_raises_and_changes_nothing(engine: AsyncEn
     before = await _snapshot(engine)
 
     with pytest.raises(owner.OwnerAssignmentError) as raised:
-        await _assign(owner, engine, user_id, now=NOW)
+        await (_keep if keeping else _assign)(owner, engine, user_id, now=NOW)
 
     assert raised.value.code == expected
     assert await _snapshot(engine) == before and outbox.attempts == []
@@ -642,6 +643,142 @@ async def test_when_the_email_went_the_link_is_in_no_log(engine: AsyncEngine, ow
     text_of = repr(result)
     assert OWNER_EMAIL not in text_of and "assign_chosen" not in text_of and BACKUP_EMAIL not in text_of
     assert [field.name for field in dataclasses.fields(result)] == ["outcome", "user_id", "username", "email", "expires_at"]
+
+
+# =============================================================================
+# THE PASSWORD PROVED WHEN THE RESTORE WAS CONFIRMED (161-H2): ``assign_owner_keeping_password``
+# =============================================================================
+
+
+async def _keep(owner: ModuleType, engine: AsyncEngine, user_id: int, **keywords: Any) -> Any:
+    call = getattr(owner, "assign_owner_keeping_password", None)
+    assert call is not None, "red until 161-H2: instance_owner has no assign_owner_keeping_password"
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        return await call(session, user_id, **keywords)
+
+
+def _stamps(row: AccountToken) -> tuple[Any, ...]:
+    return tuple(ensure_utc(value) if value is not None else None for value in (row.created_at, row.expires_at, row.revoked_at, row.sent_at, row.consumed_at))
+
+
+@pytest.mark.asyncio
+async def test_a_proved_password_stays_and_everything_else_is_given_and_closed_as_ever(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, issued: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    """The whole treatment of A52-010, but for the password, which goes on opening the account, and the link: none is issued.
+    In its place one mark says that nobody has read the owner's mailbox yet, and a notice without a link goes there."""
+    print_section("161-H2: the password stays")
+    user_id = await _scene(engine, monkeypatch)
+    other_id = await _add_user(engine, "assign_other", STRANGER_EMAIL, admin=True, flag=True)
+    await _link(engine, user_id, other_id)
+    await _plant(engine, user_id, purpose=AccountTokenPurpose.EMAIL_VERIFICATION)
+    before = await _account(engine, user_id)
+    issued.clear()
+
+    with capture_logs() as events:
+        result = await _keep(owner, engine, user_id, now=NOW)
+
+    assert (result.outcome, result.user_id, result.username, result.email, result.expires_at) == ("password_kept", user_id, "assign_chosen", OWNER_EMAIL, None)
+    after = await _account(engine, user_id)
+    assert after.hashed_password == before.hashed_password and auth_service.verify_password(OLD_PASSWORD, after.hashed_password), "the password of the backup goes on opening the account"
+    assert (after.email, after.is_superuser, after.is_active, after.is_instance_owner, ensure_utc(after.email_verified_at)) == (OWNER_EMAIL, True, True, True, NOW)
+    assert after.session_version == before.session_version + 1, "its sessions end"
+    assert (await _account(engine, other_id)).is_instance_owner is False, "nobody else is the owner"
+    assert (await _links(engine, user_id), await _links(engine, other_id)) == (set(), set(PROVIDERS)), "the password was proved, the provider was not"
+    async with AsyncSession(engine) as session:
+        rows = list((await session.execute(select(AccountToken).where(AccountToken.user_id == user_id))).scalars())
+    assert not [row for row in rows if _live(row, NOW)], "no live link of any kind"
+    marks = [row for row in rows if row.purpose == RESET]
+    assert [(row.email, row.created_by_user_id, row.grants_admin, _stamps(row)) for row in marks] == [(OWNER_EMAIL, None, False, (NOW, NOW, NOW, None, None))], "one mark, born expired and revoked, never sent nor opened"
+    assert issued == [], "no link was issued"
+    assert [(mail.to, mail.user_id, mail.content.kind) for mail in outbox.attempts] == [(OWNER_EMAIL, user_id, "instance_restored")]
+    notice = outbox.attempts[0].content
+    shown = [word for word in ("assign_chosen", OWNER_EMAIL, BACKUP_EMAIL, "http", "token") if word in notice.text + notice.html + notice.subject]
+    assert shown == [], f"no link, and nothing of the backup's words: {shown}"
+    assert user_service.account_protection(after) == user_service.PAYING_ADMINISTRATOR and user_service._recorded_owner == user_id
+    assert _not_sent(events) == [] and not [word for word in (OWNER_EMAIL.lower(), BACKUP_EMAIL, "assign_chosen", marks[0].token_hash) if word in _log_text(events).lower()], "no address, name or hash in the log"
+
+
+@pytest.mark.asyncio
+async def test_the_mark_opens_nothing_even_to_whoever_knew_its_value(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Its hash comes from a value nobody has. Given a known one, the mark is refused all the same; the same row alive and not
+    withdrawn would be spent, so it is those two things that close it."""
+    user_id = await _scene(engine, monkeypatch)
+    await _keep(owner, engine, user_id, now=NOW)
+    known = "161h2-a-known-value"
+    async with engine.begin() as connection:
+        await connection.execute(text("UPDATE account_tokens SET token_hash = :value WHERE user_id = :id"), {"value": hash_token(known), "id": user_id})
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        for moment in (NOW - timedelta(seconds=1), NOW, NOW + timedelta(seconds=1)):
+            assert (await token_service.inspect_token(session, known, RESET, now=moment)).status == token_service.TokenStatus.REVOKED
+            assert await token_service.consume_token(session, known, RESET, now=moment) is None
+        assert await user_service.complete_password_reset(session, known, "Chosen-Pass-2026!", now=NOW) is None
+        await session.execute(text("UPDATE account_tokens SET revoked_at = NULL"))
+        assert await token_service.consume_token(session, known, RESET, now=NOW + timedelta(seconds=1)) is None, "born expired"
+        await session.execute(text("UPDATE account_tokens SET expires_at = '2026-01-16 00:00:00.000000'"))
+        assert await token_service.consume_token(session, known, RESET, now=NOW + timedelta(seconds=1)) is not None, "barrier: alive and not withdrawn, the same row is spent"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("why", "reason"), [("email-off", "email_off"), ("refused", "smtp_refused"), ("limit", "rate_limited"), ("unexpected", "internal_error")])
+async def test_a_notice_that_cannot_go_changes_nothing_of_what_was_given(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch, why: str, reason: str) -> None:
+    """The account is the owner's and its password opens it, whatever becomes of the notice: one warning says why it did not
+    go, without an address, a name or the command that sends a link, since there is none to send."""
+    user_id = await _scene(engine, monkeypatch, ready=why != "email-off")
+    outbox.failure = {
+        "refused": delivery.EmailDeliveryError(smtp.SmtpErrorCode.CONNECTION_FAILED),
+        "limit": delivery.EmailRateLimitedError(60.0),
+        "unexpected": RuntimeError(f"boom {OWNER_EMAIL} assign_chosen"),
+    }.get(why)
+
+    with capture_logs() as events:
+        result = await _keep(owner, engine, user_id, now=NOW)
+
+    assert result.outcome == "password_kept"
+    after = await _account(engine, user_id)
+    assert (after.email, after.is_instance_owner, auth_service.verify_password(OLD_PASSWORD, after.hashed_password)) == (OWNER_EMAIL, True, True)
+    assert len(await _resets(engine, user_id)) == 1, "the mark"
+    failed = _not_sent(events)
+    assert [event["reason"] for event in failed] == [reason] and "exc_info" not in failed[0] and "owner-link" not in failed[0]["event"], events
+    assert not [word for word in (OWNER_EMAIL.lower(), "assign_chosen") if word in _log_text(events).lower()], events
+
+
+@pytest.mark.asyncio
+async def test_the_notice_needs_no_public_address(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
+    """It holds no link, so an instance that does not know its own address sends it too, under LibreFolio's name."""
+    user_id = await _scene(engine, monkeypatch)
+    monkeypatch.delenv(PUBLIC_URL_VARIABLE)
+    with capture_logs() as events:
+        assert (await _keep(owner, engine, user_id, now=NOW)).outcome == "password_kept"
+    assert _not_sent(events) == [] and [mail.to for mail in outbox.attempts] == [OWNER_EMAIL], events
+
+
+@pytest.mark.asyncio
+async def test_an_account_without_a_password_gets_the_link(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
+    """There is nothing to keep, and the account would have no way in: the treatment of ``assign_owner_and_send_reset``."""
+    user_id = await _scene(engine, monkeypatch)
+    async with engine.begin() as connection:
+        await connection.execute(text("UPDATE users SET hashed_password = :value WHERE id = :id"), {"value": auth_service.NO_PASSWORD, "id": user_id})
+    assert (await _keep(owner, engine, user_id, now=NOW)).outcome == "sent"
+    assert [mail.content.kind for mail in outbox.attempts] == ["password_reset"]
+    rows = await _resets(engine, user_id)
+    assert len(rows) == 1 and _live(rows[0], NOW), "one live link, no mark"
+
+
+@pytest.mark.asyncio
+async def test_what_a_backup_planted_goes_and_forgot_password_works_a_second_later(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A reset link dated in the future, one opened, one withdrawn, all carrying the owner's address, and a mark: they are gone.
+    The new mark does not hold «forgot password» back, which the notice of that very moment tells the owner to use."""
+    print_section("161-H2: forgot password right after")
+    user_id = await _scene(engine, monkeypatch)
+    planted = [(await _plant(engine, user_id, created=created, state=state)).record.token_hash for created, state in ((NOW + timedelta(days=30), "live"), (NOW - timedelta(minutes=1), "consumed"), (NOW - timedelta(minutes=1), "revoked"))]
+    await _keep(owner, engine, user_id, now=NOW - timedelta(seconds=30))
+    await _keep(owner, engine, user_id, now=NOW)
+    rows = await _resets(engine, user_id)
+    assert len(rows) == 1 and rows[0].token_hash not in planted and _stamps(rows[0])[0] == NOW, "one row, the mark of the last call"
+    assert len(outbox.attempts) == 2, "a second call repeats the treatment, the notice included"
+    assert auth_service.verify_password(OLD_PASSWORD, await _hash(engine, user_id)), "and the password still stays"
+    async with AsyncSession(engine) as session:
+        assert await flows._held_back(session, user_id, NOW + timedelta(seconds=1)) is None, "«forgot password» is not held back"
+        assert await flows._recent_resets(session, user_id, NOW + timedelta(seconds=1)) == [], "the mark is not a link asked for"
 
 
 # =============================================================================
