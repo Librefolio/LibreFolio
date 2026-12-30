@@ -88,7 +88,7 @@ def _used_by(record: AccountToken) -> Optional[int]:
 async def list_links(session: AsyncSession, *, now: Optional[datetime] = None) -> list[AccountLinkView]:
     """Every account link, newest first, with its state at ``now`` and the usernames it refers to."""
     moment = now or utcnow()
-    records = list((await session.execute(select(AccountToken).order_by(AccountToken.created_at.desc(), AccountToken.id.desc()))).scalars().all())  # type: ignore[attr-defined]
+    records = list((await session.execute(select(AccountToken).where(token_service.ever_lived()).order_by(AccountToken.created_at.desc(), AccountToken.id.desc()))).scalars().all())  # type: ignore[attr-defined]
     states = {record.id: link_state(record, moment) for record in records}
     referenced: set[int] = set()
     for record in records:
