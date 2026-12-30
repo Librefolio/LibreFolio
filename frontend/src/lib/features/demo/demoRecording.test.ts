@@ -11,7 +11,7 @@ import {gunzipSync} from 'node:zlib';
 import {build} from 'esbuild';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {apiFingerprint, isRecorded, openSection, readRecording} from '../../../../scripts/demo/recording.mjs';
-import {prepareDemoSite} from '../../../../scripts/demo/build.mjs';
+import {DEMO_PREFIX, prepareDemoSite} from '../../../../scripts/demo/build.mjs';
 import {CATEGORIES, CURRENCIES, groupsIn, LEFT_OUT, NOT_IN_THE_DEMO, oldParts, partFolder, PARTS, partsOnDisk, PERIODS, pickParts, PORTFOLIO_PERIODS} from '../../../../scripts/demo/parts.mjs';
 import {writeSite} from '../../../../scripts/demo/site.mjs';
 import type {DemoManifest} from './demoBackend';
@@ -416,10 +416,13 @@ describe('the site', () => {
     it('is the demo build with the recording, its scripts there once, and an empty file of links', async () => {
         await prepareDemoSite(app());
         await write();
-        expect(readFileSync(path.join(site(), '200.html'), 'utf8').split('/demo/boot.js')).toHaveLength(2);
+        const first = readFileSync(path.join(site(), 'index.html'), 'utf8');
+        expect(first.split('/demo/boot.js')).toHaveLength(2);
+        expect(first).toContain('<meta name="robots" content="noindex" />');
         expect(readFileSync(path.join(site(), 'demo/links.json'), 'utf8')).toBe('{}');
-        // A static host gives this page for an address it has no file for: an asset's page opens again on reload.
-        expect(readFileSync(path.join(site(), '404.html'), 'utf8')).toBe(readFileSync(path.join(site(), '200.html'), 'utf8'));
+        // Each address has its own file, so a page opens again on reload; and one that is not there is the guide's to answer.
+        for (const page of ['dashboard.html', 'dashboard/index.html', 'brokers.html']) expect(readFileSync(path.join(site(), page), 'utf8'), page).toBe(first);
+        expect(['200.html', '404.html', 'robots.txt'].filter((name) => existsSync(path.join(site(), name)))).toEqual([]);
         expect(existsSync(path.join(site(), '.nojekyll'))).toBe(true);
         expect(JSON.parse(readFileSync(path.join(site(), 'demo/recording.json'), 'utf8'))).toEqual({recordedOn: DAY, api: 'abc', versions: ['v1.5.0'], missing: []});
         const {recordedOn, periods, portfolioPeriods, answers, refusals} = manifest();
@@ -430,11 +433,11 @@ describe('the site', () => {
 
     it('after a new recording has new addresses for all that changed: a browser that kept the old ones reads none of them', async () => {
         await prepareDemoSite(app());
-        const scripts = (page: string) => [...readFileSync(path.join(site(), page), 'utf8').matchAll(/<script src="(\/demo\/[^"]+)">/g)].map(([, address]) => address);
+        const scripts = (page: string) => [...readFileSync(path.join(site(), page), 'utf8').matchAll(new RegExp(`<script src="${DEMO_PREFIX}(/demo/[^"]+)">`, 'g'))].map(([, address]) => address);
         await write();
-        const before = scripts('200.html');
+        const before = scripts('index.html');
         expect(before.map((address) => address.replace(/=.*/, ''))).toEqual(['/demo/manifest.js?v', '/demo/boot.js?v']);
-        for (const page of ['index.html', '404.html']) expect(scripts(page)).toEqual(before);
+        for (const page of ['dashboard.html', 'settings/admin/backup/index.html']) expect(scripts(page)).toEqual(before);
 
         const again = section();
         again.keep(pieceOf(get('/api/v1/brokers')), {items: [{id: 1}]}, 'backend');
@@ -443,7 +446,7 @@ describe('the site', () => {
         again.keep(pieceOf(get('/api/v1/utilities/currencies?language=en')), {items: [{code: 'EUR'}, {code: 'KRW'}]}, 'backend');
         again.close();
         await write();
-        const after = scripts('200.html');
+        const after = scripts('index.html');
         expect(after[0]).not.toBe(before[0]);
         expect(after[1], 'the code is the same').toBe(before[1]);
         expect(Object.keys(manifest().answers)).toHaveLength(3);
