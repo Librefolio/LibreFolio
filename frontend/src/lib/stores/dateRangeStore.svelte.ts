@@ -31,7 +31,6 @@ interface Period {
 }
 
 const chosen = (choice: PeriodChoice): Period => ({...periodOf(choice), choice});
-const defaultPeriod = (): Period => chosen({preset: '3M'});
 
 /** Two dates and the badge they come from. «All» needs no badge to be known: its sentinels say it. */
 function periodFrom(start: string, end: string, choice: PeriodChoice | null): Period {
@@ -57,6 +56,16 @@ function saveToStorage({start, end, choice}: Period) {
     } catch {
         // Quota exceeded or private mode — ignore
     }
+}
+
+/**
+ * The period nobody chose, kept like a chosen one: the links between the pages write its dates in the address, and a
+ * reload the next day must know them for its own, not for a link somebody sent.
+ */
+function defaultPeriod(): Period {
+    const period = chosen({preset: '3M'});
+    saveToStorage(period);
+    return period;
 }
 
 /** The dates the address held when the module loaded: `seedFromUrl` reads the same address again. */
@@ -143,9 +152,6 @@ export function rollDateRange(): boolean {
 /** Reset account-local navigation state when the authenticated user changes. */
 export function resetDateRange(): void {
     _period = defaultPeriod();
-    if (typeof sessionStorage !== 'undefined') {
-        sessionStorage.removeItem(STORAGE_KEY);
-    }
 }
 
 registerClientSessionReset('dateRangeStore', resetDateRange);

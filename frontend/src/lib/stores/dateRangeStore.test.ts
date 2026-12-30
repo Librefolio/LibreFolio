@@ -112,6 +112,25 @@ describe('what the tab kept', () => {
     });
 });
 
+// The links between the pages carry the dates: an asset opened from the list has them in its address, nobody having touched the picker.
+describe('the period nobody chose, in the address of a page opened from another', () => {
+    it.each([
+        {name: 'a tab just opened', before: () => {}},
+        {name: 'another account in the same tab', before: (store: Store) => store.resetDateRange()},
+    ])('$name: loaded again the next day, it is still the last three months', async ({before}) => {
+        const store = await reload();
+        before(store);
+        const [start, end] = days(store);
+
+        address(start, end);
+        at('2026-12-30');
+        const again = await reload();
+
+        expect(again.getPeriodChoice()).toEqual({preset: '3M'});
+        expect(days(again)).toEqual(['2026-09-30', '2026-12-30']);
+    });
+});
+
 describe('while the page is open', () => {
     it('a badge moves to the new day, once', async () => {
         const store = await reload();
@@ -137,6 +156,6 @@ describe('while the page is open', () => {
         store.resetDateRange();
         expect(days(store)).toEqual(['2026-09-29', '2026-12-29']);
         expect(store.getPeriodChoice()).toEqual({preset: '3M'});
-        expect(sessionStorage.getItem(KEY)).toBeNull();
+        expect(sessionStorage.getItem(KEY)).not.toContain('1Y');
     });
 });
