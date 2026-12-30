@@ -169,6 +169,8 @@
         // The compared pairs' rates over the new period (the stores gap-detect: a period already seen asks nothing).
         if (fxPairSlugs.length > 0) void loadFxRateData();
     });
+    // A chosen badge stays true when the day changes with the page open.
+    onMount(() => dateRange.followToday());
     let dateStart = $derived(dateRange.start);
     let dateEnd = $derived(dateRange.end);
     let isMaxPending = $derived(dateRange.isMaxPending);
@@ -970,6 +972,8 @@
             <div class="contents" data-testid="assets-date-range">
                 <DateRangePicker
                     bind:activePreset={dateRange.activePreset}
+                    bind:customWindow={dateRange.customWindow}
+                    bind:drafting={dateRange.drafting}
                     bind:end={dateRange.end}
                     bind:start={dateRange.displayStart}
                     compact={true}
@@ -1049,6 +1053,7 @@
                     data-testid="risk-reload-button"
                     onclick={(event) => {
                         event.stopPropagation();
+                        dateRange.rollToToday();
                         labPanel?.reload();
                     }}
                 />
@@ -1150,6 +1155,7 @@
                     data-testid="assets-refresh-button"
                     onclick={(event) => {
                         event.stopPropagation();
+                        dateRange.rollToToday();
                         for (const a of assets) invalidateAssetPrices(a.id);
                         rearmMaxPendingBeforeReload();
                         void pageBusy.track('assets-refresh', async () => {

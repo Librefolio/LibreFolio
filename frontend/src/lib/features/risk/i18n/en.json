@@ -160,7 +160,8 @@
             "trackingError": "How far the asset's returns drift from the benchmark's, day by day: the dispersion of the difference, annualised.",
             "informationRatio": "The average difference from the benchmark divided by its dispersion, annualised: how regular the gap was. A dash when the gap never varied.",
             "sharpeWithRate": "How much average annual return above the risk-free rate for each unit of volatility: the pay for the risk taken, rises and falls alike.",
-            "sortinoWithRate": "How much average annual return above the risk-free rate for each unit of swing below that rate: it looks at the falls under the rate only, not at the rises."
+            "sortinoWithRate": "How much average annual return above the risk-free rate for each unit of swing below that rate: it looks at the falls under the rate only, not at the rises.",
+            "expectedReturnUnderAYear": "Annualised return: the average of the chosen period, scaled to a year. The period is shorter than a year, so this is a projection and not what the asset actually returned: it can even fall below −100%."
           },
           "axisReturn": "Average annual return",
           "period": {

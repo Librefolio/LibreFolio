@@ -80,6 +80,8 @@ A **date range picker** with start and end dates.
 - **3Y**, **5Y**, **10Y** (`durationFillPresets`) and **MTD**, **QTD**, **WTD** (`periodFillPresets`) fill the toolbar
   only when a JS measurement finds room to spare, never at the cost of an extra line
 - Start and end date text inputs
+- `bind:customWindow` holds the length of the custom badge, `bind:drafting` says a hand edit is under way: a page whose
+  badge [follows the day](../../state/app-state.md) binds both, with `bind:activePreset`
 
 **Used by**:
 

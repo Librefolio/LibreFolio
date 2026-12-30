@@ -185,6 +185,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The portfolio is measured as you really held it**: in «Am I being paid for this risk?» its figures, its beta and correlation, and the yearly bars against a benchmark now read its real history, day by day, no longer today's holdings projected into the past. Risk contribution and «What if…?» still use the holdings you have today.
 - On a wide screen, «Am I being paid for this risk?» draws the return by year beside the risk/return chart, which now has a title of its own.
 - **The Risk tab on a phone, one question at a time**: on a narrow screen the tab — Dashboard, brokers, an asset — shows one question, with arrows to the next and a menu that lists them all, each with its main figures. On a wide screen every question stays on the page and a bar with their names follows the scroll.
+- **The annual return over less than a year says it is a projection**: the help on «Ann. return», in the risk lab and in the **Risk** tab, explains that the average of a short period is scaled to a year, so it is not what the asset returned and can even fall below −100%.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
@@ -449,6 +450,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A broker list that cannot be loaded is now said on screen**, with **Retry**. The Dashboard and the Brokers page no longer look like an empty account, and the pages that still show data say it may be incomplete.
 - **Broker page, Info tab**: the account state («Active» or «Closed») is shown in your language.
 - The lighter text is now easy to read also on a selected row, on a grey badge and on a panel under the pointer, where it was too faint.
+- **A period chosen with its button stays up to today**: «1Y», «YTD», «All» or a length of your own now move on with the day, also with the page left open past midnight, on a page opened again, with **Refresh**, or with **Reload All** in the lists. Before, the dates stayed those of the day you chose them. Dates picked by hand never move.
 
 #### 📈 Charts
 

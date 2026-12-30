@@ -6,7 +6,8 @@
     import {_, i18nLoading, initI18n} from '$lib/i18n';
     import {syncCurrentLocation, trackNavigation} from '$lib/stores/app/navigationStore';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
-    import {seedFromUrl} from '$lib/stores/dateRangeStore.svelte';
+    import {getEnd, getStart, seedFromUrl} from '$lib/stores/dateRangeStore.svelte';
+    import {replaceHistoryDateRange} from '$lib/utils/url/dateRangeUrl';
     import {currentLanguage} from '$lib/stores/app/language';
     import {auth, isAuthenticated, isAuthInitialized, isSignOutRequested} from '$lib/stores/app/auth';
     import {appBootstrap} from '$lib/features/onboarding/appBootstrap.svelte';
@@ -80,7 +81,7 @@
         trackNavigation(nav.type, url ? url.pathname + url.search : undefined, from ? from.pathname + from.search : undefined);
         // On fresh page load (enter = bookmark/refresh/direct link), seed global date range from URL
         if (nav.type === 'enter' && url) {
-            seedFromUrl(url.searchParams);
+            if (seedFromUrl(url.searchParams)) replaceHistoryDateRange(getStart(), getEnd());
         }
     });
 

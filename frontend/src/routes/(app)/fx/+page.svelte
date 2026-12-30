@@ -108,6 +108,8 @@
         gotoDateRange(rawStart, rawEnd);
         void pageBusy.track('fx-period', () => fetchAllPairData());
     });
+    // A chosen badge stays true when the day changes with the page open.
+    onMount(() => dateRange.followToday());
     let dateStart = $derived(dateRange.start);
     let dateEnd = $derived(dateRange.end);
     let isMaxPending = $derived(dateRange.isMaxPending);
@@ -490,6 +492,7 @@
     async function handleRefreshAll() {
         refreshing = true;
         try {
+            dateRange.rollToToday();
             invalidateAllFxStores();
             rearmMaxPendingBeforeReload();
             // The charts on screen stay while their rates are asked again (`loading` keeps the page busy).
@@ -714,7 +717,20 @@
             <!-- DateRangePicker. Round 14 bugfix: `contents` (not `flex flex-1 ...`) — see
                  assets/+page.svelte's equivalent wrapper for the full explanation. -->
             <div class="contents" data-testid="fx-date-range-picker">
-                <DateRangePicker bind:activePreset={dateRange.activePreset} bind:end={dateRange.end} bind:start={dateRange.displayStart} compact={true} align="start" maxWidthTwoRow={420} {layoutMode} debugName="fxList" onchange={dateRange.onDateRangeChange} bind:effectiveMaxWidth={pickerMaxWidth} />
+                <DateRangePicker
+                    bind:activePreset={dateRange.activePreset}
+                    bind:customWindow={dateRange.customWindow}
+                    bind:drafting={dateRange.drafting}
+                    bind:end={dateRange.end}
+                    bind:start={dateRange.displayStart}
+                    compact={true}
+                    align="start"
+                    maxWidthTwoRow={420}
+                    {layoutMode}
+                    debugName="fxList"
+                    onchange={dateRange.onDateRangeChange}
+                    bind:effectiveMaxWidth={pickerMaxWidth}
+                />
             </div>
 
             <!-- Currency Filters — always grouped as a pair. shrink-0: never wrapped/squeezed by

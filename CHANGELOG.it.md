@@ -185,6 +185,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Il portafoglio è misurato come lo hai avuto davvero**: in «Sto venendo pagato per questo rischio?» le sue cifre, il beta, la correlazione e le barre per anno rispetto a un benchmark leggono ora la sua storia vera, giorno per giorno, e non più le posizioni di oggi riportate nel passato. Il contributo al rischio e «Cosa succede se…?» usano ancora le posizioni che hai oggi.
 - Su uno schermo largo, «Sto venendo pagato per questo rischio?» disegna il rendimento per anno accanto al grafico di rischio e rendimento, che ora ha un titolo suo.
 - **La scheda Rischio sul telefono, una domanda alla volta**: su uno schermo stretto la scheda — Dashboard, broker, un asset — mostra una domanda, con le frecce per la successiva e un menu che le elenca tutte, ognuna con le sue cifre principali. Su uno schermo largo tutte le domande restano sulla pagina e una barra con i loro nomi segue lo scorrimento.
+- **Il rendimento annuo su meno di un anno dice di essere una proiezione**: la spiegazione di «Rend. annuo», nel laboratorio di rischio e nella scheda **Rischio**, chiarisce che la media di un periodo breve è riportata a un anno, quindi non è quanto l'asset ha reso e può anche scendere sotto −100 %.
 
 #### 🎯 Ribilanciatore e Allocatore PAC
 
@@ -449,6 +450,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Se l'elenco dei broker non si carica, ora lo schermo lo dice**, con **Riprova**. La Dashboard e la pagina dei broker non sembrano più un account vuoto, e le pagine che mostrano ancora dati avvisano che possono essere incompleti.
 - **Pagina del broker, scheda «Info»**: lo stato del conto («Attivo» o «Chiuso») è mostrato nella tua lingua.
 - Il testo più chiaro ora si legge bene anche su una riga selezionata, su un badge grigio e su un pannello sotto il mouse, dove era troppo debole.
+- **Un periodo scelto con il suo pulsante arriva sempre a oggi**: «1A», «YTD», «Tutti» o una durata a tua scelta ora avanzano con il giorno, anche con la pagina lasciata aperta oltre la mezzanotte, riaprendola, con **Aggiorna** o, negli elenchi, con **Ricarica Tutto**. Prima le date restavano quelle del giorno in cui le avevi scelte. Le date scelte a mano non si spostano mai.
 
 #### 📈 Grafici
 
