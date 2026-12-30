@@ -22,6 +22,7 @@ import {asAdministrator, basketOf} from '../../scripts/demo/adminAnswers.mjs';
 import {withoutAssets} from '../../scripts/demo/assets.mjs';
 import {differences} from '../../scripts/demo/compare.mjs';
 import {withoutFiles} from '../../scripts/demo/icons.mjs';
+import {fitQuestion} from '../../scripts/demo/fit.mjs';
 import {packRisk, unpackRisk} from '../../scripts/demo/vary.mjs';
 import {OFFLINE_FX_PROVIDERS} from './galleryOfflineData';
 
@@ -327,8 +328,14 @@ export class DemoRecorder {
         return {status: 200, body: whole};
     }
 
-    /** The indexes the choice says cannot be measured in the period: the page never asks for them (`L3Benchmark`). */
-    private blockedIndexes({date_range, target_currency}: Json, asset_ids: number[]): Promise<ReadonlySet<number>> {
+    /** A question of the laboratory as it asks it once it knows which assets can be measured in the period; null for any other, or with all of them there. */
+    async fitted(request: DemoRequest): Promise<DemoRequest | null> {
+        const {scope, date_range, target_currency} = (request.body ?? {}) as Json & {scope?: {kind?: string; asset_ids: number[]}};
+        return scope?.kind === 'asset_set' ? fitQuestion(request, await this.unfit({date_range, target_currency}, scope.asset_ids)) : null;
+    }
+
+    /** The assets that cannot be measured in the period: the page never asks for them, as an index (`L3Benchmark`) or in a set. */
+    private unfit({date_range, target_currency}: Json, asset_ids: number[]): Promise<ReadonlySet<number>> {
         const name = JSON.stringify([date_range, target_currency, asset_ids]);
         const known = this.verdicts.get(name);
         if (known) return known;
@@ -351,7 +358,7 @@ export class DemoRecorder {
         }
         const one = pathOf(ask.url) === RISK ? splitComparisons(ask.body as Json) : null;
         if (one === null) return this.ask(ask);
-        const blocked = await this.blockedIndexes(ask.body as Json, one.map(indexOf));
+        const blocked = await this.unfit(ask.body as Json, one.map(indexOf));
         const answers: unknown[] = [];
         for (const body of one) {
             if (blocked.has(indexOf(body))) {

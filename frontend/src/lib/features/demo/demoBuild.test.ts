@@ -16,8 +16,8 @@ const APP_PAGE = readFileSync(path.join(FRONTEND, 'src/app.html'), 'utf8');
 type Bundle = Record<string, unknown>;
 const chunk = (code: string, modules: Record<string, {renderedLength: number}> = {}) => ({type: 'chunk', code, modules});
 /** Rollup's call: `this.error` ends the build. */
-function generate(enabled: boolean, bundle: Bundle) {
-    const {generateBundle} = demoPlugin({enabled});
+function generate(enabled: boolean, bundle: Bundle, plugin = demoPlugin({enabled})) {
+    const {generateBundle} = plugin;
     const context = {
         error(message: string): never {
             throw new Error(message);
@@ -40,7 +40,7 @@ describe('no trace of the demo in another build', () => {
         ['a word in a file that is not code', {'page.html': {type: 'asset', source: new TextEncoder().encode('__lfDemo')}}, 'page.html'],
     ])('%s ends the build', (_case, bundle, trace) => {
         expect(() => generate(false, bundle)).toThrow(trace);
-        expect(() => generate(true, bundle)).not.toThrow();
+        expect(() => generate(true, bundle)).not.toThrow(trace);
     });
 
     it('a module that Rollup dropped, the other modules and the translations are no trace', () => {
@@ -99,6 +99,36 @@ describe("the app's code in the demo", () => {
     });
 });
 
+describe('a stand-in nobody asks for ends the build: the app would meet the real one, and its addresses would leave the folder', () => {
+    const APP = path.join(FRONTEND, 'src/routes/+page.svelte');
+    const ALL = [...Object.keys(STOOD_IN), 'location'];
+    async function built(asked: string[], ssr: unknown = false) {
+        const plugin = demoPlugin({enabled: true});
+        const {configResolved, resolveId, transform} = plugin as unknown as {configResolved: (config: object) => void; resolveId: {handler: (name: string, importer: string) => unknown}; transform: {handler: (code: string, id: string) => Promise<unknown>}};
+        configResolved({build: {ssr}});
+        for (const name of asked) await (name === 'location' ? transform.handler('go(location.href)', APP) : resolveId.handler(name, APP));
+        return () => generate(true, {}, plugin);
+    }
+
+    it.each(ALL)('%s', async (name) => {
+        const others = ALL.filter((one) => one !== name);
+        const build = await built(others);
+        expect(build).toThrow(name);
+        for (const one of others.filter((other) => !name.includes(other))) expect(build, one).not.toThrow(one);
+    });
+
+    it('with all of them asked for the demo is built, and the half that runs on a server is not judged', async () => {
+        expect(await built(ALL)).not.toThrow();
+        expect(await built([], true)).not.toThrow();
+    });
+
+    it("a `location` that is the app's own name is not one", async () => {
+        const plugin = demoPlugin({enabled: true}) as unknown as {transform: {handler: (code: string, id: string) => Promise<unknown>}};
+        await plugin.transform.handler('use(asset.location)', APP);
+        expect(() => generate(true, {}, plugin as unknown as ReturnType<typeof demoPlugin>)).toThrow('location');
+    });
+});
+
 describe('the pages of the demo', () => {
     it("start with the recording and the demo's script, before any other", async () => {
         const page = await demoPage(APP_PAGE, 'app.html');
@@ -126,6 +156,10 @@ describe('the pages of the demo', () => {
         await expect(demoPage(APP_PAGE + APP_PAGE, '200.html')).rejects.toThrow('200.html');
     });
 
+    it('are refused when there is no link to take away: it would be written in another way, and still be there', async () => {
+        await expect(demoPage(APP_PAGE.replace('rel="manifest"', 'rel=manifest'), '200.html')).rejects.toThrow('rel="manifest"');
+    });
+
     it('the recording cannot close its own script', () => {
         const manifest = {recordedOn: '2027-02-11', answers: {'</script><script>alert(1)': 'a.json'}};
         const text = manifestScript(manifest);
@@ -149,6 +183,11 @@ describe('the site', () => {
         expect(['sw.js', 'manifest.json', 'robots.txt', 'index.html', 'logo.png', 'demo/boot.js'].map(has)).toEqual([false, false, false, false, true, true]);
         expect(readFileSync(path.join(folder, '200.html'), 'utf8')).toContain(DEMO_SCRIPTS);
         expect(readFileSync(path.join(folder, 'faces.css'), 'utf8')).toBe(CSS.replace("'/fonts", `'${DEMO_PREFIX}/fonts`));
+    });
+
+    it('is refused when no style asks a file of the site: the addresses would be written in another way', async () => {
+        for (const [name, text] of Object.entries({'200.html': APP_PAGE, 'faces.css': '@import "/fonts/a.css";'})) writeFileSync(path.join(folder, name), text);
+        await expect(prepareDemoSite(folder)).rejects.toThrow('url(');
     });
 
     it('is refused where there is no app', async () => {

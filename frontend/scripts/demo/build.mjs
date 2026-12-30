@@ -30,6 +30,7 @@ const INSTALL_LINK = /[ \t]*<link\b[^>]*\brel="manifest"[^>]*>\n?/g;
 export async function demoPage(html, name) {
     if (html.includes(DEMO_SCRIPTS)) throw new Error(`${name}: the demo's scripts are there already`);
     if (html.split(HEAD).length !== 2) throw new Error(`${name}: «${HEAD}», where the demo's scripts go, must be there once`);
+    if (html.search(INSTALL_LINK) === -1) throw new Error(`${name}: no <link rel="manifest"> to take away: gone from the app, or written in another way`);
     const {markupOnSite} = await addresses();
     return markupOnSite(html.replace(HEAD, `${HEAD}\n${NOT_SEARCHED}\n${DEMO_SCRIPTS}`).replaceAll(INSTALL_LINK, ''));
 }
@@ -67,13 +68,18 @@ export async function prepareDemoSite(folder) {
     if (!existsSync(page)) throw new Error(`${folder}: no page of the app`);
     writeFileSync(page, await demoPage(readFileSync(page, 'utf8'), APP_PAGE));
     const {onSite} = await addresses();
+    let moved = 0;
     for (const name of readdirSync(folder).filter((one) => one.endsWith('.css'))) {
         const file = path.join(folder, name);
         writeFileSync(
             file,
-            readFileSync(file, 'utf8').replaceAll(/(url\(\s*["']?)(\/[^"')]*)/g, (_all, before, address) => before + onSite(address)),
+            readFileSync(file, 'utf8').replaceAll(/(url\(\s*["']?)(\/[^"')]*)/g, (_all, before, address) => {
+                moved += 1;
+                return before + onSite(address);
+            }),
         );
     }
+    if (moved === 0) throw new Error(`${folder}: no style asks a file with url(/…): none does any more, or they are written in another way`);
     // `index.html` is made for the root alone: every page of the site is a copy of the other one (`pages.mjs`). A browser asks for
     // `robots.txt` at the root of a site only. The app's service worker would also answer for the guide.
     for (const file of ['index.html', 'robots.txt', 'sw.js', 'manifest.json']) rmSync(path.join(folder, file), {force: true});
