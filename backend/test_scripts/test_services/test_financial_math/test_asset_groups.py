@@ -60,16 +60,12 @@ def contribution(broker_id: int, **overrides) -> ContributionFacts:
         "held_at_end": True,
         "start_value": D("1000"),
         "end_value": D("1100"),
-        "end_cost": D("900"),
         "unrealized_delta": D("100"),
         "realized": None,
         "income": None,
         "fees": None,
         "period_pnl": D("100"),
-        "cost_sold": D("0"),
-        "sales": 0,
-        "exits": 0,
-        "moved_out_count": 0,
+        "new_money_base": D("1000"),
         "is_fully_sold": False,
         "opened": date(2025, 1, 1),
         "closed": None,
@@ -260,67 +256,66 @@ class TestGroupYieldOnCost:
 
 
 class TestGroupContributions:
-    def test_sums_and_return_on_the_summed_start_value(self):
+    def test_sums_and_return_on_the_summed_bases(self):
         # A +10 % on 1 000, B −10 % on 9 000 → −800 on 10 000 = −8 %.
         a = contribution(1, start_value=D("1000"), period_pnl=D("100"), unrealized_delta=D("100"))
-        b = contribution(2, start_value=D("9000"), period_pnl=D("-900"), unrealized_delta=D("-900"))
+        b = contribution(2, start_value=D("9000"), new_money_base=D("9000"), period_pnl=D("-900"), unrealized_delta=D("-900"))
         group = group_contributions([a, b], date_from=date(2026, 1, 1), end=END)
         assert group.period_pnl == D("-800")
         assert group.period_pnl_percent == D("-0.0800")
         assert group.unrealized_delta_percent == D("-0.0800")
-        assert group.start_value == D("10000")
+        assert (group.start_value, group.base) == (D("10000"), D("10000"))
 
     def test_brief_example_realized_is_the_sum_of_the_brokers(self):
         # Buy 10 @100 on A and 10 @200 on B, sell 5 on B @250: B's realized is 5 × (250 − 200) = +250. A single FIFO
         # over the two would say 5 × (250 − 100) = +750, a fake gain. The group takes the brokers' own figures.
-        a = contribution(1, held_at_start=False, start_value=D("0"), end_value=D("2500"), end_cost=D("1000"), unrealized_delta=D("1500"), period_pnl=D("1500"))
-        b = contribution(2, held_at_start=False, start_value=D("0"), end_value=D("1250"), end_cost=D("1000"), unrealized_delta=D("250"), realized=D("250"), period_pnl=D("500"), cost_sold=D("1000"), sales=1, exits=1)
+        a = contribution(1, held_at_start=False, start_value=D("0"), end_value=D("2500"), unrealized_delta=D("1500"), period_pnl=D("1500"))
+        b = contribution(2, held_at_start=False, start_value=D("0"), end_value=D("1250"), unrealized_delta=D("250"), realized=D("250"), period_pnl=D("500"))
         group = group_contributions([a, b], date_from=date(2026, 1, 1), end=END)
         assert group.realized == D("250")
         assert group.period_pnl == D("2000")
-        assert group.end_cost == D("2000")
 
     def test_an_internal_transfer_between_the_brokers_nets_out(self):
         # A → B inside the period: A's row gains the tract V − C (+50), B's loses it; the group sees only the asset's own move.
-        a = contribution(1, end_value=D("0"), held_at_end=False, unrealized_delta=D("50"), period_pnl=D("50"), is_fully_sold=True, exits=1, moved_out_count=1, closed=date(2026, 6, 1), closed_by="TRANSFER", closed_to_broker_id=2)
-        b = contribution(2, held_at_start=False, start_value=D("0"), end_value=D("1100"), unrealized_delta=D("50"), period_pnl=D("50"))
+        a = contribution(1, end_value=D("0"), held_at_end=False, unrealized_delta=D("50"), period_pnl=D("50"), is_fully_sold=True, closed=date(2026, 6, 1), closed_by="TRANSFER", closed_to_broker_id=2)
+        b = contribution(2, held_at_start=False, start_value=D("0"), new_money_base=D("0"), end_value=D("1100"), unrealized_delta=D("50"), period_pnl=D("50"))
         group = group_contributions([a, b], date_from=date(2026, 1, 1), end=END)
         assert group.period_pnl == D("100")
+        assert (group.base, group.period_pnl_percent) == (D("1000"), D("0.1000")), "the 1 000 of the start, not counted again where they went"
         assert group.is_fully_sold is False
         assert group.closed_by is None
 
     def test_closed_only_when_every_broker_is_closed(self):
-        a = contribution(1, held_at_end=False, end_value=D("0"), is_fully_sold=True, realized=D("100"), period_pnl=D("100"), cost_sold=D("1000"), sales=1, exits=1, opened=date(2025, 1, 1), closed=date(2026, 3, 1), closed_by="SELL")
-        b = contribution(2, held_at_end=False, end_value=D("0"), is_fully_sold=True, realized=D("100"), period_pnl=D("100"), cost_sold=D("1000"), sales=1, exits=1, opened=date(2025, 6, 1), closed=date(2026, 9, 1), closed_by="ADJUSTMENT")
+        a = contribution(1, held_at_end=False, end_value=D("0"), is_fully_sold=True, realized=D("100"), period_pnl=D("100"), opened=date(2025, 1, 1), closed=date(2026, 3, 1), closed_by="SELL")
+        b = contribution(2, held_at_end=False, end_value=D("0"), is_fully_sold=True, realized=D("100"), period_pnl=D("100"), opened=date(2025, 6, 1), closed=date(2026, 9, 1), closed_by="ADJUSTMENT")
         group = group_contributions([a, b], date_from=date(2026, 1, 1), end=END)
         assert group.is_fully_sold is True
         # the group closed when its last broker did
         assert group.closed_by == "ADJUSTMENT"
-        # +200 on the 2 000 that left, over 01/01 → 01/09 (243 days): (1.1)^(365/243) − 1
+        # +200 on the 2 000 of the start, over 01/01 → 01/09 (243 days): (1.1)^(365/243) − 1
         assert group.annualized_return == pytest.approx(D("0.1540"), abs=D("0.0005"))
 
-    def test_closed_base_leaves_out_the_moves_between_the_brokers(self):
-        # A moves all to B (counted tract), B sells all: the units left the group once, sold at B's cost.
-        a = contribution(1, held_at_end=False, end_value=D("0"), is_fully_sold=True, period_pnl=D("50"), unrealized_delta=D("50"), exits=1, moved_out_count=1, opened=date(2025, 1, 1), closed=date(2026, 4, 1), closed_by="TRANSFER", closed_to_broker_id=2)
-        b = contribution(2, held_at_start=False, start_value=D("0"), held_at_end=False, end_value=D("0"), is_fully_sold=True, realized=D("150"), unrealized_delta=D("-50"), period_pnl=D("100"), cost_sold=D("1000"), sales=1, exits=1, opened=date(2026, 4, 1), closed=date(2026, 9, 1), closed_by="SELL")
+    def test_a_closed_group_leaves_out_the_moves_between_the_brokers(self):
+        # A moves all to B, B sells all: 150 on the 1 000 of the start, over 01/01 → 01/09 (243 days).
+        a = contribution(1, held_at_end=False, end_value=D("0"), is_fully_sold=True, period_pnl=D("50"), unrealized_delta=D("50"), opened=date(2025, 1, 1), closed=date(2026, 4, 1), closed_by="TRANSFER", closed_to_broker_id=2)
+        b = contribution(2, held_at_start=False, start_value=D("0"), new_money_base=D("0"), held_at_end=False, end_value=D("0"), is_fully_sold=True, realized=D("150"), unrealized_delta=D("-50"), period_pnl=D("100"), opened=date(2026, 4, 1), closed=date(2026, 9, 1), closed_by="SELL")
         group = group_contributions([a, b], date_from=date(2026, 1, 1), end=END)
         assert group.is_fully_sold is True
         assert group.closed_by == "SELL"
-        assert group.annualized_return is not None  # base 1 000 (B's cost sold), 150 / 1 000 over 243 days
+        assert group.period_pnl_percent == D("0.1500")
+        assert group.annualized_return == pytest.approx(D("0.2336"), abs=D("0.0005"))
 
-    def test_a_unit_that_left_another_way_falls_back_to_the_general_rule_as_a_row(self):
-        # Two exits, one sale: no closed base (MF-A5) → the row's general rule, on the start value over the period:
-        # −100 / 1 000 over 01/01 → 16/11 (319 days) = 0.9^(365/319) − 1
-        a = contribution(1, held_at_end=False, end_value=D("0"), is_fully_sold=True, period_pnl=D("-100"), exits=2, sales=1, cost_sold=D("500"), opened=date(2025, 1, 1), closed=date(2026, 9, 1), closed_by="ADJUSTMENT")
-        group = group_contributions([a], date_from=date(2026, 1, 1), end=END)
-        assert group.annualized_return == pytest.approx(D("-0.1136"), abs=D("0.0005"))
+    def test_one_unknown_base_makes_the_group_s_unknown(self):
+        group = group_contributions([contribution(1), contribution(2, new_money_base=None)], date_from=date(2026, 1, 1), end=END)
+        assert group.period_pnl == D("200")
+        assert (group.base, group.period_pnl_percent, group.unrealized_delta_percent, group.annualized_return) == (None, None, None, None)
 
     def test_closed_too_short_to_annualize_is_unknown(self):
-        a = contribution(1, held_at_end=False, end_value=D("0"), is_fully_sold=True, realized=D("10"), period_pnl=D("10"), cost_sold=D("100"), sales=1, exits=1, opened=date(2026, 10, 1), closed=date(2026, 10, 10), closed_by="SELL")
+        a = contribution(1, held_at_end=False, end_value=D("0"), is_fully_sold=True, realized=D("10"), period_pnl=D("10"), opened=date(2026, 10, 1), closed=date(2026, 10, 10), closed_by="SELL")
         group = group_contributions([a], date_from=date(2026, 1, 1), end=END)
         assert group.annualized_return is None
 
-    def test_open_group_annualized_on_start_value_from_the_oldest_lot(self):
+    def test_open_group_annualized_on_its_base_from_the_oldest_lot(self):
         a = contribution(1, start_value=D("1000"), period_pnl=D("50"), oldest_open_lot=date(2024, 1, 1))
         b = contribution(2, start_value=D("1000"), period_pnl=D("50"), oldest_open_lot=date(2026, 2, 1))
         group = group_contributions([a, b], date_from=date(2025, 11, 16), end=END)
@@ -338,24 +333,23 @@ class TestGroupContributions:
 
 
 class TestGroupContributionsWithAShort:
-    def test_the_return_is_on_the_size_of_both_start_values(self):
+    def test_the_return_is_on_the_size_of_both_bases(self):
         """1 000 owned and 500 short at the start: 80 gained on 1 500 = 5.33 %, never 16 % of the 500 between them."""
         a = contribution(1, start_value=D("1000"), period_pnl=D("100"), unrealized_delta=D("100"), quantity_at_end=D("10"))
-        b = contribution(2, start_value=D("-500"), period_pnl=D("-20"), unrealized_delta=D("-20"), quantity_at_end=D("-5"), direction="SHORT")
+        b = contribution(2, start_value=D("-500"), new_money_base=D("500"), period_pnl=D("-20"), unrealized_delta=D("-20"), quantity_at_end=D("-5"), direction="SHORT")
         group = group_contributions([a, b], date_from=date(2025, 11, 16), end=END)
         assert (group.start_value, group.period_pnl) == (D("500"), D("80"))
         assert group.period_pnl_percent == group.unrealized_delta_percent == D("0.0533")
         assert group.annualized_return == pytest.approx(D("0.0533"), abs=D("0.0001")), "over exactly 365 days"
         assert group.direction == "LONG"
 
-    def test_opened_in_the_period_it_is_annualized_on_the_size_of_both_costs(self):
+    def test_opened_in_the_period_it_stands_on_what_was_paid_and_what_was_brought_in(self):
         """180 on 800 + 480 = 1 280, 14.06 %, over the 365 days from the older lot."""
         day = date(2025, 11, 16)
-        a = contribution(1, held_at_start=False, start_value=D("0"), end_cost=D("800"), period_pnl=D("200"), oldest_open_lot=day, quantity_at_end=D("10"))
-        b = contribution(2, held_at_start=False, start_value=D("0"), end_cost=D("-480"), period_pnl=D("-20"), oldest_open_lot=day, quantity_at_end=D("-5"), direction="SHORT")
+        a = contribution(1, held_at_start=False, start_value=D("0"), new_money_base=D("800"), period_pnl=D("200"), oldest_open_lot=day, quantity_at_end=D("10"))
+        b = contribution(2, held_at_start=False, start_value=D("0"), new_money_base=D("480"), period_pnl=D("-20"), oldest_open_lot=day, quantity_at_end=D("-5"), direction="SHORT")
         group = group_contributions([a, b], date_from=date(2025, 1, 1), end=END)
-        assert group.period_pnl_percent is None
-        assert group.end_cost == D("320")
+        assert group.period_pnl_percent == D("0.1406")
         assert group.annualized_return == pytest.approx(D("0.1406"), abs=D("0.0001"))
 
     @pytest.mark.parametrize(("owned", "direction"), [("3", "SHORT"), ("5", "LONG"), ("7", "LONG")])
@@ -366,9 +360,9 @@ class TestGroupContributionsWithAShort:
 
     def test_a_closed_group_tells_its_last_close(self):
         """The owned part sold in June, the short bought back in September: BUY, SHORT; 130 on 1 000 + 480 over 243 days."""
-        sold = {"held_at_end": False, "end_value": D("0"), "is_fully_sold": True, "sales": 1, "exits": 1, "opened": date(2026, 1, 1)}
-        a = contribution(1, **sold, period_pnl=D("100"), cost_sold=D("1000"), closed=date(2026, 6, 1), closed_by="SELL")
-        b = contribution(2, **sold, period_pnl=D("30"), cost_sold=D("480"), closed=date(2026, 9, 1), closed_by="BUY", direction="SHORT")
+        sold = {"held_at_end": False, "end_value": D("0"), "is_fully_sold": True, "opened": date(2026, 1, 1)}
+        a = contribution(1, **sold, period_pnl=D("100"), closed=date(2026, 6, 1), closed_by="SELL")
+        b = contribution(2, **sold, new_money_base=D("480"), period_pnl=D("30"), closed=date(2026, 9, 1), closed_by="BUY", direction="SHORT")
         group = group_contributions([a, b], date_from=date(2026, 1, 1), end=END)
         assert (group.is_fully_sold, group.closed_by, group.direction) == (True, "BUY", "SHORT")
         assert group.annualized_return == pytest.approx((1 + D("130") / D("1480")) ** (D("365") / D("243")) - 1, abs=D("0.0005"))
