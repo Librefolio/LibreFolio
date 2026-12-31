@@ -185,7 +185,7 @@ type ChartProps = ComponentProps<typeof PerformanceChart>;
 const decimal = (value: number) => value.toFixed(2);
 
 /**
- * `period_pnl_percent` as the backend sends it: `period_pnl / |start_value|`, four decimals. The fixture positions
+ * `period_pnl_percent` as the backend sends it for a position nothing entered in the period: `period_pnl / |start_value|`, four decimals. The fixture positions
  * below carry it; at the one decimal the chart prints, it reads as the chart's own division of the net by the start
  * value did, so the cases that read a net's return hold whichever of the two the chart takes. The P4 describe at the
  * end of the file pins which.
@@ -195,7 +195,7 @@ const periodReturn = (net: number, start: number) => (net / Math.abs(start)).toF
 /**
  * The four component fractions as the backend sends them (MF-P4b): `period_unrealized_delta_percent`,
  * `period_realized_gain_loss_percent`, `period_income_percent` and `period_fees_taxes_percent`, each the component over
- * `|start_value|`, rounded to four decimals as `period_pnl_percent` is, the costs one positive like `period_fees_taxes`.
+ * the base of `period_pnl_percent` (here `|start_value|`), rounded as it is, the costs one positive like `period_fees_taxes`.
  * Checked by hand on both fixture positions: no rounding boundary lies between a fraction and the chart's own division of
  * its component by the start value, so at the one decimal the tooltip prints both read EUR +28.6%, +18.3%, +7.4% and, the
  * costs shown negative, −1.1%; CHF −19.0%, then 0.0% three times. The cases that read a component's return therefore hold
@@ -1004,8 +1004,8 @@ describe('PerformanceChart figures in the interface language (M-18)', () => {
 /**
  * R17 / W8 / P4: the return printed beside a position's net P&L is `period_pnl_percent`, the backend's (MF-P).
  *
- * `AssetPeriodContribution.period_pnl_percent` is `period_pnl / |start_value|`, four decimals, null when the
- * position had no value at the start. The chart writes it ×100 in two places: after the net label drawn at the
+ * `AssetPeriodContribution.period_pnl_percent` is the net on the period's base (the start value + what entered), four
+ * decimals, null without a base. The chart writes it ×100 in two places: after the net label drawn at the
  * end of the row (`net-labels`), and after the amount of the tooltip's Period P&L row. It divides nothing itself:
  * a null or absent return prints no return at all, not the division the chart used to make.
  *
@@ -1082,8 +1082,8 @@ describe('PerformanceChart net return from period_pnl_percent (R17 / W8 / P4)', 
      * MF-P4b: each of the tooltip's four component rows prints the backend's own fraction beside its amount.
      *
      * `period_unrealized_delta_percent`, `period_realized_gain_loss_percent`, `period_income_percent` and
-     * `period_fees_taxes_percent` are each the component over `|start_value|`, rounded to four decimals as
-     * `period_pnl_percent` is, and null when the start value is null or 0 or when the component is null. Their sum may
+     * `period_fees_taxes_percent` are each the component on the base of `period_pnl_percent`, rounded to four
+     * decimals as it is, and null without a base or when the component is null. Their sum may
      * differ from `period_pnl_percent` in the last digit, so no return is rebuilt from the others. The costs fraction is
      * positive, like `period_fees_taxes`, and the costs row shows it negative, as it shows the costs money. The chart
      * writes each fraction ×100 at one decimal and divides nothing itself: a null or absent fraction leaves its row with
@@ -1130,7 +1130,7 @@ describe('PerformanceChart net return from period_pnl_percent (R17 / W8 / P4)', 
         };
         type Fraction = keyof typeof FRACTIONS;
 
-        /** What the backend sends on a position whose start value is 0. */
+        /** What the backend sends on a position without a base. */
         const NO_FRACTIONS: Record<Fraction, null> = {
             period_unrealized_delta_percent: null,
             period_realized_gain_loss_percent: null,
@@ -1180,8 +1180,8 @@ describe('PerformanceChart net return from period_pnl_percent (R17 / W8 / P4)', 
         });
 
         it('control, green before and after: with start_value 0 and every fraction null, each component row prints its amount and no return', async () => {
-            // Not a red. Today the chart prints no return on a start value that is not above 0, and the backend then sends
-            // every fraction null: this pins that reading the fractions leaves those rows bare.
+            // Not a red. An income-only row has no base, and the backend then sends every fraction null: this pins that
+            // reading the fractions leaves those rows bare.
             const option = latestFullOption(await mountChart(componentProbeProps({start_value: '0', period_pnl_percent: null, ...NO_FRACTIONS})));
 
             expect(componentSuffixes(option)).toEqual({unrealized: '', realized: '', income: '', costs: ''});

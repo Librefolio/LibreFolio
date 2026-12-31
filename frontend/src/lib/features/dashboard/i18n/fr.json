@@ -104,7 +104,7 @@
     "otherReconciliationResidual": "Autre / résidu de réconciliation",
     "annualizedReturn": "Annualisé",
     "annualizedReturnTooltip": "Rendement net annualisé (TCAC) de tous les lots encore ouverts de la position, de la première transaction à aujourd'hui — revenus moins frais inclus ; valorisé au coût en l'absence de prix. Pour comparer des positions détenues sur des durées différentes.",
-    "annualizedReturnPeriodTooltip": "Rendement net annualisé (TCAC) sur la fenêtre de détention de la position dans la période sélectionnée, pour comparer des périodes de durées différentes.",
+    "annualizedReturnPeriodTooltip": "Rendement net annualisé (TCAC) : le résultat de la période sur la valeur initiale plus tout ce qui est entré dans la position pendant la période, ramené à une année sur les jours où elle a été détenue dans la période. Une vente n'en retire rien. Pour comparer des positions détenues pendant des durées différentes.",
     "netWorthTooltip": "Titres à valeur de marché + liquidités (+ valeur en transit). Inclut les liquidités — non comparable au seul contre-valeur titres d'un relevé bancaire.",
     "yieldOnCost": "YOC",
     "yieldOnCostDisplayName": "Rendement sur coût (YOC)",
@@ -144,7 +144,7 @@
     "unrealizedUnsplit": "{currency}, non décomposé",
     "fxOnCash": "Effet de change sur les liquidités",
     "allocationNegativeCash": "Liquidités négatives : {amount}",
-    "startValueTooltip": "Valeur de la position au début de la période, calculée comme la colonne Valeur du Portefeuille ; 0 si la position n'existait pas encore. C'est la base des pourcentages de la période.",
+    "startValueTooltip": "Valeur de la position au début de la période, calculée comme la colonne Valeur du Portefeuille ; 0 si la position n'existait pas encore. Les pourcentages de la période portent sur cette valeur plus tout ce qui est entré dans la position pendant la période.",
     "endValueTooltip": "Valeur de la position à la fin de la période, calculée comme la colonne Valeur du Portefeuille ; 0 si la position était déjà fermée.",
     "transfersAtMarketValue": "Transferts à la valeur de marché",
     "positionsChart": {
