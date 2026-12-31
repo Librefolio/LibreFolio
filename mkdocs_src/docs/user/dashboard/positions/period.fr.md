@@ -49,7 +49,7 @@ clôturée depuis, les plus fortes variations en premier. LibreFolio la calcule 
 Ce qui n'appartient à aucune position a ses propres lignes :
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="positions-fx-on-cash" alt="Le tableau Autres effets de la période sous la liste de la Période : coûts non alloués et effet de change sur les liquidités pour un courtier, chacun avec sa catégorie, son P&L période et son courtier" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-fx-on-cash" alt="Le tableau Autres effets de la période sous la liste de la Période : effet de change sur les liquidités de deux courtiers et résidu de réconciliation, chacun avec sa catégorie et son P&L période" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 | Ligne | Ce qu'elle contient |
