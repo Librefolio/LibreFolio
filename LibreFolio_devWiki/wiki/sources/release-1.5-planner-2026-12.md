@@ -25,7 +25,7 @@ related:
 The planner folder of release 1.5 continues project 67 ([[sources/project67-rebalancer-ingest-2026-12]]) with what 1.4 had
 left out. It holds one plan with the consultant's answers to the work in progress, a page for the developer's review, and
 measurement notes. A second folder covers the split of the engine's two largest files. All measures are on invented
-portfolios; code claims were checked on `d08c40d29` (23/12/2026).
+portfolios; code claims were checked on `0bc432ad6` (23/12/2026).
 
 ## Key Takeaways
 

@@ -102,7 +102,7 @@ Only 3 touches required:
 
 ### Fixes included in this refactoring
 - **`_build_pytest_cmd` consistency**: 4 functions were manually building pytest commands with `[*pipenv_prefix(), "python", "-m", "pytest", ...]` instead of using the shared `_build_pytest_cmd()` helper. All now use the helper.
-- **`front-transaction` category**: new category added as part of this split. Maps to `transactions.spec.ts` (renamed `frontend/e2e/transactions/transactions-modals.spec.ts` in `bc362cf7f`, 2026-05-04). Run with `./dev.py test front-transaction transactions --ui`.
+- **`front-transaction` category**: new category added as part of this split. Maps to `transactions.spec.ts` (renamed `frontend/e2e/transactions/transactions-modals.spec.ts` in `a12b6a394`, 2026-05-04). Run with `./dev.py test front-transaction transactions --ui`.
 
 
 ## History — 2026-08 (figures corrected 2026-09-01)

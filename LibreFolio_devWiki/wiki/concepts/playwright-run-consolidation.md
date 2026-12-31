@@ -54,13 +54,13 @@ The failure mode is what makes this worth writing down:
 > Running out of heap shows up as **an unrelated test dying with `SIGABRT`** — a
 > failure that names the victim and never the cause.
 
-> 2026-11-07 lint: the V8 collector described above was replaced on 2026-08-30 (`b4d270735`, «measure Svelte
+> 2026-11-07 lint: the V8 collector described above was replaced on 2026-08-30 (`d5444804b`, «measure Svelte
 > branches, and stop double-counting»): the build under test is instrumented by `vite-plugin-istanbul`
 > (`COVERAGE_INSTRUMENT=1`), and the fixture reads `window.__coverage__` and writes one JSON per test, merged at the end
 > by `frontend/scripts/js-coverage-report.js`; monocart and `startJSCoverage` are gone. `_JS_COVERAGE_CHUNK = 8` and the
 > 8 GB `NODE_OPTIONS` are still in place (`_consolidate.py`, `playwright.config.ts`).
 
-> 2026-12-24 lint: the chunk is gone too (`834e7a193`, 2026-11-13): with the instrumented build a worker no longer
+> 2026-12-24 lint: the chunk is gone too (`3e90f7afc`, 2026-11-13): with the instrumented build a worker no longer
 > accumulates V8 coverage, so a group runs whole. The Node heap limit stays, one constant for every frontend job
 > (`NODE_HEAP_MB`, `scripts/cli_base.py`).
 
@@ -117,5 +117,5 @@ nothing. See [[problems/env-var-injection-point-duplicated]].
 | Single worker-count injection point | `scripts/test_runner/_common.py` — `apply_e2e_workers` |
 | Project selector in the inventory | `scripts/test_runner/_inventory.py` — `ALL_PROJECTS` |
 | Playwright config | `frontend/playwright.config.ts` |
-| Coverage collection (istanbul `window.__coverage__`, one JSON per test; monocart until `b4d270735`) | `frontend/e2e/fixtures/playwright.ts` |
+| Coverage collection (istanbul `window.__coverage__`, one JSON per test; monocart until `d5444804b`) | `frontend/e2e/fixtures/playwright.ts` |
 | Coverage merge and report | `frontend/scripts/js-coverage-report.js` |

@@ -41,7 +41,7 @@ still small enough for a new key to win; above it they never are.
 
 `NamedCache.clear()` **rebuilds the instance**: it replaces the theine `Cache` with a
 new one of the same `maxsize` and closes the old one, so its timer-wheel thread
-does not leak (`3c5e815e0`, 2026-08-13). Found by reading the library's source
+does not leak (`aa3750875`, 2026-08-13). Found by reading the library's source
 after the 19/20 boundary made it obvious the problem was in the admission path and
 not in the map.
 

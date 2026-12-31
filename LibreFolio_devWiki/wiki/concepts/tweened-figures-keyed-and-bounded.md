@@ -40,7 +40,7 @@ percentages in brackets, the net deposited capital, the cash balances, the «no 
    `TABLE_MOTION_MAX_ROWS`, about 400 animations at once; developer, 01/12/2026). Beyond, the cells jump; the same table
    moves at 25 per page and jumps with «All» on 300 rows — on purpose. Crossing the threshold mid-animation reaches the
    new value at once (`duration: 0`), which is the old jump, never a wrong value.
-4. **Reduced motion.** With `prefers-reduced-motion: reduce` every tweened figure jumps (78 TL-D, `8e41ab05d`): the
+4. **Reduced motion.** With `prefers-reduced-motion: reduce` every tweened figure jumps (78 TL-D, `015e4878b`): the
    duration becomes 0, which Svelte's `tweened` applies at once.
 5. **A new format is drawn at once** (the privacy toggle, the language): no movement for a change that is not a value.
 6. **Keep the grid still**: `tabular-nums` on the moving figures (86 ANIM 1c), so the digits do not shake the layout.
@@ -58,7 +58,7 @@ percentages in brackets, the net deposited capital, the cash balances, the «no 
 - The balances' `{#each}` had no key and was sorted by amount: a reorder moved a chip to another currency. Keyed by
   currency code.
 
-## Where it is used (b807ad21c)
+## Where it is used (5e243bd5f)
 
 Dashboard summary cards (brackets, net deposited via `KpiDivergingFlowBar numericValue`, cash balances, allocation
 list), the Allocation tab's base tiles, pie centre and map caption, the Exposure / Contribution / Other effects tables

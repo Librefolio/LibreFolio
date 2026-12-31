@@ -12,8 +12,8 @@ related: [features/F-107, decisions/pac-scip-searches-exact-replay-certifies, de
 > The PAC allocator ([[features/F-107]]; Release 2 workstream D, a Tool in `backend/app/services/pac_allocator/`) plans which assets to
 > buy with the available cash, across brokers and currencies, with SCIP as the search engine and a Decimal-exact
 > replay (`evaluate_exact_candidate`) as the only referee of feasibility and of every reported number. This page
-> records the rounding contract fixed on 2026-10-09 (plan *PacRoundingDirectionFix*, merged in `fb122bb30`, train 26;
-> the plan folder `Phase_1.1-1.2/13_pacAllocator/` is still active). Checked against the code at `111c2c8f3`.
+> records the rounding contract fixed on 2026-10-09 (plan *PacRoundingDirectionFix*, merged in `1cb2eafcf`, train 26;
+> the plan folder `Phase_1.1-1.2/13_pacAllocator/` is still active). Checked against the code at `d0b10a53e`.
 
 ## Context — the optimizer was mining the rounding
 
@@ -48,7 +48,7 @@ ordered currency pair, A2 of project 67, `build_conversions` in `planner_report.
 
 ### The same direction inside SCIP
 
-> *Superseded in 1.4 (project 67, `a1cb381c8`; the PAC since SLIP):* money is continuous in SCIP and each rounded
+> *Superseded in 1.4 (project 67, `0e77837fd`; the PAC since SLIP):* money is continuous in SCIP and each rounded
 > posting keeps one minor unit back; the integer rows below are gone (`_posted_units_term` no longer exists), and
 > `FX_CREDIT_POSITIVE` remains as a row on the continuous credit —
 > [[decisions/planner-continuous-money-reserve-and-wide-model]]. The table of directions (rule (a)) still holds in the
@@ -91,7 +91,7 @@ valuation currency V beats the direct rate beyond that error:
 `rate(c→q)·(1−s)·rate(q→V) > rate(c→V)·(1+β)`, with **β = h·(1/R₁ + 1/R₂ + 1/R₃) + 3·u** over the three stored
 values, **h = 10⁻¹⁰** (one whole unit of the tenth decimal) and u = 10⁻¹⁴ → issue **`allocation.fx_rate_inconsistent`**.
 The units are whole because a stored rate is cut, never rounded: an old row can be almost one unit of the tenth decimal
-low, and read the other way round too high by as much (`_FX_STORED_RATE_UNIT`, `5a4a640ef4`). Inside the band
+low, and read the other way round too high by as much (`_FX_STORED_RATE_UNIT`, `122bb98ac3`). Inside the band
 the cross rate is accepted and the conversion is **planned at the triangle**:
 `calculate_planning_fx_rate()` (`numeric.py`) returns **min(spot·(1−s), val(origin)/val(destination))**, so even an
 accepted cross rate creates no value; the published spot stays the user's, and `spread_loss` is 0 at the triangle.

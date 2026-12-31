@@ -57,8 +57,8 @@ known meaning.
 
 - Rule 6 of `.claude/skills/brim-plugin/SKILL.md` and the developer guide's section «A tax refund is interest»
   (`#tax-refund-interest`) state it for every future plugin.
-- Trade Republic 1.2.0 (`27c456290`), Scalable and Scalable overnight 1.2.0 (`1f5214422`), XTB 2.1.0 (`472ce5b8e`,
-  lot 83-B, 24/11/2026) apply it. Skill commit: `53ab6b90a`; the four-language rule for info notes: `33fe84540`.
+- Trade Republic 1.2.0 (`2867ecef3`), Scalable and Scalable overnight 1.2.0 (`60b769fe0`), XTB 2.1.0 (`a866e43bd`,
+  lot 83-B, 24/11/2026) apply it. Skill commit: `54d5d61f8`; the four-language rule for info notes: `f522cff44`.
 - A user who imported Scalable refunds before 1.4 sees them as deposits; importing again does not change them.
 
 ## Source files

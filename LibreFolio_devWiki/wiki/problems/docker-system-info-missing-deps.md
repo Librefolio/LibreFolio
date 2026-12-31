@@ -101,7 +101,7 @@ docker run --rm librefolio:latest cat /app/VERSION   # non-empty, matches image 
 ## Related
 See [[problems/docker-entrypoint-gid20-collision]] — a *separate*,
 unrelated bug discovered while verifying this fix (it blocked
-`docker compose up` on macOS hosts; resolved since `9c5809792`, 2026-09-01).
+`docker compose up` on macOS hosts; resolved since `b4317c468`, 2026-09-01).
 
 ## Source files
 

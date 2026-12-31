@@ -18,7 +18,7 @@ related:
 
 # Source: R3-SP-D Plan Chain — FormModal Props + Event Picker + WAC FX Feedback + Bugfixes
 
-> **Ingested**: 2026-06-04 @ `ac37afe7e`
+> **Ingested**: 2026-06-04 @ `1e1578f70`
 > **Status**: ✅ ALL DONE (2026-06-01 → 2026-06-04)
 > **Origin**: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/`
 > **Previous in the chain**: [[sources/r2-sp-c-bugfix-chain]] · **Master plan**: [[sources/r2-walktest-feedback-master]]

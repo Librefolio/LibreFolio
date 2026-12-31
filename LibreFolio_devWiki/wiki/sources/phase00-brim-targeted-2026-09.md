@@ -14,7 +14,7 @@ related:
 
 ## Summary
 
-One short plan (~220 lines), delivered in `3ba02b743` (merge `3ac264409`, 2026-09-10) and archived on 2026-10-09.
+One short plan (~220 lines), delivered in `2b791e8ae` (merge `7986b5ddd`, 2026-09-10) and archived on 2026-10-09.
 
 ## Key takeaways
 
@@ -33,7 +33,7 @@ One short plan (~220 lines), delivered in `3ba02b743` (merge `3ac264409`, 2026-0
 ## Residuals (backlog 38)
 
 L10 — a stale `TODO(P2-refactor) … nested trade-resolution closures` comment in `broker_credit_agricole.py`; the
-closures are gone (verified at `b0635b0cf`).
+closures are gone (verified at `a6b885f6a`).
 
 ## Wiki pages updated
 

@@ -44,10 +44,10 @@ ordered layers that use one another.")
 - **`utils/` holds leaf functions only: they never import services.** Anything that needs FX, assets or other
   services belongs to a service layer, such as `financial_math/` ([[decisions/financial-math-one-home]]). The rule is
   in `.claude/rules/backend.md` (then a `.github` instructions file), at the end of the «Financial Math — One Home» section (commit
-  `d60686cd6`).
+  `118fcc22b`).
 - This is also why P put the average cost in a *service* layer and not in `utils/financial/`: it calls the FX service
   ([[decisions/financial-math-single-average-cost]], «Placement»).
-- At `4bc7be91b` the code already follows the rule, with one exception: the `utils` modules import only other
+- At `248db0e61` the code already follows the rule, with one exception: the `utils` modules import only other
   `utils` modules, except `decimal_utils.py`, whose truncation to the database precision imports `db.models`
   (`FxRate`, `PriceHistory`). And `fx.py` still imports `clear_cache` lazily in three places, "to avoid a utils→services
   import cycle", although it already imports `get_ttl_cache` from `cache_utils` at the top and `cache_utils` imports no
@@ -55,7 +55,7 @@ ordered layers that use one another.")
 
 ### BU1 — delivered (2026-10-12, train 50)
 
-- **One commit**, `25e19856d` ("refactor(utils): group utils into typed folders"), merged with train 50 (`983cd4afd`):
+- **One commit**, `86c7c9417` ("refactor(utils): group utils into typed folders"), merged with train 50 (`a8f088324`):
   `utils/asset/{sector,geo,identifier,translation}.py`, `utils/fx/currency.py`, `utils/runtime/{version,network,cache}.py`.
   `datetime_utils`, `json_utils` and `decimal_utils` stay at the root; no `_utils` suffix inside the folders; the three
   new `__init__.py` hold only a docstring, and the root's docstring states the leaf rule and the map. The developer
@@ -73,7 +73,7 @@ ordered layers that use one another.")
 
 ### BU2 — delivered (2026-10-12, train 53)
 
-- **One commit**, `3f3706b54` ("refactor(db): move DB precision out of utils"), merged with train 53 (`587ebe2fc`):
+- **One commit**, `79739a6b1` ("refactor(db): move DB precision out of utils"), merged with train 53 (`bd5450c52`):
   `get_model_column_precision`, `truncate_to_db_precision`, `truncate_priceHistory` and `truncate_fx_rate` moved
   unchanged from `utils/decimal_utils.py` to the new `backend/app/db/precision.py`, next to the models they read.
   `decimal_utils.py` keeps only `parse_decimal_value` and no longer imports `db.models`, SQLModel or SQLAlchemy, so
@@ -95,7 +95,7 @@ ordered layers that use one another.")
 - The method held for both lots, as for T-1: one commit of renames only, then one for what is not a rename, with the
   backend suite identical as the gate.
 - 2026-11-11: the lane-63 analysis of `utils/` found nothing more safe to move; `merged_spans` became one leaf,
-  `utils/day_spans.py` (`50b9be4fa`) — [[decisions/code-reorder-1-4-pure-moves]].
+  `utils/day_spans.py` (`067a958c9`) — [[decisions/code-reorder-1-4-pure-moves]].
 
 ## Links
 

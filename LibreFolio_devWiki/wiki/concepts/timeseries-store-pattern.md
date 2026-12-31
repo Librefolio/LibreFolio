@@ -30,7 +30,7 @@ class TimeSeriesStore<T extends TimeSeriesPoint> {
 
 > 2026-11-07 lint: the class has since grown `markFetched(start, end)` (intervals fetched, even when empty),
 > `getMissingIntervals(start, end)`, `markStale()` / `isStale` (a price catch-up marks the store stale and keeps its
-> points — [[concepts/stale-while-revalidate-page-cache]], `3c5f5140f`, 2026-10-17) and a `generation` counter renewed
+> points — [[concepts/stale-while-revalidate-page-cache]], `573c90a07`, 2026-10-17) and a `generation` counter renewed
 > by `invalidateAll()`, `invalidateRange()` and `markStale()` (N64, signal-result cache). `removeFxStore()` returns a
 > `boolean`.
 

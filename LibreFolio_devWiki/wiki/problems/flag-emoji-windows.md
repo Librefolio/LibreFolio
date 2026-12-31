@@ -44,7 +44,7 @@ system falls back to Segoe UI Emoji, which prints the two letters.
   CSS. With a unicode-range face only the flags subset can load, and only where a flag is displayed.
 - The old `.emoji-flag` stack put emoji families **before** the text font. Apple Color Emoji (and Noto's subset 2)
   draw digits, `#` and `*` — measured with CDP: inside `.emoji-flag` the digits came from Apple Color Emoji.
-- `963b83d9a` (2026-05-27) put Apple first for iOS; a later local rule in `TransactionsTable.svelte` put Noto first
+- `274af030d` (2026-05-27) put Apple first for iOS; a later local rule in `TransactionsTable.svelte` put Noto first
   again (downloading Noto on Apple devices too). Removed.
 
 ## Prevention
@@ -56,7 +56,7 @@ system falls back to Segoe UI Emoji, which prints the two letters.
   `sans-serif`), and its HTML tooltips carry an inline `font: … sans-serif`. Flags there (signal legends, the
   geography map, allocation history) are not covered yet — backlog **K-13** (a global `textStyle.fontFamily` plus
   `document.fonts.load` before drawing); a tooltip flag wrapped in `.emoji-flag` is.
-  *2026-11-07 lint: K-13 is fixed — `052e16485` (2026-10-16) gives every chart `CHART_FONT_FAMILY` (`'LF Flags'`
+  *2026-11-07 lint: K-13 is fixed — `f02349a05` (2026-10-16) gives every chart `CHART_FONT_FAMILY` (`'LF Flags'`
   first, then ECharts' own default) from `frontend/src/lib/components/charts/chartFont.ts`, loads the face before the
   first paint, and `chartFlagFont.test.ts` gates it.*
 - **Known gaps (K-14)**: a few hand-written monospace stacks still lack `'LF Flags'` (e.g. `CompactCashCell`,
@@ -76,7 +76,7 @@ follows `'LF Flags'` in every stack: one self-hosted Noto subset holding only th
 
 ## History
 Phase 5 loaded `Noto Color Emoji` from Google Fonts and applied it through `.emoji-flag` to flag containers only,
-with Noto first; `963b83d9a` reordered it Apple-first for iOS. Both are superseded by the solution above.
+with Noto first; `274af030d` reordered it Apple-first for iOS. Both are superseded by the solution above.
 
 ## Source
 `LibreFolio_developer_journal/librefolio/knowledge_base/05_project_conventions.md` — "Emoji Bandiera (Windows Fix)" section;

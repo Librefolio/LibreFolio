@@ -34,7 +34,7 @@ The activation-preserving modern path was treated as a prerequisite instead of o
 > `writePreparedAiExport`) in `aiExportClipboard.ts`; `aiExportClipboardV2.ts` was removed.* *In 1.5 `copyAiExport` is gone as well: a page calls `prepareAiExport`, then
 > `writePreparedAiExport`, so the prepared text outlives a refused copy.*
 
-> *1.4 follow-up (78 TL, 25/11/2026, `f35279a69`): when the browser refuses the copy (window not focused),
+> *1.4 follow-up (78 TL, 25/11/2026, `b54771b38`): when the browser refuses the copy (window not focused),
 > `AiExportMenu.svelte` keeps the prepared text and its context (`copyRefused`); «Copy the ready text» writes it without
 > a new snapshot request.*
 

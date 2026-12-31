@@ -36,10 +36,10 @@ nothing to undo. A clean clone ran the same merge without an error.
 ## Solution — a workaround
 
 The coordinator resumed with train 71b, whose merge step retries up to 5 times when the merge dies before starting.
-Train 71 then integrated (`91b3be2bc`, gates green). The retry lives in the coordinator's train script, outside the
+Train 71 then integrated (`da5b93645`, gates green). The retry lives in the coordinator's train script, outside the
 repository: nothing in the code changed.
 
-*Update (2026-10-13, `229dd38c1`)*: the rule is now in the repository, in the coordinator agent's section «When
+*Update (2026-10-13, `1c56042f4`)*: the rule is now in the repository, in the coordinator agent's section «When
 `git merge` dies with «stash failed»». The developer decided that the coordinator **asks them first**, because they may be
 working in that checkout — an IDE commit, a refresh, a Git command of their own. A retry without asking happens only
 when they have said they are away and have delegated the merges, as in an overnight train; it is then recorded in the
@@ -59,6 +59,6 @@ to verifying the merge afterwards; they live there and are not repeated here.
 
 | Role | Path |
 |------|------|
-| The procedure, section «When `git merge` dies with «stash failed»» (`229dd38c1`) | `.claude/agents/release-coordinator.md` |
+| The procedure, section «When `git merge` dies with «stash failed»» (`1c56042f4`) | `.claude/agents/release-coordinator.md` |
 | Git 2.53.0: `save_state()` and its call | [builtin/merge.c](https://github.com/git/git/blob/v2.53.0/builtin/merge.c#L341-L366), [l. 1784](https://github.com/git/git/blob/v2.53.0/builtin/merge.c#L1784) |
 | Git 2.53.0: `git stash create` writes the index | [builtin/stash.c](https://github.com/git/git/blob/v2.53.0/builtin/stash.c#L1429-L1450) |

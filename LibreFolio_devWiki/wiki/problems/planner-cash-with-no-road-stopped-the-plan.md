@@ -16,7 +16,7 @@ related:
 # Problem: cash with no road to a purchase stopped the plan
 
 ## Symptom
-After SLIP moved the PAC onto the common engine (A2b, `bcfe51665`, 02/12/2026), the PAC lets the user select a Broker's
+After SLIP moved the PAC onto the common engine (A2b, `79c39ad7f`, 02/12/2026), the PAC lets the user select a Broker's
 cash that has **no road** to any purchase: no buy route on that Broker, no declared funding route out of it. Nine hand
 drafts (a Broker with 2 000 € that cannot be invested; targets 30/30/40 %; 0–100 € of contribution) showed it: five
 ended in an engine error, one was refused at the entry check («the minimums exceed the base»), and three published
@@ -44,17 +44,17 @@ Three separate defects, and one choice that is not a defect (consultant's re-rea
 ## Solution
 The developer kept the base (02/12/2026, evening): «la UI attuale già permette di scegliere la liquidità dei broker che
 si vuole usare; se un utente non vuole usare quella liquidità, è giusto che possa non farlo». One lot, train 10
-(`711d149ab` … `a5b00f629`):
+(`03d248577` … `d99dd8698`):
 
-- **A row with no decision is decided as a constant** (`711d149ab`, `cells._add_nonnegative_row`): true needs no row;
+- **A row with no decision is decided as a constant** (`03d248577`, `cells._add_nonnegative_row`): true needs no row;
   false makes the model infeasible by name.
-- **No-road cash is counted at its final value** (`718f232c6`, `evaluation/economics.py`). What it loses on the way —
-  its own conversion's spread and rounding — is a cost of the plan, published as **`trapped_loss`** (`f8a9cccba`):
+- **No-road cash is counted at its final value** (`d07c8f66c`, `evaluation/economics.py`). What it loses on the way —
+  its own conversion's spread and rounding — is a cost of the plan, published as **`trapped_loss`** (`56b2938ac`):
   `trapped_loss = max(0, trapped_funding − V)`, where `V` is the final value of the no-road cells plus the no-road
   contributions. In a cell partly reachable (a route with a cap) **the base pays first**: the no-road part is the last to
   lose. The identity becomes `uninvested = free + reserves + losses + rounding − trapped_loss`; the schema holds
   `0 ≤ trapped_loss ≤ trapped_funding`, and the accounts also require `trapped_loss ≤ F − W`.
-- **The minimums check counts** no-road cash of the same Broker that a conversion can reach (`2c7f5308e`,
+- **The minimums check counts** no-road cash of the same Broker that a conversion can reach (`af47753aa`,
   `limits.check_minimums_exceed_reference`, `limits.trapped_cash_by_cell`).
 - In the PAC the allocation table's «Costs of the base» is `F − W − trapped_loss`, what the base lost; the Rebalancer
   keeps `F − W`. The «Costs and fees» tile stays `F − W` in both Tools.

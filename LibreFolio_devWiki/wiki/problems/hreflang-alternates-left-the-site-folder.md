@@ -30,7 +30,7 @@ the `..` climbed out of `/LibreFolio/`.
 
 Resolve each relative alternate from the **page's own address**, `urljoin(site_url + page.url, href)`, so the site's
 path is kept; absolute ones are left as they are. After the fix every alternate of the built site (4 158, the 404
-page excluded) sits under `/LibreFolio/`. Commit `b28622149`.
+page excluded) sits under `/LibreFolio/`. Commit `34d98c4b4`.
 
 ## Prevention
 

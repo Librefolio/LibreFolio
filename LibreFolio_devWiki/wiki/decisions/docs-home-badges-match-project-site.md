@@ -25,19 +25,19 @@ claims for one project read as two projects.
 - The markup is a list (`<ul class="project-badges">` with an `aria-label`), the icons inline SVG, `aria-hidden`.
 - **Icon colours come from the roles**, not from hand-written hex: the lock in the text role (the brand green would
   vanish on the dark card), the code in amber, the brokers in the link role (`--lf-link`).
-- Translated in it, fr, es (`be77ff9e8`).
+- Translated in it, fr, es (`6f2171cd3`).
 
 ## Consequences
 
 - The brokers icon first used `--lf-focus` as a workaround, because `--lf-link` kept its light value under the docs'
-  dark scheme; once the theme hook was fixed it went back to `--lf-link` (`b6215da03`). See
+  dark scheme; once the theme hook was fixed it went back to `--lf-link` (`a654a9e79`). See
   [[problems/derived-css-properties-resolve-where-declared]].
 - The *Stay updated?* box of the same home shows live download, Watch and Star numbers since 09/12/2026:
   [[decisions/docs-home-download-stats-from-stats-branch]].
 
 ## Links
 
-- Commits: `ba544c36c`, `be77ff9e8`, `7666f3421`, `b6215da03`. Summary: [[sources/wave8-9-release-1.3-closing-2026-11]]
+- Commits: `3c5c629c5`, `6f2171cd3`, `efb1c77b4`, `a654a9e79`. Summary: [[sources/wave8-9-release-1.3-closing-2026-11]]
 
 ## Source files
 

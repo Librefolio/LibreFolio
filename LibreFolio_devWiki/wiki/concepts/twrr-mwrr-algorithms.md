@@ -31,7 +31,7 @@ As part of Phase 09 (Dashboard), LibreFolio introduces proper financial performa
    - Calculates the discount rate that makes the present value of all cash flows equal to the final portfolio value.
    - Accounts for the size and timing of cash flows.
    - Evaluates the user's specific performance (including their timing decisions).
-   - Solved in `returns.py` (`d82c0e920`, 2026-10-15): Newton-Raphson, kept only when the present value really vanishes at
+   - Solved in `returns.py` (`48f150ffb`, 2026-10-15): Newton-Raphson, kept only when the present value really vanishes at
      its answer; otherwise Brent on every sign change of a grid of rates. With no verified root the MWRR is `None`; there
      is no cap on the result. Until then it was Newton alone with a cap: [[decisions/mwrr-solver-newton-cap]].
    - The double-counting boundary bug (synthetic `t=0` flow duplicating deposits) was fixed 2026-06-30 — see

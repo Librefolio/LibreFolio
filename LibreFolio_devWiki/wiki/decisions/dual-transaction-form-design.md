@@ -78,7 +78,7 @@ The question: how should the form modal handle paired transactions — open two 
 |------|------|
 | TransactionFormModal (dual-form logic) | `frontend/src/lib/features/transactions/form/TransactionFormModal.svelte` |
 | Transaction type store (pairFormLayout) | `frontend/src/lib/features/transactions/transactionTypeStore.ts` |
-| i18n EN (in the base catalogue at filing, moved to the transactions catalogue by `e47f45c98`) | `frontend/src/lib/features/transactions/i18n/en.json` |
+| i18n EN (in the base catalogue at filing, moved to the transactions catalogue by `d036e109e`) | `frontend/src/lib/features/transactions/i18n/en.json` |
 | i18n IT | `frontend/src/lib/features/transactions/i18n/it.json` |
 | i18n FR | `frontend/src/lib/features/transactions/i18n/fr.json` |
 | i18n ES | `frontend/src/lib/features/transactions/i18n/es.json` |

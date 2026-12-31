@@ -33,7 +33,7 @@ derivation happens to read first. The defect depends on who reads first, so it h
 
 ## Solution
 
-Same shape in both stores (`13dbb5267` for the benchmark):
+Same shape in both stores (`77b60bce1` for the benchmark):
 
 - the value is cached per storage key in a **plain variable** (`let cache: {key, percent} | null`), never in a `$state`;
 - a `$state` **revision** is bumped only by `set()` and by the session reset, which run outside any derivation;

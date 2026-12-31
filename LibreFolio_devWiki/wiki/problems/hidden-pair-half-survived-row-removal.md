@@ -26,8 +26,8 @@ key with the one taken at opening and asked to discard changes.
 
 ## Solution
 
-`3ccb147e0` («fix(transactions): remove both halves of a pair», train 82): `removeRow` also drops the operation whose
-`pairedWith` is the removed row. The 1.2 CHANGELOG lists it as a fix (`87e841108`).
+`fc993c315` («fix(transactions): remove both halves of a pair», train 82): `removeRow` also drops the operation whose
+`pairedWith` is the removed row. The 1.2 CHANGELOG lists it as a fix (`0c36ba724`).
 
 ## Prevention
 

@@ -26,7 +26,7 @@ Eliminate the standalone WAC endpoint from the editing workflow. WAC is computed
 
 The standalone `/wac-preview` endpoint is repurposed as `/analytics/wac` for historical time-series queries (Phase 9, not part of editing flow).
 *2026-11-07 lint:* no `/analytics/wac` route exists; the standalone WAC route that did exist, `POST /portfolio/wac`, was removed in
-`d5e467847` (2026-11-04) in favour of `POST /portfolio/lots/analysis` — [[decisions/api-routes-removed-without-deprecation]].
+`4474dede5` (2026-11-04) in favour of `POST /portfolio/lots/analysis` — [[decisions/api-routes-removed-without-deprecation]].
 
 ## Alternatives Considered
 
@@ -63,7 +63,7 @@ After flush, all batch items exist in the DB session (not committed to disk yet)
 - `'auto'` — backend computes WAC and applies it. When the source pool is empty at the row's date the computed WAC is
   **0 and is written as 0 — by decision** (2026-10-09, backlog P-1 closed without code): the user corrects that
   transaction in Manual if the true cost differs — [[decisions/auto-cost-basis-zero-without-position]]. *(2026-11-07 lint: superseded
-  by `3b6bc8e2d`, N88: an Auto cost with nothing to average is now refused, codes `autoCostEmptyPool` /
+  by `739107e8e`, N88: an Auto cost with nothing to average is now refused, codes `autoCostEmptyPool` /
   `autoCostUnknownPool`.)*
 - `'manual'` — user's `cost_basis_override` value used as-is
 - `'auto-detail'` — same as auto, but frontend shows expanded qualifying table

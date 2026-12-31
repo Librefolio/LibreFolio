@@ -37,10 +37,10 @@ was true for one case in four.
 
 ## Solution
 
-- **A tie-break, `reserve_outside_sales`** (`4a1240e25`): with the same score and the same number of operations, the tax set
+- **A tie-break, `reserve_outside_sales`** (`ba2b31dbd`): with the same score and the same number of operations, the tax set
   aside stays in the account and currency of the sales that owe it. The stage exists only if a declared tax has a choice of
   account, so every other model is unchanged.
-- **A finishing pass** (`f948fbb6b`, `refinement.py`): the orders found are held, and the same solver runs the same model
+- **A finishing pass** (`cf52ac8e9`, `refinement.py`): the orders found are held, and the same solver runs the same model
   again. With the orders fixed the model is small and settles deposits, conversions, transfers and reserve in 0.2–0.4 s.
 
 ```mermaid

@@ -44,7 +44,7 @@ $: console.log('count changed:', count);
   values.
 - **An `$effect` that fills a form must not depend on the language.** The transaction form rebuilt its fields from an effect
   that also read a translated text: changing language with the form open threw away what the user had typed. What is needed
-  once is read under `untrack` (`00b5d5f38`).
+  once is read under `untrack` (`51fddf129`).
 - How large components were then split: [[concepts/page-logic-in-state-factories]].
 
 ## Known traps (filed problems)

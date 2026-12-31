@@ -34,7 +34,7 @@ lower.
 
 The hook adds Material's scheme selector to the derived block too
 (`:root, .light, .dark, [data-md-color-scheme="slate"] { … }`), so the derived roles are recomputed on `body` under the
-dark scheme. It fails the build when it cannot find exactly one such block. A test pins the transform (`b131b0a6e`).
+dark scheme. It fails the build when it cannot find exactly one such block. A test pins the transform (`c48f980d6`).
 The badge workaround (`--lf-focus` instead of `--lf-link`) was removed afterwards.
 
 ## Prevention

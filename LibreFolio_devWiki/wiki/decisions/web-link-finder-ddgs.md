@@ -19,7 +19,7 @@ while the same query worked in a browser, which hid the cause (folder `phases/Ph
 
 ## Decision
 
-`a70626e55` (2026-07-28, «feat(search): swap DuckDuckGo scraper for ddgs metasearch l…»): the `ddgs` library is the
+`65370eb46` (2026-07-28, «feat(search): swap DuckDuckGo scraper for ddgs metasearch l…»): the `ddgs` library is the
 default engine (`LIBREFOLIO_WEB_LINK_FINDER_ENGINE`, with `apikey` as the alternative), region `wt-wt` and backend
 `auto` by default, both configurable; a total transport failure is never cached. A SearXNG instance was considered and
 dropped by the developer (2026-09-02): `ddgs` is enough, and SearXNG would need its own infrastructure.

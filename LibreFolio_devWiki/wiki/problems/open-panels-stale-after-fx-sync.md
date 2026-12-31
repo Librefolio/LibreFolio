@@ -30,7 +30,7 @@ test E1 of workstream V's real-data E2E (plan 46), red for exactly this reason b
 
 ## Solution
 
-Commit `5b4b9f188` ("fix(dashboard): refresh open panels after FX sync", train 56): in `syncMissingFxRates()`, after
+Commit `e9f47fe44` ("fix(dashboard): refresh open panels after FX sync", train 56): in `syncMissingFxRates()`, after
 `invalidate()` and only without a transport error, `refreshVersion += 1`. With the fix the lots request leaves about
 1 ms after the sync's response, together with the report reload, and E1 is green with 1 and with 4 workers. The
 decision to write the red test and the fix in the same lot was the developer's (D2,
@@ -41,13 +41,13 @@ decision to write the red test and the fix in the same lot was the developer's (
 Any action that changes the data under the Dashboard must send the same refresh signal as «Aggiorna», not only reload
 the report. **The same gap after «Sync prices» (V-1)** — the stale-price button (`sync_asset_prices` in
 `handleBannerAction`) reloaded the report without incrementing `refreshVersion`, so open panels stayed old until a
-reload — was closed the same way in V's batch 2 (`86217eaf4`, train 58): red first in `stale-price-banner.spec.ts`
+reload — was closed the same way in V's batch 2 (`01aaa7285`, train 58): red first in `stale-price-banner.spec.ts`
 (the lots panel already open must ask `POST /portfolio/lots/analysis` again, in the same page load), then
 `refreshVersion += 1` after `invalidate()`.
 
 2026-11-07 lint: the code has moved, the rule stays. The Dashboard body went into `PortfolioView.svelte`
-(`61ec8c3ab`, 03/11, Y6-7; [[decisions/broker-page-is-a-portfolio-view]]), and the banner actions into
-`portfolioBannerActions.svelte.ts` (`5f8dac5df`, 04/11). Both «Sync rates» (`syncMissingFxRates`) and «Sync prices»
+(`0e94b00a4`, 03/11, Y6-7; [[decisions/broker-page-is-a-portfolio-view]]), and the banner actions into
+`portfolioBannerActions.svelte.ts` (`8a035dee3`, 04/11). Both «Sync rates» (`syncMissingFxRates`) and «Sync prices»
 (`sync_asset_prices`) call `onDataChanged()`, which `PortfolioView` wires to `refreshVersion += 1`.
 
 ## Source files

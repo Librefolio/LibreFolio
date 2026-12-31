@@ -13,7 +13,7 @@ related: [problems/zero-purchase-cost-foreign-asset-paid-in-report-currency, dec
 > backlog item **N-9**. Status `accepted`: the behaviour is a deliberate trade-off, not a fix that is pending — but
 > its consequence on the Dashboard is invisible, and that is what this page is for.
 
-> **Update (2026-11-07 lint) — half of it is now visible.** Since `962810da1` (2026-10-25, «D-P4 cure B») the
+> **Update (2026-11-07 lint) — half of it is now visible.** Since `dd6083d56` (2026-10-25, «D-P4 cure B») the
 > engine's rate map (`AskedDayRates`) keeps the date of the stored row it reads; `DailyStateBuilder._stale_fx_pair()`
 > records, per day, the pairs that value a security from a row older than `STALE_PRICE_THRESHOLD_DAYS`; the report
 > publishes those of the **valuation day** as `data_quality.stale_fx_pairs` (row date and age), and the Dashboard
@@ -23,7 +23,7 @@ related: [problems/zero-purchase-cost-foreign-asset-paid-in-report-currency, dec
 > of 2026-10-09.
 >
 > **Update (1.4):** the lots analysis shows the same out-of-date rate notice as the Dashboard, and the Yield on Cost
-> tooltip marks the old rate (`981f4c1f4`, `0e61f5de5`, «one stale-rate rule, one missing-pairs list»). An interior
+> tooltip marks the old rate (`d314d7c29`, `d93875a0b`, «one stale-rate rule, one missing-pairs list»). An interior
 > hole is still filled silently: status stays `accepted`.
 >
 > **CP-11 (lane 63, 11/11/2026), what it covers and what it does not:** a *gap* — no stored rate on or before the day —
@@ -131,8 +131,8 @@ repairs it.
 | Role | Path |
 |------|------|
 | `convert_bulk()` — unlimited backward-fill, flag and debug log | `backend/app/services/fx/conversion.py` |
-| Engine FX preload — discarded date and flag until `962810da1` | `backend/app/services/financial_math/portfolio/engine.py` |
-| Stale FX pairs per day (`_stale_fx_pair`) since `962810da1` | `backend/app/services/financial_math/portfolio/daily_state.py` |
+| Engine FX preload — discarded date and flag until `dd6083d56` | `backend/app/services/financial_math/portfolio/engine.py` |
+| Stale FX pairs per day (`_stale_fx_pair`) since `dd6083d56` | `backend/app/services/financial_math/portfolio/daily_state.py` |
 | `stale_fx_pairs` of the valuation day | `backend/app/services/financial_math/portfolio/data_quality.py` |
 | Dashboard `STALE_FX` issue | `frontend/src/lib/features/dashboard/staleFxIssue.ts` |
 | Carried-forward FX count for Risk and Signals | `backend/app/services/market_series.py` |

@@ -30,7 +30,7 @@ The enrichers are read by five paths, all through `read_bindings` in `services/e
 The Sync of an asset's **Overview** still syncs prices only (developer, 02/12/2026). Two rules keep these paths from
 calling a source twice:
 
-- **The read cache lasts one hour** (`READ_CACHE_TTL = 3600`, was 30 minutes; 87 B8, `ad8448786`). The key is the
+- **The read cache lasts one hour** (`READ_CACHE_TTL = 3600`, was 30 minutes; 87 B8, `f99fbe98c`). The key is the
   enricher and the whole binding; only `ok` and `not_found` are kept.
 - **A read already in flight is joined** (87 B5, D-20, `574404335`). A read of the same enricher and binding, with its
   voices covered, waits for the running one (`_IN_FLIGHT`) and gets its outcome under its own owner, with

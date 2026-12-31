@@ -36,17 +36,17 @@ explanation (`aria-describedby`), never the whole text as the name.
 
 ## Implementation
 
-- **`ExplainLabel.svelte`** (85 BTN-9c, `950008bfc`) — R1 as a component: a `<button>` running `pressable` with
+- **`ExplainLabel.svelte`** (85 BTN-9c, `d5d1e2270`) — R1 as a component: a `<button>` running `pressable` with
   `explainOnly`. A resting mouse opens, a click **pins**, a second click closes; a tap opens and closes at release, a
   finger that moves over 10 px opens nothing; Enter and Space toggle, Escape closes; one Tab stop, the one the ⓘ had.
   `guideHref` ends the bubble with «Guide ↗» (the bubble becomes `role="group"`, placed at the end of `body`, closed
   on blur), opens on a long press and with **Shift+Enter** (`aria-keyshortcuts`). `name` gives a symbol or a figure
   («12↓») a word; `truncate` measures whether the text is cut at opening. The dotted line is the one of `KpiMetricBar`.
-- **Column titles** (`DataTableColumnHeader.svelte`, 85 BTN-9a, `811bb3d0e`) — with a tooltip the title is a
+- **Column titles** (`DataTableColumnHeader.svelte`, 85 BTN-9a, `a0b6c675a`) — with a tooltip the title is a
   `<button use:pressable>`: sortable → the click sorts, rest and long press explain (R2); not sortable →
   `explainOnly`, the long press opens the guide (R1). The click that sorts **no longer pins** the help. A sortable
   title without help is a standard `Button variant="ghost" inline`; a non-sortable one without help is plain text.
-- **One description mechanism and one Escape per layer** (85 BTN-9b, `746c4aeb9`) — `describedBy.ts` for every help;
+- **One description mechanism and one Escape per layer** (85 BTN-9b, `a3dcaa328`) — `describedBy.ts` for every help;
   a help pinned by its own trigger is an Escape layer (inside a dialog the first Escape closes the help, the second the
   dialog), one opened by a rest or a focus is not. See [[problems/modal-layers-escape-and-backdrop]].
 - A KaTeX formula in a help is read as its MathML text (`descriptionText`), not as LaTeX source.
@@ -56,7 +56,7 @@ explanation (`aria-describedby`), never the whole text as the name.
 - The ratchet counts `ExplainLabel` and the head's help button as named exceptions
   ([[decisions/standard-button-tap-acts-long-press-names]]): they have no action, so a tap must explain.
 - `HelpTip` stays only as a field label's icon (R3). The planner's 51 `<HelpTip>` used as labels were left for lane
-  67 at the 85 closing (04/12/2026); lane 67's BTN-1 then moved them. On `b807ad21c` the app has 13 `<HelpTip` and
+  67 at the 85 closing (04/12/2026); lane 67's BTN-1 then moved them. On `5e243bd5f` the app has 13 `<HelpTip` and
   63 `<ExplainLabel`, 40 of them in `features/tools/`.
 - `MarqueeName` (planner) was noted at the closing as measuring nothing for C21 (the first line with the name).
 

@@ -37,7 +37,7 @@ The developer chose A, «an edge case».
   (`lineDashes`).
 - **Icons in the asset pie** (F-10): each slice carries the asset's icon, falling back to the asset type's icon when it
   has none or the image fails to load (also from an external site); liquidity keeps its own. `AllocationItem` gained the
-  icon and type (`api sync`). The tooltip shows the icon too (`c82054bf1`).
+  icon and type (`api sync`). The tooltip shows the icon too (`aa3da1da5`).
 - **No legend** on the pie in asset mode: icons and the tooltip name are enough; the other modes keep theirs.
 - Long names in the positions chart tooltip (the ECharts infobox) are truncated and scroll, as in the badges (F-1).
 

@@ -25,7 +25,7 @@ comment guarded that contract, nothing guarded the default if the contract broke
 
 ## Solution
 
-`0fa873a6e` («fix(assets): read missing sync detail as cancel»): the default is now `{accepted: false}` — an omission
+`47083afdb` («fix(assets): read missing sync detail as cancel»): the default is now `{accepted: false}` — an omission
 means cancel.
 
 ## Prevention

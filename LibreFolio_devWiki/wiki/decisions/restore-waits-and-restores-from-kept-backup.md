@@ -68,8 +68,8 @@ only an administrator can ask; the one rule that stays is the app-wide one, a pa
 
 - The restore is the riskiest path of the app (an error loses data), so step B was proved with a real restore end to
   end on test data: from a kept backup, secure and not, to the restart and the sign-in with the verified password
-  (`73450351c`).
-- The new report fields broke the exact-key tests again (`445ea2849`, `34746a2b5`): see
+  (`1068494c1`).
+- The new report fields broke the exact-key tests again (`26497b8ac`, `7e4f70ec2`): see
   [[problems/exact-key-tests-break-when-response-gains-a-field]].
 
 ## Links

@@ -28,7 +28,7 @@ this reason.
 expression does not depend on the store and is not recomputed.
 
 2026-11-07 lint: only `BrokerCard.svelte` is legacy (`export let`, still so today). `BrokerSharingPanel.svelte`
-already used `$props()` at `3d2378626`; it received the same template-level read, but not because of this trap.
+already used `$props()` at `9037e070f`; it received the same template-level read, but not because of this trap.
 
 2026-12-24 lint: nothing is legacy any more. `BrokerCard.svelte` and the last components in the old syntax moved to runes on
 2026-12-14 ([[concepts/svelte5-runes]]), where a helper that reads the store is tracked. The page stays as the explanation of
@@ -36,7 +36,7 @@ what the old syntax did.
 
 ## Solution
 
-Commit `3d2378626` (train 38): the store is read in the template expression itself —
+Commit `9037e070f` (train 38): the store is read in the template expression itself —
 `formatPercent(value, {…, locale: $currentLanguage})` — and a helper that needs the language receives it as a parameter.
 Digits and rounding do not change, and English text is identical.
 
@@ -57,11 +57,11 @@ The trap had already bitten twice, three weeks before plan 42:
 
 - **The privacy switch (R20)** — in the usage review of 2026-09-22 the broker list and the broker page did not follow
   the privacy toggle: in these two legacy components the formatter call inside a template expression compiled into
-  `$.untrack()`. `7c4a6ffab` (2026-09-24) moved their five amounts to `CurrencyAmount.svelte`, a runes component
+  `$.untrack()`. `26df8b4cd` (2026-09-24) moved their five amounts to `CurrencyAmount.svelte`, a runes component
   ([[features/F-101]]).
 - **The layout gate** — the same family, in a `$:` statement rather than a template: the `(app)` layout's gate
   missed the runes field `appBootstrap.ready`, and the requested page flashed before the Welcome redirect
-  (`b031bee33`, read through `toStore()`) — [[problems/legacy-layout-gate-missed-runes-state]].
+  (`3b735d6df`, read through `toStore()`) — [[problems/legacy-layout-gate-missed-runes-state]].
 
 ## Source files
 

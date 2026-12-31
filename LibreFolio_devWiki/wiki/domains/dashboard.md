@@ -113,7 +113,7 @@ graph TD
   *2026-11-07 lint: `resolved` (2026-07-13).*
 - Resolved: [[problems/portfolio-asset-history-regression-restored]] — `GET /portfolio/asset-history` was
   accidentally removed in a legacy-endpoint cleanup, then restored (found during Milestone 3 gap analysis).
-  *2026-11-07 lint: the route is gone again — removed with `get_asset_history`/`get_lots` in `a711d39f7`
+  *2026-11-07 lint: the route is gone again — removed with `get_asset_history`/`get_lots` in `d10eeef0f`
   (2026-07-16); `portfolio_api.py` now serves `/allocation-source`, `/report`, `/positions-series` and
   `/lots/analysis`.*
 - Still open, low priority (see [[sources/phase09-m1-m2-archive-2026-07]]): `internal_transfer_flow` /

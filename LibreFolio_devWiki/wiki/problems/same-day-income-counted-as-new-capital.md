@@ -37,7 +37,7 @@ never affected, since it moves no cash.
 
 ## Fix
 
-`f122de87d` (24/11/2026, lane 80, decision of the developer P-21: fix it in 1.4): the day order is now **cash income
+`43c955014` (24/11/2026, lane 80, decision of the developer P-21: fix it in 1.4): the day order is now **cash income
 (DIVIDEND, INTEREST) first**, then additions, reductions and the other rows. Cash income is recognised with
 `income.CASH_INCOME_TYPES` and `transaction_type_code`, the layer's one home. The other rows keep their order,
 including J2 (a linked cash arrival after its same-day departure).

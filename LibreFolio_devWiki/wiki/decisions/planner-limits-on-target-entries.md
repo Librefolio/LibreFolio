@@ -40,16 +40,16 @@ From the developer's mockup rounds of 11/11/2026 (`decisioni-REB.md` §7.1–7.3
   Targets step), in the Rebalancer `F`, everything that enters the plan (`request.PlannerEntryLimitInput`). A cash cell can
   have limits too; in the PAC a cash entry had limits only, until 1.5 gave it
   a target weight too ([[decisions/pac-cash-as-a-target]]).
-- **M19 — «Required purchase» is removed** from both Tools, interface and contract (`70bbcd89a`, `7a0cc05ed`,
+- **M19 — «Required purchase» is removed** from both Tools, interface and contract (`d7c6690b0`, `f1026a640`,
   13/11/2026). A route keeps its «Minimum purchase», which applies only **if** the plan buys on that route. Who wants to
   oblige a purchase sets a minimum on the Asset's target. The developer: «ora è molto più sensato» (M34).
 - **M20 — the limits name themselves.** With no required minimum, doing nothing is always a valid plan without limits.
   So when the model is infeasible and the request has limits, **the limits are the cause**: no second search. The planner
   publishes `limited_entries`, and the result reads «No solution with these limits» and lists each limit. The
   `SolverInfeasibilityContradictedError` guard keeps the premise honest.
-- **Three checks before the calculation** (`limits.py`, `02f263398`): a minimum above its maximum; minimums above 100 %
+- **Three checks before the calculation** (`limits.py`, `f0eb8dcc2`): a minimum above its maximum; minimums above 100 %
   in all or above the money the plan has; a maximum below what is already held. Each returns the entries that cause it.
-  Since R1-E (`06759d2e8`) the Targets step shows the **backend's** verdict, carried by the `preview` operation in
+  Since R1-E (`a826ad01e`) the Targets step shows the **backend's** verdict, carried by the `preview` operation in
   `limit_problems` (three closed codes), with both figures the check used. The rule of those checks: **a check before
   the calculation must never be stricter than reality** (it counts no-road cash a conversion can reach —
   [[problems/planner-cash-with-no-road-stopped-the-plan]]).

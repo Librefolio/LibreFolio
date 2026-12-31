@@ -88,7 +88,7 @@ reader for every importer) and [[problems/import-undo-restored-row-of-previous-m
 
 Pending gaps (Phase 7, see [[connections/transactions-connections]]):
 - F-013: plugins lack `plugin_version` tracking for cache invalidation — if a plugin is updated, previously parsed files are not automatically re-parsed.
-  *2026-11-07 lint: resolved — `plugin_version` is a property of the base (`backend/app/services/brim/brim_provider.py`), compared with `BRIMFileInfo.parsed_plugin_version` to offer a re-parse (`d205f241e`, 2026-04-20).*
+  *2026-11-07 lint: resolved — `plugin_version` is a property of the base (`backend/app/services/brim/brim_provider.py`), compared with `BRIMFileInfo.parsed_plugin_version` to offer a re-parse (`a97faa60f`, 2026-04-20).*
 - F-049 BRIM Import UI: asset matching wizard is in-progress; the metadata preview columns are not yet dynamically driven by plugin metadata.
   *2026-11-07 lint: the wizard has shipped — [[F-049]] is `documented`; see [[entities/import-wizard-modal]].*
 - F-050 File Preview System: planned — inline preview of uploaded files (image, CSV, text) before parsing. *Delivered on 2026-06-04 ([[F-050]]; lint 2026-10-12).*

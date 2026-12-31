@@ -94,7 +94,7 @@ That pattern recurred later at a larger scale in
 | Dependencies | `frontend/package.json` — `vite-plugin-istanbul`, `@vitest/coverage-istanbul`, `istanbul-lib-*` |
 | E2E coverage fixture | `frontend/e2e/fixtures/playwright.ts` |
 | Coverage CLI | `scripts/test_runner/_coverage.py` |
-| Report folders (generated at run time, gitignored; `htmlcov-frontend` is today `htmlcov-backend-e2e`, renamed in `eb3e4adc1`) | `scripts/test_runner/_coverage.py` — `JS_COVERAGE_DIR = "coverage-js"`, `htmlcov-backend-e2e` |
+| Report folders (generated at run time, gitignored; `htmlcov-frontend` is today `htmlcov-backend-e2e`, renamed in `fce63de4b`) | `scripts/test_runner/_coverage.py` — `JS_COVERAGE_DIR = "coverage-js"`, `htmlcov-backend-e2e` |
 | Original plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/07_coverageAndConsolidationCampaign/plan-p7-js-coverage.md` |
 
 > **Path note (2026-09-01)**: this table cited `frontend/mcr.config.js`. **That file

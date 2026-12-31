@@ -65,7 +65,7 @@ Two figures on one page could then speak of two different portfolios.
   dividends and costs out, and it read a reward as money paid in. A slice made from it would not have added up to the
   portfolio.
 - An annualization factor belongs to the series it annualizes. The optimizer used the portfolio's factor on the assets'
-  returns and was wrong whenever the two calendars differed (`29faaf8b4`).
+  returns and was wrong whenever the two calendars differed (`d4897be3b`).
 - **Known limit**: the comparison with a benchmark pairs the two series on the days they share. A few days can still be
   lost, for instance when an asset quoted at the weekend was sold inside the period.
 - *Decided, not built yet*: the day a portfolio is emptied has a return, and so have its ROI and MWRR; the debt of an open

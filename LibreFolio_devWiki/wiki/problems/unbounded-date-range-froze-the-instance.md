@@ -65,9 +65,9 @@ So the bound stays at tomorrow. The far-future suites lift it through a test sea
 - **The replay on the event loop**: the engine's `builder.build()` still runs there → J-45 (SEC7-1b).
 
 2026-11-07 lint: all three were closed afterwards.
-- J-45: `98b81d516` (17/10) runs the replay in the engine's own `ThreadPoolExecutor` (`_ENGINE_EXECUTOR`, two workers),
+- J-45: `f4bd0257c` (17/10) runs the replay in the engine's own `ThreadPoolExecutor` (`_ENGINE_EXECUTOR`, two workers),
   off the event loop.
-- Price backfill: lot X-R55 (`8491e610f`, 17/10) caps every per-day walk at `RANGE_SPAN_LIMIT_DAYS` (100 years) before
+- Price backfill: lot X-R55 (`9d93998f6`, 17/10) caps every per-day walk at `RANGE_SPAN_LIMIT_DAYS` (100 years) before
   its end (`range_span_floor`, `backend/app/utils/date_range_limits.py`), and the end of every range at
   `latest_range_end()`.
 - Absurd stored dates: since D-P4 (26/10) the portfolio, lots and positions walks step on the stored dates instead of

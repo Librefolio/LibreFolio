@@ -51,7 +51,7 @@ moving the list to `body` (a portal), like other fixed menus. The AI Export pane
 
 Workaround in the test: test 3 changes the amount instead of the type, and passes (4/4).
 
-2026-11-07 lint: resolved by H6-1 (`34d5849a7`, 30/10, wave 6, owner H; backlog W-B26 marked ✅ 05/11). The list now
+2026-11-07 lint: resolved by H6-1 (`34588477e`, 30/10, wave 6, owner H; backlog W-B26 marked ✅ 05/11). The list now
 carries `use:portal` (`frontend/src/lib/actions/portal.ts`), so it is moved to `body` and no ancestor's stacking
 context can paint over it. The regression is covered by `frontend/e2e/assets/asset-select-portal.spec.ts`. Test 3 of
 `asset-event-editor-save.spec.ts` still edits the amount (no dropdown).

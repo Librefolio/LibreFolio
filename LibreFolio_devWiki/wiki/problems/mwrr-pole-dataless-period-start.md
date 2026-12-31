@@ -39,7 +39,7 @@ short windows to catch it.
 - Reproduced and pinned with a probe: Sunday 2026-03-01 start, deposit on the first NAV
   day → before: pole; after: ≈ −0.15% cumulative, matching TWRR/ROI.
 
-2026-11-07 lint: the two re-basing branches are gone from `portfolio_service.py`. Since `bebf7f0e7` (15/10, lot U4b)
+2026-11-07 lint: the two re-basing branches are gone from `portfolio_service.py`. Since `532e5004a` (15/10, lot U4b)
 one function, `rebase_to_period()` in `backend/app/services/financial_math/returns.py`, rebases both the summary and
 the history series ([[decisions/financial-math-one-home]]), and keeps this rule: with `date_from` before every
 snapshot, the flows of the first snapshot's date are left out. The series solver now keeps a warm start only where it
@@ -55,6 +55,6 @@ gives the same rate (`_mwrr_solve`).
 | Role | Path |
 |------|------|
 | Fix | `backend/app/services/portfolio/portfolio_service.py` (period re-basing, two branches, at the time) |
-| Period re-basing since `bebf7f0e7` (`rebase_to_period`) | `backend/app/services/financial_math/returns.py` |
+| Period re-basing since `532e5004a` (`rebase_to_period`) | `backend/app/services/financial_math/returns.py` |
 | XIRR solver | `backend/app/services/financial_math/returns.py` (calculate_mwrr, calculate_mwrr_series) |
 | Tests | `backend/test_scripts/test_services/test_financial/` |

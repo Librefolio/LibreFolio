@@ -55,7 +55,7 @@ graph TD
 
 > 2026-11-07 lint: endpoints realigned with `backend/app/api/v1/assets/` — the per-asset `/{id}/...` routes became bulk
 > routes under `/assets/prices`, `/assets/events` and `/assets/provider`; the single metadata refresh was removed in
-> `94120b65e`, and metadata is now fetched through the provider probe.
+> `07fb4b5a3`, and metadata is now fetched through the provider probe.
 
 ---
 

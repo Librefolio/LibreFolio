@@ -63,7 +63,7 @@ V/q, with no cash moving.** That equivalence is the specification; each part of 
 | Cash | no movement; K and R of the [[concepts/3-pool-cash-model]] stay as they are |
 | Returns (TWR, MWR, ROI) | no external flow: the reward is return |
 
-**The golden test** (`test_reward_equivalence.py`, `1fc999b3f`): a ledger with a REWARD gives the same NAV, P&L,
+**The golden test** (`test_reward_equivalence.py`, `c42a57c46`): a ledger with a REWARD gives the same NAV, P&L,
 income, positions, realized sales and period identity as the same ledger with DIVIDEND + BUY on that day. Since the
 STK1-1 fix it also compares the K/R split; only `acquisition_funding` differs by construction (the pair buys with
 cash, the reward does not) — see [[problems/same-day-income-counted-as-new-capital]].
@@ -82,7 +82,7 @@ cash, the reward does not) — see [[problems/same-day-income-counted-as-new-cap
   (the user's choice, the French zero-cost reading): income 0, no warning. The engine stays defensive: a row without a
   value opens a lot at cost 0, is reported as `MISSING_COST_BASIS` (no new code), and its income is **unknown, never
   zero**.
-- **One rule for income.** `financial_math/income.py` (`91534811d`) is the only place that says what a transaction
+- **One rule for income.** `financial_math/income.py` (`3cba83383`) is the only place that says what a transaction
   earns: DIVIDEND and INTEREST their `amount`; REWARD `cost_basis_override × quantity` in `cost_basis_currency`, or
   `None` when unknown. Summary, positions, income history (`IncomeHistoryPoint.reward`), Yield on Cost, lots analysis,
   native cash (`in_kind` channel, never in balances) and the AI Export income timeline all read it
@@ -99,10 +99,10 @@ cash, the reward does not) — see [[problems/same-day-income-counted-as-new-cap
 
 In this order: the value the imported file states; the value the user writes; otherwise a **suggestion from the
 price history**. One reader serves the form and the bulk «Fill from price history» button:
-`POST /assets/prices/reward-values` (`backend/app/services/assets/reward_values.py`, STK-4b, `c5bea1778`). It reads the
+`POST /assets/prices/reward-values` (`backend/app/services/assets/reward_values.py`, STK-4b, `efe0fab30`). It reads the
 asset's **close of that very day** — never the day before or after — per unit (close ÷ quote base quantity), in the
 price's own currency, never converted. A day without a close returns `NO_PRICE_THAT_DAY`, an asset without history
-`NO_HISTORY`: nothing is ever invented. The form's first suggestion (STK-2a) read the previous day; `efc79ca86`
+`NO_HISTORY`: nothing is ever invented. The form's first suggestion (STK-2a) read the previous day; `a2c54648e`
 aligned it.
 
 ### Imports
@@ -117,7 +117,7 @@ Every plugin that recorded a reward in kind maps it to `REWARD`, with the file's
 | Freetrade | free share (`FREESHARE_ORDER`) | price per share; no cash taken from the account any more |
 | Bitvavo, CoinTracking | staking | none in the file: `reward_value` todo, filled by the user or the bulk button |
 | Generic CSV | `REWARD`, `staking`, `airdrop`… | the `reward_value` todo when missing ([[concepts/import-todo-signals]]) |
-| Revolut (Revolut X, 01/12/2026, `ff8736a82`) | staking reward | none: the todo |
+| Revolut (Revolut X, 01/12/2026, `fd8713f30`) | staking reward | none: the todo |
 
 Bitvavo and CoinTracking moved to `REWARD` only together with the fill button (S4-Q4), so no import got worse in
 between. Bitvavo's «Distributed» staking rows had never been imported: fixed in passing. A CoinTracking fee on a
@@ -131,15 +131,15 @@ stripped by `_REWARD_VALUE_NOTE_RE`), otherwise **possible** (selected). The use
 ## Consequences
 
 - No migration; the type became selectable as soon as `api sync` carried the value, so STK-1 (engines) and STK-2a
-  (form) were merged together (`11b18946a`, 23/11/2026).
+  (form) were merged together (`5c3bbb562`, 23/11/2026).
 - The Growth chart's income view has a rewards series of its own (magenta `--lf-cat-index`, contrast checked in both
   themes); the lots charts mark rewards with their own `LotTimelineEventKind.REWARD`.
 - The Lots table gathers the lots opened by rewards at one broker into one collapsible row, «N rewards», with column
   sums of the backend's lots (frontend exception D-MF6(b), declared in `rewardLotGroups.ts`); a lone reward lot stays a
-  normal row and carries a **Reward** tag (lane 86, `76276b73b`). In the merged view a lot lists the rewards it took
-  in (`5a09a2826`). The two lots views: [[decisions/rewards-apart-or-in-lots]].
+  normal row and carries a **Reward** tag (lane 86, `a7f2ffeb8`). In the merged view a lot lists the rewards it took
+  in (`61b68dd59`). The two lots views: [[decisions/rewards-apart-or-in-lots]].
 - The AI Export counts rewards in the income timeline at their value on receipt, with `units` on REWARD rows only and a
-  `reward_count`; its total must equal `period_income` — a release gate of 1.4 (STK-5, `fc5597334`).
+  `reward_count`; its total must equal `period_income` — a release gate of 1.4 (STK-5, `3e11d593a`).
 - Linked to the reward work, a defect of the cash split was found and fixed:
   [[problems/same-day-income-counted-as-new-capital]].
 

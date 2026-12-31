@@ -50,7 +50,7 @@ its type by hand, although the asset already had them. Project 82 turned those w
   is what stops the cascade, with no cap. A strong one that **differs** from the known one is a `conflict`: it is
   shown, adds nothing and starts nothing. A weak one (a ticker) is only reported.
 
-### Seeds from the price assignment (82 ENR-2, `e6fd45347`)
+### Seeds from the price assignment (82 ENR-2, `59734363f`)
 
 - A source's price provider and its enricher share their code. A seed of that code is the enricher's first binding,
   with the parameters its `params_schema` declares (Borsa Italiana: `mic`, `platform`, `codice_fondo`).

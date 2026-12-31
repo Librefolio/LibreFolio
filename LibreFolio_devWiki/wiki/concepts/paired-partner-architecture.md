@@ -17,7 +17,7 @@ A frontend architectural pattern for managing paired transactions (TRANSFER, FX_
 > 2026-11-07 lint: the primitives below were rewritten to match the code. The first version described `pairedWith`
 > as bidirectional, `getPartnerOp(ops, op)` reading `op.pairedWith`, an `isHiddenPartner()` filter and a
 > `resolveFormItems(op, ops)` function; none of these exists. In the code `pairedWith` is set **only on the hidden
-> partner** and points at the visible main op (unified partner architecture, `199cacfed`, 2026-05-26).
+> partner** and points at the visible main op (unified partner architecture, `e76c3a558`, 2026-05-26).
 
 ### 1. `pairedWith?: string` (on PendingOp)
 

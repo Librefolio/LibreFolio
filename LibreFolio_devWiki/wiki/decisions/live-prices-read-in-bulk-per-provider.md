@@ -92,7 +92,7 @@ refresh put the current value as the close of its `as_of_date` and **replaced** 
 every provider. With 30 minutes it did no harm; with 60 or more, a stale 23:55 quote replaced the true close of
 yesterday until the next history round.
 
-Rule (C3b, `8cc83c962`, all providers, bulk and per asset): **a current value dated before today never replaces a
+Rule (C3b, `184a0c388`, all providers, bulk and per asset): **a current value dated before today never replaces a
 past day's close; it only adds the day when it is missing**, both in the round's history and in the database (the
 resume case). For past days the provider's history decides; the live quote decides only today.
 

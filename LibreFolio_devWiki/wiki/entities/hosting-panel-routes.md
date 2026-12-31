@@ -69,9 +69,9 @@ The access is in `backend/app/services/platform/hosting_panel/`; the routes shar
 | Date | Change |
 |---|---|
 | 1.3 | Tokens, signed tickets, the panel's restore |
-| 2026-12-10 | Panel backups temporary (`dbbef90d7`) |
-| 2026-12-14 | `data_changed_at` (`d2ef0974f`); backups and data bytes in the metrics (`72c2d3bd7`) |
-| 2026-12-22 | `space_needed` (`59ee271dd`), `owner_link` |
+| 2026-12-10 | Panel backups temporary (`7b37ae289`) |
+| 2026-12-14 | `data_changed_at` (`dde6f17b9`); backups and data bytes in the metrics (`e01b7c2a1`) |
+| 2026-12-22 | `space_needed` (`f37216f3b`), `owner_link` |
 
 ## Source files
 

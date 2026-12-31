@@ -21,12 +21,12 @@ and deleted only to «Forget» it. Three rules decide when a read writes a row, 
 1. **Only a change makes a row** (plan 68, round 22). A value is written only when its stored form differs from the
    voice's value now, whoever wrote either. A hand correction therefore holds until the next read that gives a
    different value, as for prices.
-2. **One datum per day for a source** (project 87, B8, developer, 02/12/2026, `89ccc79e7`). If the voice's last row
+2. **One datum per day for a source** (project 87, B8, developer, 02/12/2026, `aabd86d6f`). If the voice's last row
    was written by the same source on the same day, the new value **overwrites that row** (value, `source_date`, a new
    `created_at`; `read_on` stays) instead of adding one.
 3. **A hand row is never overwritten.** `user` and `legacy` are not sources (`_NOT_A_SOURCE`): two edits by hand stay
    two rows, and another source always adds its own row.
-4. **Freshness comes from the last confirmation, not from the row** (68 D1d, developer, 18/11/2026, `0d3dd84b6`).
+4. **Freshness comes from the last confirmation, not from the row** (68 D1d, developer, 18/11/2026, `dff3cb3a7`).
    A volatile voice (fund size, market cap, gross and net yield, modified duration, accrued interest) is
    «Confirmed on …, not up to date» when no source confirmed it for more than **30 days**.
 

@@ -43,7 +43,7 @@ The same key had two more effects:
 
 ## Solution
 
-`f0cbbd916` (tests in `b61d596d7`), merged with project 76's wave X:
+`b1538f221` (tests in `a1a002486`), merged with project 76's wave X:
 
 - **Legs keyed by provider**: `leg_rates[(base, quote, provider, date)]` (`_collect_leg_rates`).
 - **Each route reads only its own legs.** A single step reads its own provider's rates. A chain goes through
@@ -76,7 +76,7 @@ Project 75 (lot L25c, 19/11/2026) checked a premise many of its pages relied on:
 **every** fetch before phase 3 starts, so the `asyncio.wait_for(..., timeout=120.0)` of phase 3 always finds the leg
 events already set. A slow provider makes the **whole** sync slow. The real limits are each request's httpx timeout
 and the interface's wait for a manual sync (at least 120 s). This is why every new FX plugin keeps a request budget
-([[concepts/central-bank-fx-plugin-rules]]). The developer pages were corrected in `fe937e4b7` and `bbec661a9`.
+([[concepts/central-bank-fx-plugin-rules]]). The developer pages were corrected in `9a81d2e69` and `8d01ae83e`.
 
 ## Source files
 

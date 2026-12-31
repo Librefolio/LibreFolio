@@ -65,7 +65,7 @@ worth.
   - **Borsa Italiana** (lane 83 BI-PROF, 24/11) reads a share's «Profilo Società» page: description, country, website,
     revenue and net income of the last fiscal year, each figure dated by the fiscal year's end (`period:
     fiscal_year`, shown as «(fiscal year 2025)»). An unknown unit writes no figure. The market cap comes from the
-    «dati completi» page (82 BI-LIB, `38fe049b2`).
+    «dati completi» page (82 BI-LIB, `7c7eeafe5`).
   - **CoinGecko** is also an enricher, crypto only (82 CG, 25/11): description, website, launch day, market cap in a
     chosen currency, and its categories as one text voice `crypto_categories` in a «The coin» group. It shares the
     price provider's API key and call account (`services/coingecko/`, a core package because a plugin settings group

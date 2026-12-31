@@ -23,7 +23,7 @@ table (`82_enricherAttach/etichette-brim-20261201.md`).
 
 ## Decision
 
-The rule (rule 10 of the `brim-plugin` skill, commit `cb6f9ca53`; legend of the user guide's import index and
+The rule (rule 10 of the `brim-plugin` skill, commit `997a28378`; legend of the user guide's import index and
 «Status Levels» of `providers_list.md`):
 
 | Label | Means |
@@ -43,13 +43,13 @@ How it is applied:
 What moved in 1.4 (lane 82 LABELS, 01/12/2026, and the developer's answers):
 
 - **XTB** 🧪 → 🔬 (the export and ten screenshots of issue #86; `RowSkips` already adopted in lane 83).
-- **Intesa Sanpaolo** 🧪 → 🔬, and it adopts `RowSkips` (plugin 1.1.0, `a8726ed38`).
+- **Intesa Sanpaolo** 🧪 → 🔬, and it adopts `RowSkips` (plugin 1.1.0, `c0f13cc36`).
 - **Deblock** born 🔬 (the user of #90 transcribed header and types; announced «beta» in the lane, alpha in the
   CHANGELOG).
 - **Danske Bank**: the guide had no label, `providers_list.md` said Alpha; now no label anywhere.
 - **Revolut** 🧪 → no label; **Trade Republic** stays with none (left beta in lane 73: one real export, ten rows).
 
-The 16 importers of `ff7479a3b` (21/07/2026) and the 9 of `8afec4599` (06/01/2026) were built on synthetic samples (two copied
+The 16 importers of `055db0b6f` (21/07/2026) and the 9 of `d612326c2` (06/01/2026) were built on synthetic samples (two copied
 from Export-To-Ghostfolio, DEGIRO and Trade Republic's Dutch CSV): they stay 🧪 until a user shows up.
 
 ## Consequences

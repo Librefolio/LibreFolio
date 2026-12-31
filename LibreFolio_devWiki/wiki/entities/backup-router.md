@@ -25,7 +25,7 @@ might want to snapshot **before** a destructive operation (Policy D currency wip
 delete…): a generic "dump-this-table-as-CSV-or-JSON" surface. Since release 1.3 the same package also carries the
 backup of the whole instance and its restore (see Location); the per-series exports stay read-only.
 
-Introduced 2026-04-24 (commit `4dc4ac8da`) to support the
+Introduced 2026-04-24 (commit `8994252e1`) to support the
 [[decisions/policy-d-currency-wipe]] flow end-to-end. Replaces an earlier
 ad-hoc `GET /assets/{id}/prices/export` endpoint that lived directly on the
 assets router. This router is the per-series implementation of
@@ -118,7 +118,7 @@ await downloadAssetBackup(impact.assetId, kind, format);   // kind: 'prices' | '
 
 ## History
 
-- **2026-04-24** (commit `4dc4ac8da`): router created. Three endpoints. Legacy
+- **2026-04-24** (commit `8994252e1`): router created. Three endpoints. Legacy
   `/assets/{id}/prices/export` redirected to `/backup/asset/{id}/prices`.
 - **2026-04-25** (G-batch6): full test coverage added — 8 tests in
   `test_backup_export_extras.py`. Both new endpoints went from 0% to ~95–100%

@@ -38,7 +38,7 @@ The third column was chosen. Shares stay whole: only **money** is continuous —
 
 ## Decision
 
-**1. Continuous money with a reserve** (row 6 of lot CR, `a1cb381c8`, 16/11/2026; both Tools since SLIP). A buy's debit,
+**1. Continuous money with a reserve** (row 6 of lot CR, `0e77837fd`, 16/11/2026; both Tools since SLIP). A buy's debit,
 its fee and a conversion's credit enter their cells as exact amounts, each less a **reserve of one minor unit** where the
 posting can round (`posting_reserve.py`; families `buy_debit`, `buy_fee`, `fx_credit`; since 1.5
 also the postings of a sale and of its taxes). A posting whose every possible
@@ -51,7 +51,7 @@ construction. The replay therefore gives a second value, «as the solver sees it
 posting at its exact amount less its reserve, in exact arithmetic. Stage pins, D4's «no worse before a tie-break» and the
 bound check read it; the result publishes the rounded one.
 
-**3. A prudent and a wide model** (lot ZB, `70b4da1ba`, developer's decision of 17/11, §16.16). The prudent model asks a
+**3. A prudent and a wide model** (lot ZB, `40a595420`, developer's decision of 17/11, §16.16). The prudent model asks a
 cash limit to hold in the worst rounding case, so a band of zero width (minimum = maximum on a cash cell) could read
 «impossible, proven» while a plan exists. The developer, between «no plan, widen the band» and «accept the gap with a
 note»: «entrambe vanno bene, e parliamo di pochi centesimi quindi direi la 2». So, per run (`planner._single_run`):

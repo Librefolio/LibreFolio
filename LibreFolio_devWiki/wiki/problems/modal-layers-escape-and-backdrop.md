@@ -38,10 +38,10 @@ inner layer really handled the key **before** asserting the modal is still open,
 the layer let go of the key. Controls (nothing open, select closed) prove the modal still closes: a cure that
 swallowed every Escape turns them red. `ReportSetCard.escape.test.ts` pins the wizard case.
 
-**C-12, closed** (`bdf1d3386`): `AiExportMenu` listened on `document` in the capture phase without `stopPropagation`, so an
+**C-12, closed** (`67d41553c`): `AiExportMenu` listened on `document` in the capture phase without `stopPropagation`, so an
 Escape that closed a `SimpleSelect` inside the panel closed the panel too. Its Escape now stops there.
 
-**A pinned help is a layer too** (85 BTN-9b, 1.4, `746c4aeb9`): a help pinned by its own trigger (click, tap, Enter)
+**A pinned help is a layer too** (85 BTN-9b, 1.4, `a3dcaa328`): a help pinned by its own trigger (click, tap, Enter)
 inside a dialog takes the first Escape, the dialog the second; a help opened by a rest or a focus is not a layer
 (`ModalBase.escapeLayers.test.ts`).
 

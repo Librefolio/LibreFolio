@@ -36,31 +36,31 @@ percentage, with 0 % a valid share. Two defects came out of the work:
 
 Two commits of 01/09/2026, both titled «fix: consolidate beta user feedback (F1–F17)» and both shipped in 1.1.0:
 
-- **role-aware scaling** (`d1ae2fb49`): an owner's share scales the broker's contribution (0 % contributes nothing);
+- **role-aware scaling** (`d560bb737`): an owner's share scales the broker's contribution (0 % contributes nothing);
   an editor or a viewer always scales by 1. Today the rule has one home, `effective_share()` in
   `financial_math/native_cash.py` (see [[decisions/native-cash-daily-revaluation]]);
-- an **access fingerprint** (`9c5809792`), the sorted `(broker_id, role, share)` of every access in scope, enters **both** cache
+- an **access fingerprint** (`b4317c468`), the sorted `(broker_id, role, share)` of every access in scope, enters **both** cache
   keys, so a changed share or role misses the cache by itself, without any explicit invalidation. The role is read as
   `getattr(role, "value", role)`, because a model built in the session may carry it as a plain string.
 
 `TestAccessFingerprintCacheBust` edits a share and a role and expects new numbers; with the fingerprint removed from
 the key it turns red.
 
-## Seen again: asset metadata (07/11/2026, `e1a84026f`)
+## Seen again: asset metadata (07/11/2026, `9f86f8a17`)
 
 Wave 8 put each asset's icon and type in the allocation pie (see [[decisions/one-colour-rank-per-asset]]). An edit of
 an asset's name, icon, type, currency or classification changes no transaction, price or rate, so the report cache
 (30 minutes) kept serving the old icon and name. The report cache key (`l2_key` in `portfolio_service.py`) now ends with
 an **asset fingerprint**: a SHA-256 of `(id, display_name, icon_url, asset_type, currency, classification_params)` of
 every asset in the scope's transactions, sorted by id (`"no_assets"` when there is none). `test_portfolio_l2_asset_edit.py`
-edits each field and expects a miss; `8f8655ff9` names the key's offsets in the existing tests.
+edits each field and expects a miss; `e8f99fc6b` names the key's offsets in the existing tests.
 > 2026-12-10: since 1.4 the asset fingerprint no longer includes `classification_params`; countries and sectors have
 > their own key, `rows_fingerprint` over the profile rows (`services/portfolio/report.py`,
 > `financial_math/portfolio/engine.py`) — [[decisions/profile-replaces-classification-params]].
 
 Same lesson, a third input: the key held the data rows and the reader, not the descriptive fields the report also shows.
 
-## Seen again: asset type in the engine key (23/11/2026, `158a94c83`, project 80 B1a-0)
+## Seen again: asset type in the engine key (23/11/2026, `dc42beeeb`, project 80 B1a-0)
 
 The engine blob cache key lacked the held assets' types, so after a type edit the «By type» allocation kept the old type
 for up to 24 hours (CHANGELOG 1.4, Fixed). The key now holds an `asset_type_fingerprint` of the held assets;

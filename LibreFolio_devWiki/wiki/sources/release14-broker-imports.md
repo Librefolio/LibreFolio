@@ -51,16 +51,16 @@ splits) with no change to the importers.
   [[problems/investimental-only-last-fill-imported]].
 - **Directa** «Rit.provento etf» matched «provento» before «rit.» in a substring map —
   [[problems/directa-withholding-read-as-dividend]].
-- **Revolut X** (plugin 1.5.0, `ff8736a82`) is read by the Revolut importer's crypto branch: same columns, day-first
+- **Revolut X** (plugin 1.5.0, `fd8713f30`) is read by the Revolut importer's crypto branch: same columns, day-first
   24-hour dates (also the British «Sept»), «Staking reward» as a REWARD with no cash whose value is asked (the
   `reward_value` todo; «Fill from price history» proposes the day's close), Stake/Unstake left out with an info note
   (the coins stay the user's). The sample is synthetic, built on the structure the user posted in #90.
-- **Danske Bank** gives only the sum paid; since 1.2.0 (`795df45cc`, project 66 P2c) the plugin splits the commission
+- **Danske Bank** gives only the sum paid; since 1.2.0 (`506a2518f`, project 66 P2c) the plugin splits the commission
   when quantity × price explains it (difference ≥ 0 and at most max(15 €, 1 % of the gross)), and otherwise asks in
-  Corrections without proposing an amount. Its two notes are in four languages since `c96c354ad`. The linking side of
+  Corrections without proposing an amount. Its two notes are in four languages since `cb64f53f9`. The linking side of
   this (and of Trade Republic, Scalable, Deblock, Directa fees) belongs to [[decisions/linked-charges-child-to-parent]].
 - **Figures inside import notices are written by the wizard, not by the plugin** (project 66 IMP-AMT, 10/12/2026,
-  `3286b9fe6`, `02871ab39`): a plugin sends plain numbers in the notice `context`; `resolveBrimNotice.ts` names which
+  `b0d95fb7c`, `fa696708f`): a plugin sends plain numbers in the notice `context`; `resolveBrimNotice.ts` names which
   params are money, price or quantity (`BRIM_FIGURES`) and `utils/currency/messageFigures.ts` writes them as the rest of
   the app (currency symbol, flag and code, the user's separators, quantities without trailing zeros), masked under
   «Hide amounts». The lane counted 25 of 35 BRIM notice codes without an i18n key: those keep the plugin's text.
