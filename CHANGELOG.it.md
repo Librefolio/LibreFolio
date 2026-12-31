@@ -45,6 +45,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - La guida spiega il profilo di un asset nel tempo: il giorno da cui un valore è vero, come correggere una riga e le versioni per data.
 - Senza la data di godimento, la card «Cedole» di un'obbligazione elenca le cedole passate dal giorno del suo primo prezzo salvato, e una riga dice che cosa manca.
 
+#### 🧮 Analisi dei lotti
+
+- **I lotti dopo commissioni e imposte.** Il grafico che confronta valore e rendimento dei lotti ha una linea in più, tratteggiata, «Al netto»: quello che resta dei lotti insieme dopo commissioni e imposte. Passaci sopra per leggere quanto ha tolto ciascuna. Compare solo quando i lotti ne hanno, e si interrompe nei giorni in cui un costo non ha un tasso di cambio.
+
 #### 📉 Analisi del rischio
 
 - Con un benchmark scelto, la scheda Rischio mostra come è andato il portafoglio rispetto a esso — la differenza nel periodo, il tracking error e l'information ratio — sotto «Confrontato con», e il laboratorio degli asset mostra gli stessi tre come colonne, un valore per asset. Il calo peggiore ora dice il giorno in cui è stato recuperato, e gli scenari di stress dicono di che cosa parlano.

@@ -45,6 +45,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Le guide explique le profil d'un actif dans le temps : le jour à partir duquel une valeur est vraie, comment corriger une ligne et les versions par date.
 - Sans la date de jouissance, la carte « Coupons » d'une obligation liste les coupons passés à partir du jour de son premier prix enregistré, et une ligne dit ce qui manque.
 
+#### 🧮 Analyse des lots
+
+- **Les lots après frais et taxes.** Le graphique qui compare la valeur et le rendement des lots a une ligne de plus, en tirets, « Net » : ce qui reste des lots ensemble après leurs frais et leurs taxes. Survolez-la pour lire combien chacun a pris. Elle n'apparaît que si les lots en supportent, et s'interrompt les jours où un coût n'a pas de taux de change.
+
 #### 📉 Analyse des risques
 
 - Avec un indice de référence choisi, l'onglet Risque montre comment le portefeuille s'est comporté par rapport à lui — l'écart sur la période, la tracking error et l'information ratio — sous « Comparé à », et le labo des actifs montre les mêmes trois sous forme de colonnes, une valeur par actif. La pire baisse indique désormais le jour où elle a été récupérée, et les scénarios de stress disent de quoi ils parlent.

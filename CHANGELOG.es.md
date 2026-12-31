@@ -45,6 +45,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - La guía explica el perfil de un activo en el tiempo: el día desde el que un valor es cierto, cómo corregir una fila y las versiones por fecha.
 - Sin la fecha de devengo, la tarjeta «Cupones» de un bono lista los cupones pasados desde el día de su primer precio guardado, y una línea dice qué falta.
 
+#### 🧮 Análisis de lotes
+
+- **Los lotes después de comisiones e impuestos.** El gráfico que compara el valor y la rentabilidad de los lotes tiene una línea más, discontinua, «Neto»: lo que queda de los lotes juntos después de comisiones e impuestos. Pasa el cursor por encima para leer cuánto se llevó cada uno. Aparece solo cuando los lotes tienen alguno, y se interrumpe los días en que un coste no tiene tipo de cambio.
+
 #### 📉 Análisis de riesgos
 
 - Con un índice de referencia elegido, la pestaña Riesgo muestra cómo le fue a la cartera frente a él — la diferencia en el periodo, el tracking error y el information ratio — bajo «Comparado con», y el laboratorio de activos muestra los mismos tres como columnas, un valor por activo. La peor caída ahora dice el día en que se recuperó, y los escenarios de estrés dicen de qué tratan.

@@ -45,6 +45,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The guide explains an asset's profile over time: the day a value holds from, how to correct a row, and the versions by date.
 - Without an interest start date, a bond's «Coupons» card lists the past coupons from the day of its first stored price, and a line says what is missing.
 
+#### 🧮 Lots analysis
+
+- **The lots after fees and taxes.** The chart comparing the value and the return of the lots has one more line, dashed, «Net»: what is left of the lots together after their fees and taxes. Hover it to read how much each took. It shows only when the lots bear some, and stops on the days a cost has no exchange rate.
+
 #### 📉 Risk Analysis
 
 - With a benchmark chosen, the Risk tab shows how the portfolio did against it — the difference over the period, the tracking error and the information ratio — under «Compared with», and the asset lab shows the same three as columns, one value per asset. The worst fall now says the day it was recovered, and the stress scenarios say what they are about.
