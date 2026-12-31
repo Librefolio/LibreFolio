@@ -41,7 +41,7 @@ would read «within 0.00».
 
 ## Decision
 
-Lot MG (`d698744a0`, `532ed1163`, 17/11/2026), rule in `proof.seeded_margin`:
+Lot MG (`ff711b86f`, `3b83d9646`, 17/11/2026), rule in `proof.seeded_margin`:
 
 | The plan | The badge |
 |---|---|
@@ -62,7 +62,7 @@ Lot MG (`d698744a0`, `532ed1163`, 17/11/2026), rule in `proof.seeded_margin`:
 - **A plan of the wide model** never gets a margin: its bounds belong to another model
   ([[decisions/planner-continuous-money-reserve-and-wide-model]]).
 
-**A numerical error is a note** (lot SE, `3d4a81a9e`, 16/11/2026). On G5, seed 5 met SCIP's «unresolved numerical
+**A numerical error is a note** (lot SE, `d310c5f1f`, 16/11/2026). On G5, seed 5 met SCIP's «unresolved numerical
 troubles in LP» inside a tie-break. `solver._optimize` treats any SCIP error as data: the stage reads `solver_error`, the
 cascade stops on the best plan held, the exact replay still referees it, and the result carries
 `allocation.solver_numerical_error` (warning): «the plan is valid and can be carried out, and a better one may exist».

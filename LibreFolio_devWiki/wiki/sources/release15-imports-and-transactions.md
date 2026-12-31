@@ -38,8 +38,8 @@ was checked in the code.
 
 ## Smaller facts worth keeping
 
-- **A plugin's `can_parse` reads only the beginning of the file** (`e7cd144c1`), and spreadsheets are read whatever size
-  they declare: some bank files state a used range smaller than their rows (`29584aaf2`).
+- **A plugin's `can_parse` reads only the beginning of the file** (`d35f48aaf`), and spreadsheets are read whatever size
+  they declare: some bank files state a used range smaller than their rows (`218e71ae3`).
 - **The Generic CSV is also an export format.** «Download my data» writes a broker's transactions in it, so its columns
   now cover tags, cost basis, the asset by ISIN, symbol or name, and the two rows of an exchange or a transfer.
 - **The apostrophe before `=`, `+`, `-` or `@`** protects a spreadsheet from a text that looks like a formula. The app's

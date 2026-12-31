@@ -55,7 +55,7 @@ createValidateScheduler({
 }
 ```
 
-> 2026-11-07 lint: since `ac37afe7e` (2026-06-04) the default debounce is **500 ms**, not 1 s, and manual triggers
+> 2026-11-07 lint: since `1e1578f70` (2026-06-04) the default debounce is **500 ms**, not 1 s, and manual triggers
 > bypass the anti-bounce. `validateFn` now receives the trigger reason and returns `{issuesCount}`; `state` also carries
 > `autoDisabled`. The 50-row limit is `AUTO_VALIDATE_THRESHOLD` in the BulkModal's `enabled` predicate; the FormModal
 > auto-fires only when the form is complete and has no local error (V-37). The anti-bounce key is sampled when the

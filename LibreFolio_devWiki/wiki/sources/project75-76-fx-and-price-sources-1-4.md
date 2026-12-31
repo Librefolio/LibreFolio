@@ -27,8 +27,8 @@ Two projects of release 1.4, run in parallel lanes from 16/11/2026 and merged in
 follow-ups until early December.
 
 - **Project 75** (`75_fxCentralBanks/`): a research over the world's central banks and aggregators (one note per region), then three waves.
-  Wave 0 repaired FED and BOE (16/11). Wave 1 added BDI, BCB, NORGES, NBU, BOC (merge `1854fcd09`). Wave 2 added
-  BANXICO, CNB, SARB, BCRP, TRM, CBC, CBN, CBK, RBI, BOG, BNR, BOI, NBP, BCRA, BOK (last merge 20/11, `9f37aab3b`), made
+  Wave 0 repaired FED and BOE (16/11). Wave 1 added BDI, BCB, NORGES, NBU, BOC (merge `31d5f74ac`). Wave 2 added
+  BANXICO, CNB, SARB, BCRP, TRM, CBC, CBN, CBK, RBI, BOG, BNR, BOI, NBP, BCRA, BOK (last merge 20/11, `2ba10f262`), made
   XDR a currency every bank that publishes it serves, and changed how the route window searches chains.
 - **Project 76** (`76_cryptoPrices/`): CoinGecko as a price source, and the core machinery it needed for every plugin
   family — bulk live prices per provider, a per-provider freshness, shared settings groups, a readiness check for
@@ -62,9 +62,9 @@ follow-ups until early December.
 ## Smaller facts worth keeping
 
 - **Provider note levels.** `warning_level` on `FXRateProvider` (`"warning"` ⚠️ default, `"info"` ℹ️), exposed by
-  `GET /fx/providers` (`943d14333`). FED, BCRP, TRM, CBC and BNR use `info`; BDI and the undocumented endpoints (CBN, CBK, BOG) use
+  `GET /fx/providers` (`58e1bd9f4`). FED, BCRP, TRM, CBC and BNR use `info`; BDI and the undocumented endpoints (CBN, CBK, BOG) use
   `warning`, and so does SNB by the base's default. The per-provider levels are in `.claude/rules/backend-providers-fx.md`.
-- **One FX sync per pair at a time** (project 81, U35, `b210c96b0`). `fx/sync_claims.py` keeps an in-process registry
+- **One FX sync per pair at a time** (project 81, U35, `80991ac01`). `fx/sync_claims.py` keeps an in-process registry
   of the pairs being synced, keyed alphabetically. `POST /fx/currencies/sync` claims all its pairs or none; a busy pair
   answers **409** `{"code": "fx_sync_in_progress", "pairs": [{"pair", "started_at"}]}`. The weekly job claims the free
   pairs and leaves the busy ones to the sync already running. The claim has no `await` between check and claim, so it

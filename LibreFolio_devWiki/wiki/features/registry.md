@@ -231,9 +231,9 @@
 > the three `idea` rows were checked against the code and stay as they are: none is in 1.2 (F-108 has its contract
 > only; F-090 has parts built under F-051, its provider-change modal and reverse lookup are not — C-65; F-094's sync
 > dialogs exist, the warning on existing data is C-66). *2026-10-15*: F-090's reverse lookup was built (C-65b,
-> `021bc37cd`), and the provider-change modal (C-65a) keeps it `planned`. *2026-11-07 (lint)*: F-087 shipped as the
-> line shape setting for every chart (`610c6af4d`, 2026-10-30) and F-094's warning on existing data (C-66) as
-> `54996bf07` (2026-10-16): eight `planned` rows remain. The other `planned` and `idea` rows were checked against the
+> `dff51b67e`), and the provider-change modal (C-65a) keeps it `planned`. *2026-11-07 (lint)*: F-087 shipped as the
+> line shape setting for every chart (`44c8973c7`, 2026-10-30) and F-094's warning on existing data (C-66) as
+> `f15f911e5` (2026-10-16): eight `planned` rows remain. The other `planned` and `idea` rows were checked against the
 > code and stay (F-084 is partly covered by the Lots Analysis, F-082 by the import split; see their pages).
 > *2026-12-04 (F-108 filing, project 67)*: F-108 shipped in 1.4 as «Invest only» and has its user page: `documented`;
 > seven `planned` rows remain. *2026-12-10 (1.4 ingest)*: F-081 shipped as FIFO and LIFO side by side in the lots

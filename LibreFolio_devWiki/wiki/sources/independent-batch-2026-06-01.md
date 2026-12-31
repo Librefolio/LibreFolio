@@ -18,11 +18,11 @@ Five self-contained plans executed in parallel on 2026-06-01, each addressing a 
 
 | Plan | Commit | Area |
 |------|--------|------|
-| `plan-independent-BackendLogAudit.prompt.md` | `4f5d240bd` | Backend: TRACE level + log policy + full audit |
-| `plan-independent-CandlestickChart.prompt.md` | `a9e30b6b0` | Frontend: CandlestickChart.svelte + volume bars |
-| `plan-independent-FxRangeHelper.prompt.md` | `a6269acbe` | Frontend: ensureFxRangeLoaded DRY refactor |
-| `plan-independent-LazyImageCache.prompt.md` | `2eb451ca6` | Frontend: client-side image preview cache |
-| `plan-independent-RsiSignalBands.prompt.md` | `6073f4c1e` | Frontend: RSI zone-driven line style |
+| `plan-independent-BackendLogAudit.prompt.md` | `63347a781` | Backend: TRACE level + log policy + full audit |
+| `plan-independent-CandlestickChart.prompt.md` | `d589a643e` | Frontend: CandlestickChart.svelte + volume bars |
+| `plan-independent-FxRangeHelper.prompt.md` | `e1a1e1676` | Frontend: ensureFxRangeLoaded DRY refactor |
+| `plan-independent-LazyImageCache.prompt.md` | `deb45301c` | Frontend: client-side image preview cache |
+| `plan-independent-RsiSignalBands.prompt.md` | `563653fbf` | Frontend: RSI zone-driven line style |
 
 > **Path note (2026-11-07 lint)**: the five plans were archived out of `RoadmapV4_UI/` — FxRangeHelper into
 > `phases/phase-05-subplan/`, CandlestickChart and RsiSignalBands into `phases/phase-06-subplan/`, BackendLogAudit and

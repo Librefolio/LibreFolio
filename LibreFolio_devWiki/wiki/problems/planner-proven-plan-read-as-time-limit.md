@@ -45,7 +45,7 @@ precedes it). That case lay outside the first repair, and `build_stop_reason` tr
 ## Solution
 Two repairs to one rule, `solver._empty_fixed_order_face` (the consultant's rule, `REB-SLIP-0` §11):
 
-1. **SLIP-P** (`890cf9e0a`, `a3e54dec3`, 01/12/2026). A stage whose face is empty is **left open, not an anomaly**, only
+1. **SLIP-P** (`89f1eff66`, `d5b0b09a5`, 01/12/2026). A stage whose face is empty is **left open, not an anomaly**, only
    when all of these hold: it is a tie-break of the fixed order (`tie:`), the stages «fewer operations» and «route
    priority» mean something to the user and keep the anomaly; SCIP said `infeasible` (any other unexpected status stays an
    anomaly); every named stage closed at its optimum; the plan held passed its exact replay. The stage carries
@@ -54,7 +54,7 @@ Two repairs to one rule, `solver._empty_fixed_order_face` (the consultant's rule
    - The developer (D-8, 25/11): «ottimo dimostrato» on those plans «se è vero». An independent check for each of the
      33 plans: the lower bound without SCIP equals the score without rounding, and `J` exceeds it exactly by its
      published rounding. On the 198 requests: 990 of 990 labels as predicted, no plan changed, no proof lost.
-2. **Option (a) of REB-MEASURE point 1** (`bdab79a61`, `ce18b04d6`, the developer's decision of 09/12/2026). A named
+2. **Option (a) of REB-MEASURE point 1** (`a14fcf009`, `f5b0e048d`, the developer's decision of 09/12/2026). A named
    tie-break that SCIP closed and the exact comparison rejected **counts as closed**: the cascade kept the plan before
    it, which is what the score's proof is about. The schema (`_validate_tie_break_statuses`) accepts the fixed order
    `not_applied` after named tie-breaks `closed` or `rejected`, never with no named tie-break at all. The two «Target

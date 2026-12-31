@@ -29,7 +29,7 @@ responsibility with **no contract change**.
 | `core.py` | provider thread/cache plumbing: the five caches, `_run_provider_in_thread`, parameter helpers, `_json_safe_details` |
 | `crud.py` | `AssetCRUDService` — create, bulk patch (absent vs `null` semantics), bulk delete with per-item savepoints |
 | `manager.py` | `AssetSourceManager` — the asset service, composed from the responsibility modules |
-| `metadata.py` | provider metadata refresh — removed in `d5e467847` (2026-11-04) with its route; metadata now comes from the provider probe (`provider_management.py`) |
+| `metadata.py` | provider metadata refresh — removed in `4474dede5` (2026-11-04) with its route; metadata now comes from the provider probe (`provider_management.py`) |
 | `price_query.py` | price queries (`get_prices_bulk`) and current quotes |
 | `price_store.py` | persistence of prices (bulk upsert with the OHLC merge, bulk delete) |
 | `currency_change.py` | the market-data wipe after a currency change ([[decisions/policy-d-currency-wipe]]) (1.3, CP2b) |
@@ -62,7 +62,7 @@ responsibility with **no contract change**.
 - Residual: `get_prices_bulk` keeps a `noqa: C901 — TODO(P2-refactor)` (multi-pass query/FX/signal pipeline).
 
 ## History
-- 2026-09-11 (`9e5afa4c6`): SP08 split; `YahooFinanceProvider.get_history_value` split into fetch, DataFrame mapping
+- 2026-09-11 (`5c383d7ce`): SP08 split; `YahooFinanceProvider.get_history_value` split into fetch, DataFrame mapping
   and dividend/split parsing; the core logs through the project logger (the fix for an off-track incident in the
   plan). [[sources/phase00-asset-pricing-refactor-2026-09]]
 - 2026-10-08: asset events edited in place by id ([[problems/asset-event-edit-delete-reinsert]]).

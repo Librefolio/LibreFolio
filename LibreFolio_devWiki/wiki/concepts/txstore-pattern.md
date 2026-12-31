@@ -46,7 +46,7 @@ invalidate(): void                                         // after commit/delet
 
 > 2026-11-07 lint: the API above is the Plan C design. In the code the functions are module exports with a `txStore`
 > prefix — `txStoreSetAll`, `txStoreGet`, `txStoreGetAll`, `txStoreGetFiltered`, `txStoreCanEdit`, `txStoreInvalidate`,
-> plus `txStoreGetVersion` and `txStoreCount` (~90 LOC). `getPartner()` was removed in `52ddafdd2` (2026-09-03, audit 08
+> plus `txStoreGetVersion` and `txStoreCount` (~90 LOC). `getPartner()` was removed in `757f15459` (2026-09-03, audit 08
 > wave): partners are found through `related_transaction_id` and `txStoreGet`. The store also serves the broker page's
 > Transactions tab, not only the transactions page. *1.5:* `txStoreGetFiltered` and `txStoreGetVersion` are gone, unused;
 > `txStoreAddExtras` adds rows from outside the loaded page.
@@ -102,7 +102,7 @@ type PendingOp = (
    - `fieldsFromTx(tx)` — pure field extraction with auto-sign
    - `editOpFromTx(txId)` — creates edit op, reads from txStore
    - `createOpFromClone(tx)` — creates a create op that **keeps the source row's date**: a clone is the correction
-     workflow, not «the same operation today» (beta finding T3, `c51989964`, 2026-09-03; it used to reset the date to
+     workflow, not «the same operation today» (beta finding T3, `432eb48e9`, 2026-09-03; it used to reset the date to
      today, in three places of the bulk modal)
 
 **Status derivation** (never set manually):
@@ -130,7 +130,7 @@ See [[decisions/pendingop-tagged-union]] for rationale.
 - **TransactionBulkModal**: reads individual rows via `txStore.get(id)`, resolves partners via `txStore.getPartner(id)`
 - **TransactionDeleteModal**: parent reads from txStore before passing to DeleteModal
 - **Page toolbar**: `txStore.canEdit()` for `filterEditableRows()` (today `guardEditableRows(rows, txStoreCanEdit, …)` in
-  `frontend/src/lib/features/transactions/bulk/selectionGuards.ts`, since `5db705d62`, 2026-10-28)
+  `frontend/src/lib/features/transactions/bulk/selectionGuards.ts`, since `816ed5d91`, 2026-10-28)
 
 ## Interface Deduplication
 

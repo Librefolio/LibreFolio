@@ -20,11 +20,11 @@ had not touched: `test_backup_users_limit.py` and `test_backup_users_limit_api.p
 report's keys. It happened twice in two days:
 
 - 06/11/2026, lot C8 (the space limit): four storage fields (`storage_limit_mb`, `storage_limit_locked`,
-  `storage_required_bytes`, `storage_disk_missing_bytes`) — fixed by `21396f65b`;
-- 07/11/2026, lot C9 (the restore report's parts bar): `uploads_size`, `broker_reports_size` — fixed by `445ea2849` and
-  `34746a2b5`.
+  `storage_required_bytes`, `storage_disk_missing_bytes`) — fixed by `39c744b6c`;
+- 07/11/2026, lot C9 (the restore report's parts bar): `uploads_size`, `broker_reports_size` — fixed by `26497b8ac` and
+  `7e4f70ec2`.
 
-A cousin of the same day: `dc89f6879` — two frontend tests mocked `$lib/i18n` with a reduced set of exports; `trySave`
+A cousin of the same day: `b9cc2217a` — two frontend tests mocked `$lib/i18n` with a reduced set of exports; `trySave`
 began to reach the language store through the new storage-limit message, and the mocks lacked the export it needed.
 
 ## Root cause
@@ -58,4 +58,4 @@ Two red gates on the 1.3 candidate, each fixed in minutes once read; no user imp
 | Exact-key test (API) | `backend/test_scripts/test_api/test_backup_users_limit_api.py` |
 | Exact-key test (service) | `backend/test_scripts/test_services/test_backup_users_limit.py` |
 | The report schema | `backend/app/schemas/backup.py` |
-| Mocks fixed by `dc89f6879` | `frontend/src/lib/features/settings/PasswordChangeModal.test.ts`, `frontend/src/lib/services/fxCreationSync.test.ts` |
+| Mocks fixed by `b9cc2217a` | `frontend/src/lib/features/settings/PasswordChangeModal.test.ts`, `frontend/src/lib/services/fxCreationSync.test.ts` |

@@ -51,14 +51,14 @@ engine does. Two decisions:
   developer's sentence: with the same data, a search that closes proves an optimal plan; if several plans have the same
   final score, it shows one of them, which can change from one search to the next. The PAC page adds why (each search
   starts from new random starting points) and a `??? info` box on why an optimum is not always unique (commits
-  `17046abf4`, `606671071`, then `53079b087`, `05a4b58ad`). The sentence says «the same final score», while on G5 the
+  `b80196532`, `606671071`, then `3d8fb1115`, `bd9c4f309`). The sentence says «the same final score», while on G5 the
   scores differed by less than a cent: D-7 first added a clause on the solver's margin, and D-7b took it out on
   purpose, the developer calling that cent hair-splitting («lana caprina»).
-  *Update of 09/12/2026 (D-7c, `f121aacbc`):* `proof.sameData` is now one sentence, the developer's: «With the same
+  *Update of 09/12/2026 (D-7c, `721b47e1d`):* `proof.sameData` is now one sentence, the developer's: «With the same
   data, no plan beats the score of a «Proven optimal» plan, within the solver's small calculation margin.» The clause
   on ties is gone; the solver's margin is back in the sentence.
 - **The Tool platform's flag**: `plan` is declared `deterministic=False`; `preview`, which runs no search, stays
-  `deterministic=True` (commit `328236d77`). The engine developer page says the same.
+  `deterministic=True` (commit `3adf6fa08`). The engine developer page says the same.
 - **The engine's docstrings** already said it (lot X: `build_stop_reason`, `plan_pac_allocation`): the plan is unique
   only when the canonical tie-break is `closed`.
 

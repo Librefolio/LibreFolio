@@ -17,7 +17,7 @@ related:
 
 The "YOUR POSITIONS" panel on the Dashboard Home page (`PositionsPanel.svelte`) is split into two tabs —
 **Holdings** and **Performance** — each with a Table/Chart toggle. This replaces the earlier
-"Exposure/Contribution" naming and semantics (renamed in commit `35c2740c4`, 2026-07-06, per
+"Exposure/Contribution" naming and semantics (renamed in commit `2f7200421`, 2026-07-06, per
 `Low-dashboard_refactor.md` design and `Low-dashboard_gap_analysis.md`).
 
 The core insight driving the refactor: **Holdings** and **Performance** answer two genuinely different
@@ -74,9 +74,9 @@ A new `_compute_period_summary_metrics()` helper deduplicates the NAV/P&L-for-pe
 `get_summary()` and `get_positions_contribution()` need — eliminating the previous double computation.
 
 > *2026-11-07 lint:* `_compute_period_summary_metrics()` is gone — the period P&L and its identity moved to
-> `financial_math/portfolio/period.py` (`period_pnl()`, `period_other_result()`, `8c478997f`, 2026-10-15), and
+> `financial_math/portfolio/period.py` (`period_pnl()`, `period_other_result()`, `cba355e99`, 2026-10-15), and
 > `price_at_or_before()` / `_get_latest_price()` no longer exist in `backend/app` (the engine's states replaced them,
-> `94901d98a`, 2026-10-12).
+> `7728a4d66`, 2026-10-12).
 
 Irrelevant positions (no activity in the period AND no position at either boundary,
 `qty_at_start=0 and qty_at_end=0`) are now skipped, avoiding "ghost rows" not pertinent to the period.
@@ -115,7 +115,7 @@ independent of the Holdings/Performance renaming, but ships in the same refactor
   `dashboard.*` keys added across en/it/fr/es for Holdings/Performance columns, tab labels, Other Period
   Effects, status values, and `resetZoom`.
 
-> *2026-11-07 lint:* since `3c5973efa` (2026-10-24, #48) the panel also holds a `PositionsReturnChart`
+> *2026-11-07 lint:* since `9f3604731` (2026-10-24, #48) the panel also holds a `PositionsReturnChart`
 > (`data-testid="positions-chart-section"`): ticked positions drawn as their daily result (Abs or base 100) against the
 > portfolio line, from the positions-series endpoint — on the Dashboard and on the broker page.
 

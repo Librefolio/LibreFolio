@@ -40,12 +40,12 @@ parent was still a leg); merge first brought it back under the DEPOSIT.
   undoes **every** queued merge among the chosen rows (`undoPendingPromote`, the undo «Split pair» uses on a queued
   merge; the partner is read before the undo, which unnames it), then resets: the result no longer depends on the
   order, and a test runs both orders. It also removes the queued splits touching the chosen rows, resetting both
-  halves (consultant, C22 §6: a reset brings a row back to its saved state, and a queued merge is not saved). «Reset All» undoes every queued merge. Commits `f977212d7`
-  (C22, merges) and `40bc99800` (C22b, splits), with Fixed lines in the CHANGELOG.
+  halves (consultant, C22 §6: a reset brings a row back to its saved state, and a queued merge is not saved). «Reset All» undoes every queued merge. Commits `412a52638`
+  (C22, merges) and `b3f7c4ca5` (C22b, splits), with Fixed lines in the CHANGELOG.
 - Linked charges added a second layer. A FEE linked to a half of a split pair, then a reset that rejoins the pair,
   would leave the FEE under a leg (rule 8). The charges of the reset rows now pass through the same check
   (`keepUnlinkedFromUnfitParents`): the FEE stays unlinked, with a notice. «Undo split» had the same gap and now
-  undoes a link through the one rule, `unlinkCharge` (C22c, `4f05c8fd4`; never released).
+  undoes a link through the one rule, `unlinkCharge` (C22c, `f97e08591`; never released).
 
 ## Prevention
 

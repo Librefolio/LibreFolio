@@ -60,13 +60,13 @@ tests, E2E specs and the development server keep reading the PNGs.
 - Backups archive `custom-uploads/` as a whole, so seeded WebP files are uploads like any other.
 - A release-image contract test pins that no avatar PNG reaches the image.
 
-**Found along the way, fixed (84-F, `475f7236a`)**: `_resize_image` read `img.format` **after** `img.resize()`, which
+**Found along the way, fixed (84-F, `8ef21b178`)**: `_resize_image` read `img.format` **after** `img.resize()`, which
 returns a new image whose `format` is `None`; every `?img_preview` came out as PNG labelled with the original's type.
 The format is now read before the resize, and Pillow writes the file's own format when it can.
 
 ## Links
 
-- Commits: `11f633046` (avatars as WebP), `475f7236a` (preview format).
+- Commits: `a51ab775a` (avatars as WebP), `8ef21b178` (preview format).
 - Analysis: `analisi-WEBP.md` (measurements per group, q75–q90, lossless).
 
 ## Source files

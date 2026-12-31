@@ -25,11 +25,11 @@ code but not reproduced. P wrote the red tests first, the coordinator decided D1
 - the bulk editor comparing costs by reference;
 - the 💡 proposing event-linked rows.
 
-The lot entered with train 34 (`ff449bffe`, merge `82afc0e42`). Three more pieces followed:
+The lot entered with train 34 (`ed79703e8`, merge `93190b9e2`). Three more pieces followed:
 
-- a side task on the distribution editor (`7e315bc36`, train 32);
-- C-46…C-48 (`25210ff16`, train 37);
-- a mini-lot of localisation fixes from M's audit (`3d2378626`, train 38), on the coordinator's word: the developer was
+- a side task on the distribution editor (`c0120c7bc`, train 32);
+- C-46…C-48 (`70154de61`, train 37);
+- a mini-lot of localisation fixes from M's audit (`9037e070f`, train 38), on the coordinator's word: the developer was
   away and had delegated the reasonable choices.
 
 P then finished, and its chat was archived on 2026-10-11.

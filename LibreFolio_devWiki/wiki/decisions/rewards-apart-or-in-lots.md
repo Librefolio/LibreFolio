@@ -39,7 +39,7 @@ AI Export) always uses `OWN_LOT`.
   them in this view, or the total would count the value twice.
 
 The merge rules, settled with the consultant (S3-Q1…Q4, 24/11/2026) and implemented in `_apply_reward_merge`
-(`2fb54c46a`):
+(`b144f6bda`):
 
 - **Per broker**: only the LONG lots of the reward's broker.
 - **First of its day.** The event `REWARD_MERGE` has phase 3 in `_EVENT_PHASES`, after transfers (0, 1) and splits
@@ -82,7 +82,7 @@ The panel shows «Where the rewards go» (`LotsAnalysisPanel.svelte`) only when 
 first answer's lot events (`REWARD`, `REWARD_MERGE`) and income events — or while MERGED is on, so the user can always
 go back. MERGED is a request of its own; changing FIFO/LIFO while it is on recomputes the merged view; a new scope
 starts again at OWN_LOT. The names «Rewards apart» / «Rewards in lots» were the developer's (P-27); it started as a
-switch («Spread rewards across lots») and became a two-button selector in STK-3b (`94eb9c185`). The reward lots group
+switch («Spread rewards across lots») and became a two-button selector in STK-3b (`0be0ce3c2`). The reward lots group
 of the Lots table follows the same rule in both views: in MERGED only the rewards that found no lot remain lots of their
 own, so only those can be grouped (`rewardLotGroups.ts`).
 

@@ -43,7 +43,7 @@ fee/income share.
   pooling/allocation; no parallel legacy income/cost path is allowed to coexist after the merge.
 - Every `EconomicEvent` carries both native and target-currency amounts (Option B); the engine is
   "target-value aware" for comparisons but "FX-mechanism agnostic" — it never resolves FX itself, the service
-  layer does, using the existing `_FxRateResolver` (since `94901d98a`, 12/10: `FxRateResolver` in
+  layer does, using the existing `_FxRateResolver` (since `7728a4d66`, 12/10: `FxRateResolver` in
   `financial_math/lots/conversions.py`; 2026-11-07 lint).
 - The native pool is canonical; the target total is derived by converting the native pool exactly once per
   pool; per-event target amounts exist only for intra-pool weighting and audit display.

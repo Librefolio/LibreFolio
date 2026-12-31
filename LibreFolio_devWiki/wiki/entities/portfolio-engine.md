@@ -39,7 +39,7 @@ The core computational layer of the LibreFolio portfolio system. Accepts raw tra
 
 ## Location
 
-`backend/app/services/financial_math/portfolio/` (since 2026-10-12), one module per step — line counts at `4bc7be91b`:
+`backend/app/services/financial_math/portfolio/` (since 2026-10-12), one module per step — line counts at `248db0e61`:
 
 | Module | Lines | Holds |
 |--------|------:|-------|
@@ -51,7 +51,7 @@ The core computational layer of the LibreFolio portfolio system. Accepts raw tra
 | `data_quality.py` | 284 | `build_data_quality_report`, `load_configured_fx_pair_sets`, `normalize_fx_pair_slug` |
 | `engine.py` | 555 | `PortfolioCalculationEngine`: loading, FX preload, average costs, native cash, blob cache |
 
-> 2026-11-07 lint: three modules were added after `4bc7be91b` — `period.py` (a period's boundaries and the P&L between
+> 2026-11-07 lint: three modules were added after `248db0e61` — `period.py` (a period's boundaries and the P&L between
 > them, read from the daily states), `contributions.py` (a position's figures in the Dashboard's Performance table, R4
 > MF-A) and `position_series.py` (a position's P&L and base as steps, J5-1 #48, D-P4). On 2026-11-07 `daily_state.py`
 > has 1 614 lines and `engine.py` 694.
@@ -63,8 +63,8 @@ The core computational layer of the LibreFolio portfolio system. Accepts raw tra
 > `allocation_parts.py`, `asset_groups.py`.
 
 Until 2026-10-12 it was one file, `backend/app/services/portfolio_engine.py` (2 714 lines on 2026-10-07, 2 872 before
-the move). Workstream T moved it with a rename commit (`5dcfdec4f`, so `git log --follow` on `engine.py` still reaches
-the engine's first commit) and cut it in a second one (`94901d98a`) — [[decisions/financial-math-one-home]].
+the move). Workstream T moved it with a rename commit (`b212746f9`, so `git log --follow` on `engine.py` still reaches
+the engine's first commit) and cut it in a second one (`7728a4d66`) — [[decisions/financial-math-one-home]].
 
 ## 4-Layer Architecture
 
@@ -97,7 +97,7 @@ financial_math: average_cost (cost) · native_cash (cash, since 2026-10-11) · p
 2. DailyStateBuilder.build()
    → (until 2026-10-17) Pre-frame: processes tx.date < t0 (qty, WAC, cash, K/R/W pools — NO market eval);
      since 2026-10-11 also the rate-change days of held foreign cash (cash revaluation)
-   → since 2026-10-17 (MF-J1, 2ad9a43b2): ONE replay with the same rules every day from the first
+   → since 2026-10-17 (MF-J1, 6fb2c7261): ONE replay with the same rules every day from the first
      movement; states emitted from date_from
    → Frame [t0,t1]: one DailyPortfolioState per calendar day
    → Per-day: cash ledger, quantity ledger, market value, in-transit, WAC/cost basis
@@ -154,7 +154,7 @@ The LAST_BUY_PRICE fallback is broker-scope-independent. Example: if VWCE's last
 > **Drift note (2026-10-07):** the code's `ValuationSource` enum today is `MARKET_PRICE | LAST_TRADE_PRICE | MISSING`,
 > resolved by the unified price resolver (`AssetPriceSeries` per held asset, `mark_series` in `DailyStateBuilder`,
 > `backend/app/services/financial_math/price_marks.py` since 2026-10-12, before that `services/price_resolver.py`);
-> `last_buy_prices` no longer exists. Commit `c770c3f7a` (2026-07-31,
+> `last_buy_prices` no longer exists. Commit `8b8576a10` (2026-07-31,
 > "remove legacy valuation engine — resolver is the single brain") made that change. This section still describes the
 > earlier LAST_BUY_PRICE design and was not realigned here: valuation was not part of workstream P.
 > **J-17 (2026-10-16):** the enum gained `ESTIMATED_AT_COST` (no quote, BUY or SELL on or before the day: book
@@ -284,7 +284,7 @@ Since 2026-10-11 the pre-frame also replays every rate-change day of a held fore
 
 See [[concepts/pre-frame-frame-separation]].
 
-> *2026-11-07 lint:* this separation no longer exists. Since `2ad9a43b2` (2026-10-17, MF-J1, «one daily replay, no
+> *2026-11-07 lint:* this separation no longer exists. Since `6fb2c7261` (2026-10-17, MF-J1, «one daily replay, no
 > pre-frame») the pre-frame and `frame_start` are gone: one replay applies the same rules every day from the first
 > movement and emits states from `date_from`, so a call with a later `date_from` gets the from-t=0 values. No production
 > number changed, since every caller already ran from t=0 (`test_single_replay.py`).
@@ -327,10 +327,10 @@ S    = broker_ids selected by the dashboard filter (S ⊆ V(u))
 - **The cost is historical, the valuation is not**: since 2026-10-07 the open cost basis keeps each purchase's own-date rate while the market value uses the day's rate, so a foreign position's unrealized P&L includes the exchange-rate effect — split per currency in `unrealized_by_currency`.
 - **SELL order matters for 3-pool**: always read WAC before reducing pool. Reversing this causes full-exit K/R split bug.
 - **LAST_BUY_PRICE uses V(u) not S**: this is intentional — asset price is not broker-specific. *(LAST_BUY_PRICE design — see the drift note under Valuation Hierarchy.)*
-- ~~**Pre-frame has no daily states**: you cannot extract chart points for dates before t0 from a single run.~~ *2026-11-07 lint:* the pre-frame was removed on 2026-10-17 (`2ad9a43b2`); states are still emitted only from `date_from`.
-- **`position_states_end` is the date-aware holdings snapshot**: computed by the engine exactly at `date_to`. `PortfolioService.get_summary()` reads this directly (see [[concepts/holdings-performance-panel]]) — the older "get_summary() wiring incomplete" gap is resolved as of commit `35c2740c4` (2026-07-06).
+- ~~**Pre-frame has no daily states**: you cannot extract chart points for dates before t0 from a single run.~~ *2026-11-07 lint:* the pre-frame was removed on 2026-10-17 (`6fb2c7261`); states are still emitted only from `date_from`.
+- **`position_states_end` is the date-aware holdings snapshot**: computed by the engine exactly at `date_to`. `PortfolioService.get_summary()` reads this directly (see [[concepts/holdings-performance-panel]]) — the older "get_summary() wiring incomplete" gap is resolved as of commit `2f7200421` (2026-07-06).
 - **No reconciliation with [[entities/fifo-lot-engine]]'s per-lot fee/tax/income figures**: as of the FIFO v4 FEE/TAX work (2026-07-22), asset-linked costs/income are allocated per-lot inside the FIFO engine, while this engine still computes its own independent fee/tax/income accumulators for portfolio-level (assetless, `asset_id = null`) amounts. Cross-engine runtime reconciliation and new pre-share absolute accumulators were **deliberately deferred**, not implemented — this file has two existing accumulator paths and share-application logic scattered across multiple call sites, judged too risky to touch in the same release. No displayed value changes as a result, but the two engines' totals are not currently cross-checked against each other. See [[decisions/fifo-v4-validation-and-scope]]. *Update 2026-10-11: the engine's own income/fee accumulators are gone (B13, lot 41 F) and the share rule has one copy (`effective_share()`); period income and costs now come from the native cash's flows. The cross-check with the FIFO engine's per-lot figures is still not done.*
-- **Prices from the anchor (1.5, `060d106cf`):** the engine reads each asset's prices, as columns, from its last close on or
+- **Prices from the anchor (1.5, `c9a75b1f8`):** the engine reads each asset's prices, as columns, from its last close on or
   before the day before its first movement, and a quote makes a day worth computing only from that movement on: figures must
   not depend on an asset not held yet. The fingerprint of the cache still reads every row.
 - **Day order (2026-11-24, STK1-1):** `daily_state.py` replays a day's cash income first, then additions, reductions
@@ -350,12 +350,12 @@ S    = broker_ids selected by the dashboard filter (S ⊆ V(u))
 | 2026-07-15 | Phase 09 Milestone 3 (Broker UI v2 redesign) archived to `phases/phase-09-subplan/Milestone_3/`; reuses this engine's unified `/portfolio/report` output (`BrokerBreakdown.cash_balances` added natively, see [[decisions/broker-card-aggregation-no-n-plus-one]]) for per-broker cards — no engine-internals changes. See [[sources/phase09-m3-broker-redesign-2026-07]]. |
 | 2026-07-22 | FIFO v4 FEE/TAX integration landed in [[entities/fifo-lot-engine]] (per-lot economic allocation). This file was **not** part of that change — cross-engine reconciliation with FIFO's new per-lot fee/tax/income figures was explicitly scoped out/deferred. See [[decisions/fifo-v4-validation-and-scope]], [[sources/fifo-v4-fee-tax-integration]]. |
 | 2026-10-07 | **Workstream P (issue #32)**: the engine's own cost pools (asset currency, re-converted daily, silent zero on a missing rate) replaced by one `compute_average_costs()` call per run and a replay of its steps; `DailyStateBuilder(average_costs=...)` required; `wac` in the target currency + `wac_asset` / `cost_complete`; `realized_sales`, `missing_fx`, `unrealized_by_currency`; in-transit cost at the arrival date; `MISSING_COST_BASIS` issue. See [[decisions/financial-math-single-average-cost]], [[problems/zero-purchase-cost-foreign-asset-paid-in-report-currency]]. |
-| 2026-10-11 (`a6d3220d2`) | **Lot 41, broker lines**: internal transfers become zero-sum capital flows between broker lines on the arrival day (`_internal_transfer_flows()`); filtered views and orphans (`_transfer_leg_capital()`, D2/D5); FX preload for TRANSFER legs dated before `date_from`. Combined-view aggregates byte-identical. See [[decisions/portfolio-pnl-series-contracts]]. |
-| 2026-10-11 (`23cbffea9`) | **Lot 41, F**: `native_cash` step 10c and required builder argument; foreign cash revalued on rate-change days (k2); B13 accumulators removed; `effective_share()`. See [[decisions/native-cash-daily-revaluation]], [[problems/foreign-cash-never-revalued]]. |
-| 2026-10-12 (`5dcfdec4f`, `94901d98a`) | **T-1**: moved to `financial_math/portfolio/engine.py` by a rename commit, then cut into six modules; `build_data_quality_report` a function, one public `normalize_fx_pair_slug`. See [[decisions/financial-math-one-home]]. |
-| 2026-10-17 (`2ad9a43b2`) | **MF-J1**: one daily replay, no pre-frame (recorded by the 2026-11-07 lint). |
-| 2026-12-14 (`272165145`, `060d106cf`) | Release 1.5: daily state split by theme; prices read from each asset's anchor. |
-| 2026-12-22 (`7e339d44f`) | Release 1.5: `NAVSnapshot.purchase_gain`, what the day's purchases gained, for the return of a day with new money — [[decisions/twrr-day-with-new-money-split-at-the-purchase]]. |
+| 2026-10-11 (`e8dc63268`) | **Lot 41, broker lines**: internal transfers become zero-sum capital flows between broker lines on the arrival day (`_internal_transfer_flows()`); filtered views and orphans (`_transfer_leg_capital()`, D2/D5); FX preload for TRANSFER legs dated before `date_from`. Combined-view aggregates byte-identical. See [[decisions/portfolio-pnl-series-contracts]]. |
+| 2026-10-11 (`68be932ec`) | **Lot 41, F**: `native_cash` step 10c and required builder argument; foreign cash revalued on rate-change days (k2); B13 accumulators removed; `effective_share()`. See [[decisions/native-cash-daily-revaluation]], [[problems/foreign-cash-never-revalued]]. |
+| 2026-10-12 (`b212746f9`, `7728a4d66`) | **T-1**: moved to `financial_math/portfolio/engine.py` by a rename commit, then cut into six modules; `build_data_quality_report` a function, one public `normalize_fx_pair_slug`. See [[decisions/financial-math-one-home]]. |
+| 2026-10-17 (`6fb2c7261`) | **MF-J1**: one daily replay, no pre-frame (recorded by the 2026-11-07 lint). |
+| 2026-12-14 (`272165145`, `c9a75b1f8`) | Release 1.5: daily state split by theme; prices read from each asset's anchor. |
+| 2026-12-22 (`d658f422e`) | Release 1.5: `NAVSnapshot.purchase_gain`, what the day's purchases gained, for the return of a day with new money — [[decisions/twrr-day-with-new-money-split-at-the-purchase]]. |
 
 ## Source files
 

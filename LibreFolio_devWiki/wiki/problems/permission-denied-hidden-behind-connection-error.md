@@ -37,7 +37,7 @@ reason in a log costs more than none: it sends the reader to the network.
 
 ## Impact
 
-The option did nothing in the image. Commit `db6d36335`.
+The option did nothing in the image. Commit `34b270b2e`.
 
 ## Source files
 

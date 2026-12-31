@@ -44,16 +44,16 @@ The PAC is the planner's «Invest only» problem with three differences (`plan-p
 | How money moves | generated lanes under the cash rule (`constraints/pool.py`) | only the **declared** funding routes, each with a cap and a priority |
 | Reference `R` for targets, distance, limits, shares | `F`, the whole wealth entering the plan | `fixed_reference`, the cash the declared routes can bring to a purchase |
 
-Everything else is shared since SLIP-A2b (`bcfe51665`, 02/12/2026): the score `λ·D/R + C` with `C = F − W` on `F`
+Everything else is shared since SLIP-A2b (`79c39ad7f`, 02/12/2026): the score `λ·D/R + C` with `C = F − W` on `F`
 ([[decisions/planner-one-score-objective]]); continuous money and the reserve; three seeded searches (S4 retired T7,
 «the PAC stays one search»); the time rows by CPU; the merge and the margin; the same cascade and tie-breaks.
 
-- **The request** (`dc3ed970b`, A2a): `target_fidelity` is mandatory, in the Rebalancer's three forms; `policy` stays
+- **The request** (`765307334`, A2a): `target_fidelity` is mandatory, in the Rebalancer's three forms; `policy` stays
   `proportional`; `funding_routes` stay, with cap and priority.
 - **Route priority is a tie-break** (developer, 25/11): `route_priority` sits below the score and below «fewer
   operations»; its help text says it only decides between plans with the same score.
 - **No back and forth** (SLIP-A3, C3): of two opposite routes the model keeps one (SOS1 on the amounts), the replay
-  refuses both used together (`dd74ebb7b`, `92cf1cd20`). The PAC has no cash rule.
+  refuses both used together (`f7e19f017`, `6936e3d57`). The PAC has no cash rule.
 - **The result has the Rebalancer's shape**, with the PAC's product rules: `transfers` and the tax lists empty,
   `funding_actions` kept, the «invested positive» check and the three empty-portfolio guards stay Rebalancer-only.
 - **R = 0 is a case, not an error**: all selected cash with no road → a proven «no operation»; a maximum on that cell can
@@ -69,7 +69,7 @@ Everything else is shared since SLIP-A2b (`bcfe51665`, 02/12/2026): the score `�
 
 - One engine to fix and to prove. Done-when of SLIP, measured by the lane: on the 198 battery requests with declared
   routes, 195 proven at «Balanced» (the bar was 191); route cap, a three-Broker chain and priority behave as specified.
-- Every PAC plan changed: the 24 reference values were recorded again (`15d72ed6d`). The PAC contract stays `2.0.0`,
+- Every PAC plan changed: the 24 reference values were recorded again (`aab42e3a7`). The PAC contract stays `2.0.0`,
   unreleased.
 - The PAC's former objective codes left the catalogue (lot X); they remain in `ExactObjectiveCode` and two unreachable
   branches (a follow-up for 1.5).

@@ -24,7 +24,7 @@ The suite reported `22 passed, 1 skipped` for ten months. The test body would no
 fixture's value and repeated the same get-or-create (same 422, a POST with an object instead of a list), used a
 non-unique broker name and never checked its setup commits.
 
-## Fix (`9b7872cce`, 2026-10-01, workstream K step 14)
+## Fix (`596e018a1`, 2026-10-01, workstream K step 14)
 
 The fixture creates its **own** asset (unique name, asserts 201 and `success`) and deletes it at teardown — assets
 are global rows, so a fixture never borrows one; `DELETE /assets` refuses an asset with transactions, so the test

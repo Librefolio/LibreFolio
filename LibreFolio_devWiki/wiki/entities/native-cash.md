@@ -29,12 +29,12 @@ portfolio service and AI Export read cash from it. Why it exists, and the K/R ru
 
 ## Location
 
-`backend/app/services/financial_math/native_cash.py` (490 lines at `4bc7be91b`, 584 on 2026-11-07), flat next to
+`backend/app/services/financial_math/native_cash.py` (490 lines at `248db0e61`, 584 on 2026-11-07), flat next to
 `average_cost.py` in the financial math layer ([[decisions/financial-math-one-home]]). It imports `Currency`
 (`schemas.common`), `convert_bulk` and `unit_rate_steps` (`services.fx.conversion`), `AskedDayRates`
 (`financial_math/fx_rates.py`) and `change_days` (`financial_math/change_days.py`), from the modules that define them.
 (2026-11-07 lint: this said «only `Currency` and `convert_bulk`»; the rates became steps in P3 and `change_days` moved
-out on 2026-10-28, `559dbe072`.)
+out on 2026-10-28, `e6cc6656d`.)
 
 ## Key Interfaces
 
@@ -52,7 +52,7 @@ out on 2026-10-28, `559dbe072`.)
 | `NativeCash.position_flow_steps(date_from, date_to)` | `(broker_id, asset_id)` → `[(day, income, costs)]`: each position's income and costs of `(date_from, date_to]` as running totals, on the days they change |
 | `NativeCash.missing_conversions(date_from, date_to, types)` | `MissingCashConversion(pair, dates)` for every pair that could not be converted |
 | `NativeCash.rate_change_days(date_from, date_to)` | the days a held foreign currency's rate changes (the first rate counts); computed by `change_days` |
-| `change_days(read, currencies, days)` | in `financial_math/change_days.py` since 2026-10-28 (`559dbe072`), before in this module. Pure, the one home of «the day a rate changes» (J CP-6, 2026-10-16): the days of the calendar on which the caller's reading gives a currency another rate than on the previous day; a rate on the first day counts. The native cash reads the last rate known, on the calendar of its rate points; the portfolio engine the exact day's rate, on its frame |
+| `change_days(read, currencies, days)` | in `financial_math/change_days.py` since 2026-10-28 (`e6cc6656d`), before in this module. Pure, the one home of «the day a rate changes» (J CP-6, 2026-10-16): the days of the calendar on which the caller's reading gives a currency another rate than on the previous day; a rate on the first day counts. The native cash reads the last rate known, on the calendar of its rate points; the portfolio engine the exact day's rate, on its frame |
 | `NativeCash.foreign_cash_broker_ids` | brokers with a counted movement outside the report currency |
 | `NativeCash.exchange_results(date_from, date_to)` | each foreign-cash broker's exchange result on cash over `(date_from, date_to]`, returned whole |
 | `CONVERSION_DUST` | `Decimal("1e-9")`: below it an exchange result is the rounding of two conversions, not a result |
@@ -87,9 +87,9 @@ out on 2026-10-28, `559dbe072`.)
 
 | Date | Change |
 |------|--------|
-| 2026-10-11 | Created by lot 41 step F-1 (`862d3fa32`): ledger, flows, missing conversions, `effective_share`. The engine reads it from step F-2 (`23cbffea9`). |
-| 2026-10-12 | `exchange_results()` and `CONVERSION_DUST` (`9d112f294`); the service reads cards, histories and contributions from it (`b11c7720e`). |
-| 2026-10-12 | AI Export uses `CONVERSION_DUST` for `reconciled` (C-53, `9bc377cf5`). |
+| 2026-10-11 | Created by lot 41 step F-1 (`f96b5484d`): ledger, flows, missing conversions, `effective_share`. The engine reads it from step F-2 (`68be932ec`). |
+| 2026-10-12 | `exchange_results()` and `CONVERSION_DUST` (`73bbb3cff`); the service reads cards, histories and contributions from it (`d97755241`). |
+| 2026-10-12 | AI Export uses `CONVERSION_DUST` for `reconciled` (C-53, `72c367dd2`). |
 
 ## Source files
 

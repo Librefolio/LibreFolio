@@ -37,7 +37,7 @@ reverse proxy risks a silent connection that the proxy closes.
 - **One product number**: `RUN_LIMIT_MS = 30 000`, one search's limit (`tool_plugins/pac_allocator/plugin.py`).
   Every other value is derived by `plan_policy(turns)` from identities the Tool platform validates.
 - **Never more searches at once than usable CPUs** (lot SEEDS-c): the smaller of the CPU affinity and the CPU quota's
-  whole CPUs, cgroup v2 or v1, every ancestor counted, never below 1 (`services/tools/cpus.py`, `e998d0059`). Turns =
+  whole CPUs, cgroup v2 or v1, every ancestor counted, never below 1 (`services/tools/cpus.py`, `15ed1af76`). Turns =
   ⌈3 / usable CPUs⌉: one turn from three CPUs up, two on two, three on one. A later search starts when one ends.
 - **A grace of 5 s between turns** (`RUN_GRACE_SECONDS`): a search that reaches its limit answers a little after it
   (0.05–0.17 s measured), so without the grace the last search would publish less than 30 s.
@@ -51,18 +51,18 @@ reverse proxy risks a silent connection that the proxy closes.
 
   The developer had approved 60 and 90 s; the grace made them 65 and 100 s (consultant, 21/11, told the developer as information).
   The platform declares the rows with `operations_by_usable_cpus` and picks one when it builds its executor
-  (`cb10be83d`, `9369a24ab`); its ceilings were raised for three turns (`6e41305e8`). `server_bound` equals `request` in
+  (`c83651409`, `da81b0e4f`); its ceilings were raised for three turns (`2cd518523`). `server_bound` equals `request` in
   every row: **the margin is zero**, and one more millisecond of queue or cleanup fails validation and removes the whole
   Tool from the catalogue.
 - **«Impossible» needs two runs**: once one run says it, the next starts even with no time left, on a short budget.
 - **Progress phases** (lot V; the developer's (b) of 11/11 via the session 71: real phases, no percentage): `validate`,
-  `model`, `search` («n of m»), `verify`, `report` (`pac_allocator/progress.py`, `85bde0adc`). A message carries a phase
+  `model`, `search` («n of m»), `verify`, `report` (`pac_allocator/progress.py`, `48fc8b2a2`). A message carries a phase
   name and at most two whole counts, never a datum of the scenario or the result. The platform forwards them on
-  **`POST /api/v1/tools/compute/stream`**, one JSON line per message, then the result (`986f53660`); `POST /tools/compute`
-  is unchanged. With turns, each turn's stages count as new steps (TURNI-4d, `c7caf353f`), so the stream speaks at every
+  **`POST /api/v1/tools/compute/stream`**, one JSON line per message, then the result (`9dc4ea848`); `POST /tools/compute`
+  is unchanged. With turns, each turn's stages count as new steps (TURNI-4d, `d218ed3b6`), so the stream speaks at every
   turn and the connection never stays silent for long.
 - **Behind Nginx** the admin guide's reverse-proxy page suggests `proxy_read_timeout 150s;` as a margin over the 135 s
-  limit (`84aa353d0`).
+  limit (`65b48c969`).
 
 ## Consequences
 

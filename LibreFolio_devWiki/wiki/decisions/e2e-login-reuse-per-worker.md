@@ -30,7 +30,7 @@ the now-fixed `jwt_secret`.
 2. **Reuse the real cookie per worker** — chosen.
 3. Leave it as it was.
 
-## Decision (steps 3.14–3.15, `4f0958f85`, `842aadbbe`)
+## Decision (steps 3.14–3.15, `c565690ab`, `7d0009588`)
 
 - `login(page, user)` keeps its signature, so old specs are untouched. A per-worker map `username → session cookie`:
   the first sign-in of a user goes through the form and keeps the cookie; the next ones put it in the context before
@@ -50,7 +50,7 @@ the now-fixed `jwt_secret`.
 
 - Measured at 4 workers: `front-fx all` Playwright time 6.8 → 4.5 min; its 163 logins 635 s → 383 s (−40 %), 156
   reused at 2.3 s against 3.9 s through the form.
-- **A product bug came out** (`8b2a99bdc`): the API client's 401 interceptor sent every 401 outside `/` to
+- **A product bug came out** (`188735745`): the API client's 401 interceptor sent every 401 outside `/` to
   `/?redirect=<page>`, ignoring a requested sign-out, so a user who signed out while requests were in flight landed on
   «session expired, come back to …» instead of the plain sign-in. The flag moved to `stores/app/signOutIntent.ts`,
   readable by the interceptor without importing the auth store (which imports the client). With reuse and without

@@ -25,7 +25,7 @@ pandas-ta-classic is `sma`. The existing test compared the plugin against `talib
 
 ## Solution
 
-`d7ff860ae` (04/12/2026, lane PERF-B, lot PPO-EMA):
+`7ae2a1446` (04/12/2026, lane PERF-B, lot PPO-EMA):
 
 - `mamode="ema"` in `ta.ppo`, with a comment;
 - `implementation_version` from 2.0.0 to **3.0.0**, because the values change. The version travels with every signal

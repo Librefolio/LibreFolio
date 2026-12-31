@@ -37,7 +37,7 @@ With a working favicon the same race was only cosmetic. The diagnosis written wh
 
 ## Solution
 
-`db0277a99` («fix(brokers): plugin icon first, late img events», train 72), in
+`467444873` («fix(brokers): plugin icon first, late img events», train 72), in
 `frontend/src/lib/utils/broker/brokerIconChain.svelte.ts`:
 
 - **each event belongs to its own image**: `eventUrl(event)` reads `currentTarget.getAttribute('src')`; `handleError`
@@ -58,7 +58,7 @@ With a working favicon the same race was only cosmetic. The diagnosis written wh
 - Still open, outside this fix (backlog, after 1.2): C-56 (the chain does not read the store when its props are
   empty) and C-57 (the plugin-icon list is never requested again after a failed first request).
   2026-11-07 lint: C-56 was discarded on 22/10 (never seen: no caller passes `BrokerIcon` empty props); C-57 was fixed
-  by W6-8 in `eb88bdd3c` (30/10): `ensurePluginIconsLoaded` in `frontend/src/lib/utils/broker/brokerHelpers.ts`
+  by W6-8 in `a2fd862c6` (30/10): `ensurePluginIconsLoaded` in `frontend/src/lib/utils/broker/brokerHelpers.ts`
   retries after a failed request.
 
 ## Source files

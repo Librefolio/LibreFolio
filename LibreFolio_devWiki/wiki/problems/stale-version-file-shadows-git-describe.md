@@ -33,14 +33,14 @@ At filing, not fixed: the README of folder 09 (2026-10-09) keeps R2 open as a de
 Possible directions — trusting `VERSION` only inside the container, or comparing it with `git describe` when `.git/`
 exists — are not decided.
 
-2026-11-07 lint: fixed on 15/10 by `50f9faaa6` («fix(version): git describe wins in a checkout»). When `.git` exists in
+2026-11-07 lint: fixed on 15/10 by `9a4cc7ec5` («fix(version): git describe wins in a checkout»). When `.git` exists in
 the project root (a folder, or a file in a worktree or submodule), `get_git_version()` runs `git describe` first; the
 `VERSION` file counts only without `.git`, or when `git describe` fails. `LF_APP_VERSION`, frozen by the release
 workflow, comes before both ([[problems/release-shots-show-dirty-version]]). Tests: `test_version.py`.
 
 ## Prevention
 
-Before `50f9faaa6`: after a local `dev.py docker build`, delete `VERSION` from the checkout before running the server
+Before `9a4cc7ec5`: after a local `dev.py docker build`, delete `VERSION` from the checkout before running the server
 from source. Since then no clean-up is needed in a checkout; a source tree without `.git` still trusts `VERSION`.
 
 ## Source files

@@ -87,7 +87,7 @@ next to it is computed in the page, because it follows the user's typing: a decl
   Brokers up, they are published as «Local optimum», at most 0.36 € from the best.
 - The model of the PAC did not change: 144 models compared before and after the sales are the same, text included.
 - **A defect only real data could show**: the row per Asset type first accepted only lower-case codes, while the catalogue
-  writes `ETF` or `STOCK`. A plan with sales failed; every fixture used an invented lower-case type (`273708f0d`). A fixture
+  writes `ETF` or `STOCK`. A plan with sales failed; every fixture used an invented lower-case type (`3fecbc97e`). A fixture
   for a field that carries a catalogue value takes the value from the catalogue.
 
 ## Source files

@@ -66,11 +66,11 @@ Additional Phase 7 deliverables not in the original gap list:
 | [[F-046]] TX List | `GET /api/v1/transactions` | [[F-047]] Transaction List Page |
 | [[F-046]] TX Type Metadata | `GET /api/v1/transactions/types` | [[F-048]] server-driven type rules |
 | [[F-013]] BRIM parse | `POST /api/v1/brokers/import/files/{id}/parse` | [[F-049]] BRIM Import UI |
-| [[F-013]] Last parse cache | `GET /api/v1/brokers/import/files/{id}/last-parse` (removed in `d5e467847`) | [[F-049]] Re-open Staging |
+| [[F-013]] Last parse cache | `GET /api/v1/brokers/import/files/{id}/last-parse` (removed in `4474dede5`) | [[F-049]] Re-open Staging |
 | [[F-050]] File preview | `GET /api/v1/uploads/{file_id}/preview` | [[F-050]] Inline preview |
 | [[F-051]] Event link | embedded in TX response | [[F-047]] event indicators |
 
-> 2026-11-07 lint: `POST /transactions/events/suggest` (gap 1) and `GET .../last-parse` were removed in `d5e467847`
+> 2026-11-07 lint: `POST /transactions/events/suggest` (gap 1) and `GET .../last-parse` were removed in `4474dede5`
 > ([[decisions/api-routes-removed-without-deprecation]]); unlinked income transactions and their candidate events are
 > listed by `GET /api/v1/transactions/event-reconciliation`, linked through `POST /transactions/commit`.
 

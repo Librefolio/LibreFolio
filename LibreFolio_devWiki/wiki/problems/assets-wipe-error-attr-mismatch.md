@@ -38,7 +38,7 @@ But `AssetSourceError` exposes the field as `error_code`, not `code`. Reading
 ## Solution
 
 `e.code` → `e.error_code` in the two occurrences (commit landed in
-G-batch6, 2026-04-25, `ef8b93e0c`).
+G-batch6, 2026-04-25, `3d375fdcb`).
 
 ```python
 except AssetSourceError as e:

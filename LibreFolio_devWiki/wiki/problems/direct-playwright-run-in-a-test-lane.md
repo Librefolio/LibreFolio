@@ -15,7 +15,7 @@ related: [concepts/page-busy-refresh-button, problems/e2e-chained-waits-outlast-
 Playwright directly. On the night of 16→17/10 that came within one step of two different mistakes:
 
 *2026-11-07 lint: the runner does take a test selection — positional test names after the action
-(`add_argument("test_names", nargs="*")` in `scripts/test_runner/_cli.py`, since `d3100fb44`), which
+(`add_argument("test_names", nargs="*")` in `scripts/test_runner/_cli.py`, since `f462f4ff4`), which
 `_run_playwright()` in `_frontend_common.py` joins into Playwright's `--grep`. What it has no option for is
 `--trace on` and `--repeat-each`, so a traced or repeated run still goes direct.*
 

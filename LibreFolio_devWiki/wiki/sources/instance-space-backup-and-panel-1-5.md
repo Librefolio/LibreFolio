@@ -52,7 +52,7 @@ up without asking anything of its users. Of the hosting panel this wiki files on
 | Disk reserve of 256 MB or 5 % of the disk | a fixed 64 MiB: the first refuses well below the limit on a small volume, the second far too early on a large one |
 | The clean-up makes room for every kind of backup | not for a restore's safety backup: the restore waits |
 | After a restore, when the email fails, the owner's link is in the log | never in the log; `./dev.py user owner-link` sends a new one |
-| Attempts sent together: left for later | fixed (`191d02552`) |
+| Attempts sent together: left for later | fixed (`440844863`) |
 
 Decided, not built yet: a restore confirmed on the command line restarts the server at once; old backups are removed to make
 room for a restore.

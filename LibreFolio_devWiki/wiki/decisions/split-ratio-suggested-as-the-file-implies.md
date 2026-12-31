@@ -39,7 +39,7 @@ made up looks already checked.
 - The hint and its tolerance are gone; the formula has one home in `financial_math/splits.py`.
 - The ratio is one of the figures that tables never shorten.
 - If the link between the event and the row is lost later in the bulk editor, the reminder comes back
-  (`bcfe28dfb`, 22/12/2026).
+  (`6171b3dc0`, 22/12/2026).
 
 ## Source files
 

@@ -41,7 +41,7 @@ TRACE registration requires three patches, applied at module import time (module
 3. `structlog.stdlib.LEVEL_TO_NAME[5] = "trace"` (fixes `KeyError: 5` in structlog 25.5.0)
 
 > 2026-11-07 lint: originally written as three patches inside `configure_logging()`; the registration moved to import
-> time in `a5f7c4970` (2026-06-02). `TRACE` is also exported as a module constant.
+> time in `094050ca8` (2026-06-02). `TRACE` is also exported as a module constant.
 
 ## Source files
 

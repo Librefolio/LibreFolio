@@ -27,7 +27,7 @@ instead of guessing which holdings fall together, and **who answers for the sugg
 
 ## Decision
 
-### 1. Protection Strategies: whether first, then how (78 L3 `bddefd598`, L8 `061ab156e`, `997fac14f`, `7bb8f7116`)
+### 1. Protection Strategies: whether first, then how (78 L3 `22b69e769`, L8 `079f7390e`, `1335aaba0`, `d2a221962`)
 
 - **The gate** (developer, 21/11): the answer first says **whether** protecting the portfolio makes sense now, given
   the market; **only if yes**, which protection. D11 (02/12, (a)): even a user who has already decided to hedge gets
@@ -47,7 +47,7 @@ instead of guessing which holdings fall together, and **who answers for the sugg
   period whatever the period chosen, **percentages only** with their base written beside (`WEIGHT_BASIS`), and
   **never a failure**: a Risk refusal becomes a status with a `reason_code`, because a required component that raises
   fails the whole snapshot (503).
-- **Since 1.5 the bad month and the volatility come twice** (`554e2efa8`, `94b174fa0`, `806182ae9`): on **today's
+- **Since 1.5 the bad month and the volatility come twice** (`981cf34e1`, `e5d0e2c8c`, `098d273f1`): on **today's
   holdings**, as if they had been held all along, and on the **portfolio's own history**, with what it really held each
   day. After a large purchase, sale or deposit the two are far apart, and the second is the figure the Dashboard shows,
   so an export with only the first seemed to contradict the app. The prompt says which one decides: today's holdings,
@@ -57,7 +57,7 @@ instead of guessing which holdings fall together, and **who answers for the sugg
   also held excluded holdings and value in transit; now it is `share_of(cash_total, net_worth)` from the same report
   the summary prints. Component version stayed 1 (never released).
 
-### 2. Market Regime and Risk Management (78 R1–R4, developer 01/12; `c50ddf80f`, `955a7019b`, `fbbc885ad`)
+### 2. Market Regime and Risk Management (78 R1–R4, developer 01/12; `2d0be44e3`, `e4c3b44b2`, `e70a60ba9`)
 
 - **The question**: which phase the most exposed part of the portfolio is in, and which of four courses fits now —
   A no tactical action (the default: another course needs named facts), B rebalance or weight bands, C staged cash,

@@ -51,7 +51,7 @@ resolution (e.g. `€` → `EUR`) still uses the curated `SYMBOL_TO_ISO` map +
 fuzzy name search, but every path now returns either a real ISO 4217 code
 from `pycountry` or `None`.
 
-Commit: `ac40b75bd` (G-batch7, 2026-04-25).
+Commit: `28147005e` (G-batch7, 2026-04-25).
 
 *2026-11-07 lint: `normalize_currency` returns a dict (`query`, `iso_codes`, `match_type`, `error`); a miss answers
 `match_type: "not_found"` with empty `iso_codes` and an error message, not a bare `None`.*

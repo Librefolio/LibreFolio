@@ -19,7 +19,7 @@ related:
 
 # Source: SP-C Bugfix Chain (11 plans) — BulkModal + Suggest + WAC Preview
 
-> **Ingested**: 2026-06-02 | **Anchor**: `fd16327e6`
+> **Ingested**: 2026-06-02 | **Anchor**: `2b43fca52`
 > **Status**: ALL ✅ COMPLETED (2026-05-18 → 2026-06-01)
 > **Parent plan**: [[sources/r2-sp-c-bulkmodal-suggest-ux]] · **Next in the chain**: [[sources/r3-sp-d-formmodal-wac-fx-chain]]
 

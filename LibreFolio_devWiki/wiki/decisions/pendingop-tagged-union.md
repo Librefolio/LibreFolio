@@ -72,7 +72,7 @@ type PendingOp = (
 - **LOC**: 1819 → 1748 (−71, −4%) — quality improvement, not brute reduction
 - **No external API change**: only `TransactionBulkModal.svelte` internal refactor; all E2E tests pass unchanged
 - **`data-action-id`**: added to DataTable for stable E2E selectors (complements `data-testid` rule) — *2026-11-07 lint:*
-  removed from `DataTable.svelte` in `9a3b47388` (2026-07-18); row actions carry a `data-testid`
+  removed from `DataTable.svelte` in `aa208cc24` (2026-07-18); row actions carry a `data-testid`
 
 ## Links
 

@@ -28,7 +28,7 @@ This ingest reads the rest of the folder `Release_2/Phase_1.4/67_rebalancer/` �
 `specifica-REB.md` §16 (the cash rule, the cents outside the solver, the two models, the three runs, the margin, the
 turns), the block plans for the broker profile, the search time and SLIP with their «Andamento» — and the consultant's
 lane notes (`REB-*`: cash rule, cash with no road, the reserve, the margin, the size table, the turns window, the
-tie-break wait, the closing). Code claims were checked on `dev_release2` at `b807ad21c`; where a note and the code
+tie-break wait, the closing). Code claims were checked on `dev_release2` at `5e243bd5f`; where a note and the code
 disagree, the pages say what was delivered. Measurements (the 198-request battery, the size table, the prototypes) are
 the lane's and the consultant's, on synthetic requests, not re-run.
 
@@ -61,14 +61,14 @@ delivered in 1.4: they come with 1.5 ([[sources/release-1.5-planner-2026-12]]).
   [[decisions/pac-on-the-common-planner-engine]].
 
 ## Smaller facts, checked on the code
-- **Exposures** (`bd548e037`, developer's decision of 13/11): the Rebalancer's exposures by type, sector and country are on
+- **Exposures** (`ddb14837e`, developer's decision of 13/11): the Rebalancer's exposures by type, sector and country are on
   the whole portfolio, cash included, with one `cash` row always present; before on `F`, after on `W` (plus any rounding
   top-up), target from the entries' weights (`rebalancer_report.build_rebalancer_exposure_rows`). The PAC's result uses
   the same layout since SLIP-D.
-- **Today's figures while editing** (B4, `3656d4ac5`): both services answer `operation="preview"` — the normalizer and one
+- **Today's figures while editing** (B4, `4e91919f0`): both services answer `operation="preview"` — the normalizer and one
   exact replay, no SCIP, the platform's short deadlines, `deterministic=True` — with the total, each row's weight today,
   the three fidelity `λ` and the limit checks.
-- **«Copy the request»** (R1-B, `da5646031`): on a failed calculation the error panel copies the request it sent, amounts
+- **«Copy the request»** (R1-B, `e230f1130`): on a failed calculation the error panel copies the request it sent, amounts
   included, to the clipboard for a report; nothing is kept on the server (`planner/result/ToolErrorPanel.svelte`).
   The engine's log names only the message classes in `MESSAGE_SAFE_ERRORS`, whose messages carry no amount.
 - **TL-9** (developer, 24/11; delivered 04/12): the rows of «Maximum acceptable cost» are round figures on a scale —
@@ -78,7 +78,7 @@ delivered in 1.4: they come with 1.5 ([[sources/release-1.5-planner-2026-12]]).
 ## Traced only in part
 - «Sectors partly unknown count as Other» (CHANGELOG, Changed, 18/11): the planner source drops a whole sector
   distribution only when a key is not a known sector (`source/classifications._parse_saved_distribution`), and «Other» is
-  a known one (`FinancialSector.OTHER`). The gallery commit `ed65380da` says why the result changed: since lane 68's D4
+  a known one (`FinancialSector.OTHER`). The gallery commit `b691c308a` says why the result changed: since lane 68's D4
   the PAC reads normalised sector maps from the asset profile, so a split with an unknown part reads Technology plus
   Other instead of Uncategorised. The normalisation itself was not traced here.
 

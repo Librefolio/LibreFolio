@@ -24,7 +24,7 @@ Four independent features/fixes developed in a parallel terminal without formal 
 
 ## 1. PWA Support (Progressive Web App)
 
-**Commits**: `2774d5c93`, `891049c88`, `52a97d3d6`, `963b83d9a`
+**Commits**: `4b7b1e445`, `6ebd6e997`, `9f5bd4eb2`, `274af030d`
 **Plan file**: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Standalone/plan-pwa-mobile-optimizations.prompt.md`
 **Status**: ✅ Completed (2026-05-26) — the archived plan and its two post-completion bugfixes: [[sources/phase07-standalone-pwa]]
 
@@ -48,7 +48,7 @@ Four independent features/fixes developed in a parallel terminal without formal 
 ### Source files
 | Role | Path |
 |------|------|
-| Service Worker (cited as `service-worker.js` at ingest; the file has been `sw.js` since `2774d5c93`) | `frontend/static/sw.js` |
+| Service Worker (cited as `service-worker.js` at ingest; the file has been `sw.js` since `4b7b1e445`) | `frontend/static/sw.js` |
 | Manifest | `frontend/static/manifest.json` |
 | Offline page | `frontend/static/offline.html` |
 | Install logic | `frontend/src/lib/components/layout/HelpMenu.svelte` |
@@ -63,7 +63,7 @@ Four independent features/fixes developed in a parallel terminal without formal 
 
 ## 2. Port 60/40 Scheme
 
-**Commit**: `be97d9e99`
+**Commit**: `65e123107`
 **Status**: ✅ Completed
 
 ### What was done
@@ -88,7 +88,7 @@ Migrated all port defaults from `8000/8001/8002` to `6040/6041/6042`.
 ### Source files
 | Role | Path |
 |------|------|
-| Config defaults (`PORT`, `TEST_PORT`; `config.py` became a package in `ed2158e48`) | `backend/app/config/__init__.py` |
+| Config defaults (`PORT`, `TEST_PORT`; `config.py` became a package in `043ac3f39`) | `backend/app/config/__init__.py` |
 | Docker compose | `docker-compose.yml` |
 | Dockerfile | `Dockerfile` |
 | Dev CLI | `dev.py` |
@@ -98,7 +98,7 @@ Migrated all port defaults from `8000/8001/8002` to `6040/6041/6042`.
 
 ## 3. Borsa Italiana Provider
 
-**Commit**: `519c7a62d`
+**Commit**: `00542d97b`
 **Status**: ✅ Completed
 
 ### What was done
@@ -126,7 +126,7 @@ Uses the `borsa-italiana-scraping` library (optional dependency). Follows the st
 |------|------|
 | Provider implementation | `backend/app/services/asset_source_providers/borsa_italiana/plugin.py` |
 | Provider schema (enum) | `backend/app/schemas/provider.py` |
-| Service registry (was `services/asset_source.py`; `AssetProviderRegistry` since `7e094f276`) | `backend/app/services/assets/registry.py` |
+| Service registry (was `services/asset_source.py`; `AssetProviderRegistry` since `7c91e2f82`) | `backend/app/services/assets/registry.py` |
 | Frontend search integration | `frontend/src/lib/features/assets/AssetSearchAutocomplete.svelte` |
 | Dev docs | `mkdocs_src/docs/developer/backend/assets/provider_borsa_italiana.md` |
 | Plugin guide | `mkdocs_src/docs/developer/architecture/patterns/asset_plugin_guide/index.md` |
@@ -135,7 +135,7 @@ Uses the `borsa-italiana-scraping` library (optional dependency). Follows the st
 
 ## 4. FX Provider Removal Fix
 
-**Commit**: `a41662c59`
+**Commit**: `83b8504c8`
 **Status**: ✅ Completed
 
 ### What was done
@@ -154,7 +154,7 @@ Fixed FX provider removal flow + added UX improvements to the FX detail page edi
 ### Source files
 | Role | Path |
 |------|------|
-| Backend FX endpoint (`api/v1/fx.py` split by theme in `4180a59b6`; routes in `providers.py`) | `backend/app/api/v1/fx/providers.py` |
+| Backend FX endpoint (`api/v1/fx.py` split by theme in `61c5e7f19`; routes in `providers.py`) | `backend/app/api/v1/fx/providers.py` |
 | FX pair modal | `frontend/src/lib/features/fx/FxPairAddModal.svelte` |
 | FX detail page | `frontend/src/routes/(app)/fx/[pair]/+page.svelte` |
 | Asset detail page (tip) | `frontend/src/routes/(app)/assets/[id]/+page.svelte` |

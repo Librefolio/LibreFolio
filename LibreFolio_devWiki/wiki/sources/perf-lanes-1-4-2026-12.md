@@ -35,23 +35,23 @@ trains ran the E2E and the full suites.
 
 | Lot | Inventory points | Delivered | Main commits |
 |---|---|---|---|
-| ALLOC-2 (BTN-R) | — | Allocation answers per question; the bus counts profile writes and stops counting `provider/impact` | `27e9b9556`, `8948193ea` |
-| PERF-1 | 8, 9, 10, 11, 16 (in part), 17, 22 | `createReferenceCatalogue`; plugin, FX-route and user lists once per session; About reads the catalogues; user settings reused | `3857b1224` … `c1c13a372` |
-| PERF-1b, 1c | — | FX page: a failed «Reload All» keeps the pair list and the cards' rates, with a toast | `25c36eeab`, `b06255a28` |
-| PERF-1d | — | the FX provider graph reads the FX provider catalogue | `dd4aaf3c5` |
-| PERF-2 | 1, 2 | asset pages, the modal, the browse arrows and the FX pages read `assetStore`; `entityStore.load()` and `markStale()`; an account deletion goes on the bus | `25f6ef567`, `73b83daa8`, `c1b96f5f4`, `426b0131b` |
-| PERF-3 | 5, 6, 7 | lab eligibility through `riskStore`; a position value from `portfolioStore`; matrix metadata and bulk profiles kept | `7df8b856f`, `25c7ecb9c`, `cddd3b2db`, `a83d9b4f1` |
-| PERF-3b | — | developer-manual note «a question can be born stale» | `a70ad3561` |
-| PERF-4a | 13 (in part) | FX card signals and period changes kept per pair | `2996d2725`, `1eb073dbc` |
-| PERF-4 (15) | 15 | positions chart series and rolling views kept (`createChartMemory`) | `a5399515a`, `f1b1d44b9` |
-| PERF-4 | 13, 14 | rolling returns kept on the FX list, the asset list and the asset page | `fabd9e37f` … `39c6c2018` |
-| PERF-5a, 5a2 | 3 | Transactions page list kept; locked rows and a notice when it is old | `e039f3743`, `917c9bef6`, `1706602c5` |
-| PERF-5c | 4 | Transactions tab rows per key; one freshness mark | `467d2a513`, `a5fc0b42b` |
-| PERF-5 «ten minutes» | 3, 4 | ten-minute limit, locked rows in the tab too | `4f50be005`, `0f66cdfd6`, merge `cd8e08edf` |
+| ALLOC-2 (BTN-R) | — | Allocation answers per question; the bus counts profile writes and stops counting `provider/impact` | `502895250`, `768d53c67` |
+| PERF-1 | 8, 9, 10, 11, 16 (in part), 17, 22 | `createReferenceCatalogue`; plugin, FX-route and user lists once per session; About reads the catalogues; user settings reused | `fda058df6` … `c523d917e` |
+| PERF-1b, 1c | — | FX page: a failed «Reload All» keeps the pair list and the cards' rates, with a toast | `ac78a6503`, `6453e5052` |
+| PERF-1d | — | the FX provider graph reads the FX provider catalogue | `2872370ce` |
+| PERF-2 | 1, 2 | asset pages, the modal, the browse arrows and the FX pages read `assetStore`; `entityStore.load()` and `markStale()`; an account deletion goes on the bus | `0fb89b4a9`, `aa74c8fa8`, `239a46b4a`, `30c51b5fb` |
+| PERF-3 | 5, 6, 7 | lab eligibility through `riskStore`; a position value from `portfolioStore`; matrix metadata and bulk profiles kept | `58c9199dd`, `5429bad96`, `c7e47dd8a`, `c67897021` |
+| PERF-3b | — | developer-manual note «a question can be born stale» | `8899f7d30` |
+| PERF-4a | 13 (in part) | FX card signals and period changes kept per pair | `2f07af199`, `ebfc0ca8c` |
+| PERF-4 (15) | 15 | positions chart series and rolling views kept (`createChartMemory`) | `d84244a14`, `4505613aa` |
+| PERF-4 | 13, 14 | rolling returns kept on the FX list, the asset list and the asset page | `164f59161` … `84e82c75f` |
+| PERF-5a, 5a2 | 3 | Transactions page list kept; locked rows and a notice when it is old | `505a0bb27`, `bad3facea`, `28ee078f3` |
+| PERF-5c | 4 | Transactions tab rows per key; one freshness mark | `370c875b1`, `af09a8f6b` |
+| PERF-5 «ten minutes» | 3, 4 | ten-minute limit, locked rows in the tab too | `2178e45b6`, `98f065a80`, merge `0a2b0e6d2` |
 | PERF-5b | 19 | **not done** (measured small; freshness needed) | — |
-| ALLOC-2 b | — | live-price answers count only when a number changes | `fe94bbb19` |
-| ALLOC-3 + loader (BTN-R) | 12 | `world.json` loaded once per visit, shared by every map | `55d4f3d3a`, `c0683cbed` |
-| PPO-EMA | — | PPO on exponential averages | `d7ff860ae` |
+| ALLOC-2 b | — | live-price answers count only when a number changes | `224631f5a` |
+| ALLOC-3 + loader (BTN-R) | 12 | `world.json` loaded once per visit, shared by every map | `e8c75c768`, `e2098464a` |
+| PPO-EMA | — | PPO on exponential averages | `7ae2a1446` |
 
 Points 18, 20, 21 and 23 (Files tabs, AI Export snapshot, broker modals, provider search) were left out as low value.
 

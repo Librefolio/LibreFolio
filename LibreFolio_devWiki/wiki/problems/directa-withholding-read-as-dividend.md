@@ -30,7 +30,7 @@ in the code did not follow it, and no test pinned a «Rit.» label with an incom
 
 ## Solution
 
-Plugin 1.2.0 (`ddb9eae59`, 21/11/2026): `"rit."` is tried **before** `"provento"`, so **every «Rit.…» label is a
+Plugin 1.2.0 (`1f90fd069`, 21/11/2026): `"rit."` is tried **before** `"provento"`, so **every «Rit.…» label is a
 TAX** with a negative amount, also labels never seen («Rit. dividendi», «Rit. coupon certif.»). A test guards it both
 ways: invented «Rit.…» labels are TAX; «Provento etf», «Dividendi», «Coupon certif.» stay positive DIVIDENDs. The same
 lot links each «Rit.…» without an order reference to the one DIVIDEND or INTEREST of the same day and ISIN (linking is

@@ -8,7 +8,7 @@ mkdocs: "developer/backend/scheduler/index.md"
 
 # Domain: SCHEDULER
 
-> **Corrected 2026-10-09 (checked at `b0635b0cf`).** This page was written as a design ("under active development").
+> **Corrected 2026-10-09 (checked at `a6b885f6a`).** This page was written as a design ("under active development").
 > The scheduler shipped in Phase 08 ([[sources/phase08-scheduler-backend]], [[entities/market-data-scheduler]]): code in
 > `backend/app/services/platform/scheduler/`, admin endpoints `GET /api/v1/settings/scheduler/state` and `/log`, configuration
 > in the admin Global settings (`SchedulerConfigModal.svelte`). History-sync times are in the configured **scheduler
@@ -24,7 +24,7 @@ The scheduler is embedded in the FastAPI process rather than being a separate se
 
 Multi-worker deployment (multiple uvicorn workers) requires leader election to avoid duplicate syncs. The design uses `psutil` to enumerate running workers, elects the lowest-PID process as leader, and re-evaluates leadership on every tick. This is self-healing: if the leader process dies, the next tick's election promotes a new leader. No locks, no Redis, no external coordination.
 
-> 2026-11-07 lint: superseded on POSIX by a lock. Since `3bcef3cf4` (2026-10-17, Z-11, decision N71) every worker has
+> 2026-11-07 lint: superseded on POSIX by a lock. Since `0b2edbcf3` (2026-10-17, Z-11, decision N71) every worker has
 > its own loop and a run takes `<data_dir>/.scheduler.lock` with `flock` before it reads the state, so a second worker
 > waits and finds the jobs not due; the psutil election (`leader.py`) is only the fallback where `fcntl` is missing
 > (Windows). See `backend/app/services/platform/scheduler/run_lock.py` and [[entities/market-data-scheduler]].

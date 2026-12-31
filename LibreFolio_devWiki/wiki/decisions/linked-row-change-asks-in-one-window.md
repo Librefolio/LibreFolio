@@ -120,8 +120,8 @@ never the choice.
 - [[decisions/linked-charges-child-to-parent]] — §5 summarises this page in one paragraph
 - [[concepts/bulk-queue-matches-the-grid]] — how the workspace keeps pending links honest
 - [[sources/project66-linked-charges-2026-11]]
-- Commits: `3445399b3` (TL-3b group sync), `08ab61d43` (TL-15 role-break window), `728613583` + `6a2112c36` (TL-16),
-  `32fbf0595` … `a767ae758` (DLG-1…6), `4c90d918a` (`buttonsFit`)
+- Commits: `d0d89b6b3` (TL-3b group sync), `6768e5f6f` (TL-15 role-break window), `728613583` + `05be2dee8` (TL-16),
+  `8b5232c70` … `37ea8334d` (DLG-1…6), `33203a5c7` (`buttonsFit`)
 
 ## Source files
 

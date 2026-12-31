@@ -19,7 +19,7 @@ Two causes, found on 25/12/2026 while preparing the release coverage. Neither wa
 **Cause.** The charts' module imported the library as a namespace, called `use(…)` on it, and exported the same name. Under istanbul's
 instrumentation in Vitest that export is left undefined. The production build was never touched.
 
-**Solution** (`99e2e14ae0`). One re-export, and the named import for what the module itself calls:
+**Solution** (`f0773ccbb2`). One re-export, and the named import for what the module itself calls:
 
 ```ts
 import {use} from 'echarts/core';
@@ -38,7 +38,7 @@ machine to see it: alone, the file is green and silent.
 
 **Solution.** Two steps:
 
-1. `cfdf606831`: the test stands in for the whole API client, so nothing is left in flight.
+1. `93ee993050`: the test stands in for the whole API client, so nothing is left in flight.
 2. One rule for every test, because about twenty other files let a request out: a setup file makes a request that no test stands in for
    fail at once, as with the server off. It cannot end after its test any more.
 

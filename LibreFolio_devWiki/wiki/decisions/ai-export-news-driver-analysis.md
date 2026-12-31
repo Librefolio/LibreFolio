@@ -13,8 +13,8 @@ related:
 # Decision: AI Export news-driver analysis separates movement evidence from causality
 
 > **2026-11-07 lint — current state:** the principle stands, the analysis ID does not. The focused V3 catalog
-> (`5fa147532`, 04/08) published `portfolio.performance_market_drivers` and `broker.performance_market_drivers`
-> (required dataset `*.overview_and_history`), and `7f4f59bc7` (05/08) removed `portfolio.market_events_review`
+> (`22f5cb3ee`, 04/08) published `portfolio.performance_market_drivers` and `broker.performance_market_drivers`
+> (required dataset `*.overview_and_history`), and `65fecedbe` (05/08) removed `portfolio.market_events_review`
 > with the legacy runtime (`test_ai_export_api.py` asserts it is gone). The link labels are now five: `supported`,
 > `plausible`, `inferred`, `speculative`, `unexplained` (`PERFORMANCE_MARKET_DRIVER_STEPS` in `sharedInstructions.ts`).
 > The sections below describe the decision as taken on 03/08.

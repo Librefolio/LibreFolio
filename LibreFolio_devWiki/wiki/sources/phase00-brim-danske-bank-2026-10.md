@@ -22,9 +22,9 @@ related:
 Ten files (~5 600 lines: an analysis, the report-set design, the main plan, the Step 4 implementation plan, steps
 5–9 and a reply drafted for issue #26), archived on 2026-10-09. Danske Bank is the pilot of **report sets** — one
 import built from several exports of the same bank. The folder also carries the CSV-encoding fix (2026-09-28,
-`864fe0bc6`) and five follow-ups: plugin re-detection (`1f8c26cd9`), a damaged workbook preview that answered 500
-(`c269061da`), partly ticked sets (`36c031189`), the set card on phones (`4d92fb8e5`) and a stale cached frontend
-(`74e246e5e`).
+`411a42f95`) and five follow-ups: plugin re-detection (`4b45f35e2`), a damaged workbook preview that answered 500
+(`4f64ee025`), partly ticked sets (`ed71af486`), the set card on phones (`1c765402f`) and a stale cached frontend
+(`22591fb86`).
 
 ## Key takeaways
 
@@ -34,7 +34,7 @@ import built from several exports of the same bank. The folder also carries the 
 - A capability list stored at upload needs the version that computed it: [[problems/brim-compatible-plugins-frozen-at-upload]].
 - The entry HTML must revalidate, the hashed chunks may be immutable: [[problems/stale-frontend-after-update-html-cached]].
 - Danske plugin decisions: the value date (D5); `Tuotto` → DIVIDEND (D6); notices in Finnish (D7).
-- Step 6: a damaged workbook preview now answers 400 (`UnreadablePreviewError`, `backend/app/services/file_preview.py`, now `backend/app/services/files/file_preview.py` after `518d20a1d`);
+- Step 6: a damaged workbook preview now answers 400 (`UnreadablePreviewError`, `backend/app/services/file_preview.py`, now `backend/app/services/files/file_preview.py` after `6410980ba`);
   the developer **rejected** restricting the upload formats (backlog L4).
 - Gotcha recorded by the design (§3): the real save path is `/transactions/commit`; a
   `/brokers/{id}/transactions/bulk` endpoint does not exist.

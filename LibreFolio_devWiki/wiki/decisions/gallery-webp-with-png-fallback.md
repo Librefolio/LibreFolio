@@ -58,7 +58,7 @@ reconversion. CI converts from none.
 
 - Sources: `kickoff-w8.md` (lot E8) — a coordinator file kept outside the repository. Summary:
   [[sources/wave8-9-release-1.3-closing-2026-11]]
-- Commits: `d710eb7e8` (conversion), `40fa6fdac` (loader), `f60c2e8fe` (Dockerfile), `0debd2c51` (developer docs).
+- Commits: `44e971f45` (conversion), `fcb4c8293` (loader), `87bc0f7c0` (Dockerfile), `cd44580b5` (developer docs).
 
 ## Source files
 

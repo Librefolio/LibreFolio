@@ -30,10 +30,10 @@ sentence is true ([[problems/docs-claimed-what-the-code-did-not-do]]); this is t
 - **04/12/2026, whole manual** on one frozen commit: 562 Sonnet agents over 383 pages; 204 pages were right, 179
   corrected (425 corrections, 5 rejected), 15 questions, 49 findings about other pages. A second pass (42 agents)
   handled those findings and corrected 21 more pages; the coordinator decided a last handful (including six code
-  comments and the sine «Amplitude» tooltip in four languages). Merge `7e1ee18ad`.
+  comments and the sine «Amplitude» tooltip in four languages). Merge `5177a6732`.
 - **09–10/12/2026, user and admin pages again** after the splits: 20 groups of 8–14 k words, 19 Sonnet + 1 Haiku
   finders, 68 findings, 4 `docs-writer` fixers (65 corrected, 1 rejected because the log text did exist). Merge
-  `8e7096ec6`.
+  `00d2d11da`.
 - **The developer manual** was checked by its own rewrite: each group of the short-pages rewrite corrected the false
   sentences it met ([[decisions/docs-style-photo-of-today-short-pages]]).
 

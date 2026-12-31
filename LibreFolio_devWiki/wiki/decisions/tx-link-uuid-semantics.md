@@ -32,7 +32,7 @@ FX_CONVERSION (currency swap on a multi-currency account, e.g., Revolut) stays
 intra-broker by design. No restriction added — two FX_CONVERSION legs on the same
 broker are valid.
 
-*2026-11-07 lint:* today the two legs **must** be on one broker, and (W6-7, `9189857d1`, 2026-10-28) in two different
+*2026-11-07 lint:* today the two legs **must** be on one broker, and (W6-7, `052950ca8`, 2026-10-28) in two different
 currencies — `_validate_linked_pair` in `validation.py`.
 
 ### 3. DEPOSIT/WITHDRAWAL soft linking
@@ -47,11 +47,11 @@ a bidirectional `related_transaction_id` reference.
 - Adds cognitive overhead for limited benefit
 - The link is purely a UI/refinement hint
 
-*2026-11-07 lint:* superseded on 2026-04-30: `CASH_TRANSFER` became a first-class type (`6f3b4a123`), and a cash move between
+*2026-11-07 lint:* superseded on 2026-04-30: `CASH_TRANSFER` became a first-class type (`355e7494a`), and a cash move between
 two brokers is a linked CASH_TRANSFER pair with distinct brokers, one currency and exactly opposite amounts —
 [[decisions/cash-transfer-split-promote]].
 
-*2026-11-17 (project 66, R0, `9fb24b3a2`):* a `link_uuid` group is for the three pair types only. Two rows of the
+*2026-11-17 (project 66, R0, `168fc6966`):* a `link_uuid` group is for the three pair types only. Two rows of the
 same non-pair type (two FEEs, two BUYs, two WITHDRAWALs) are refused with `pairTypeNotLinkable`
 (`_validate_linked_pair`); ADJUSTMENT keeps `pairAdjustmentNotAllowed`. Breaking change in 1.4. A charge's own link
 is a separate column, `parent_transaction_id` — [[decisions/linked-charges-child-to-parent]].
@@ -80,7 +80,7 @@ Uses the same `create_bulk` logic internally. Useful during BRIM refinement when
 imported DEPOSIT/WITHDRAWAL pair is later recognized as an inter-broker transfer.
 
 *2026-11-07 lint:* a promote goes through the batch pipeline (`POST /transactions/commit` with `promotes[]`) since plan D1
-([[decisions/cash-transfer-split-promote]]); the `transfers/promote` route was removed in `d5e467847` (2026-11-04) —
+([[decisions/cash-transfer-split-promote]]); the `transfers/promote` route was removed in `4474dede5` (2026-11-04) —
 [[decisions/api-routes-removed-without-deprecation]].
 
 ## Type pairing rules (summary)
@@ -107,4 +107,4 @@ CASH_TRANSFER need distinct brokers, FX_CONVERSION one broker; a cash move betwe
 |------|------|
 | Batch stage (link_uuid validation) | `backend/app/services/transactions/batch_creates.py` |
 | Transaction API | `backend/app/api/v1/transactions.py` |
-| Transfer promote endpoint (removed in `d5e467847`) | `backend/app/api/v1/transactions.py` |
+| Transfer promote endpoint (removed in `4474dede5`) | `backend/app/api/v1/transactions.py` |

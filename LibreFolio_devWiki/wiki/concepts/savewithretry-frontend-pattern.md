@@ -64,7 +64,7 @@ onError: (err) => {
 | Modal | File |
 |-------|------|
 | `BrokerModal` | `frontend/src/lib/features/brokers/BrokerModal.svelte` |
-| `CashTransactionModal` | frontend/src/lib/components/brokers/CashTransactionModal.svelte — removed in `38c127baa` (2026-07-06, broker overview redesign) |
+| `CashTransactionModal` | frontend/src/lib/components/brokers/CashTransactionModal.svelte — removed in `c420b986e` (2026-07-06, broker overview redesign) |
 | `AssetCurrencyChangeModal` | `frontend/src/lib/features/assets/AssetCurrencyChangeModal.svelte` |
 | `PasswordChangeModal` | `frontend/src/lib/features/settings/PasswordChangeModal.svelte` |
 | `FxPairAddModal` | `frontend/src/lib/features/fx/FxPairAddModal.svelte` |

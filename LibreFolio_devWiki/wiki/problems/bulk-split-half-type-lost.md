@@ -41,10 +41,10 @@ Found by project 66 on 21/11/2026 (lots C22d and C22e), while making «Link» wo
 - `splitHalfType(originalType, fields)`: the sender/receiver rule, mirror of the backend's `SPLIT_TYPE_MAP`.
 - `postSplitType(op, splits)`: the type the row will have after the save. **A type the user chose wins** (`fields.type`
   different from the pair's type); otherwise the split's rule. The type cell, the form and «Link» (`bulkLinkSelection`
-  receives a `typeOf`) all read it. Commit `95c27a926` (C22d).
+  receives a `typeOf`) all read it. Commit `c6f6c96b2` (C22d).
 - `splitTypeToSend(op, splits, saved)`: the update of a split half carries `type` only when the final type differs from
   the one the server's split will give, **read on the saved row** (after a swap the draft's amount is a magnitude and
-  says nothing about the side). Otherwise `type` stays out, as before. Commit `2f30171d5` (C22e). The backend did not
+  says nothing about the side). Otherwise `type` stays out, as before. Commit `af286b7f9` (C22e). The backend did not
   change: updates run after splits, and DEPOSIT↔WITHDRAWAL is an allowed swap.
 
 ## Prevention

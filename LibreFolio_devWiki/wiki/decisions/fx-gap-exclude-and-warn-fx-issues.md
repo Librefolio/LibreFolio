@@ -44,20 +44,20 @@ the developer three questions. The answers changed what the user sees, not only 
 The developer, 11/11/2026 (`analisi-CP11-buchi-di-cambio-20261111.md` §6):
 
 1. **Gap: exclude and warn, never forward-fill.** A forward-filled rate invents economics.
-2. **Stale: warn everywhere, no limit** (CP-11a, `cf3565582`): lots analysis and Yield on Cost read the engine's
+2. **Stale: warn everywhere, no limit** (CP-11a, `833b94cc8`): lots analysis and Yield on Cost read the engine's
    `stale_fx_pairs` and show the same «out-of-date rate» notice as the Dashboard; no figure changes.
 3. **Risk: the first-day probe stays strict, but the UI names the missing pair and from which date a rate is stored**
-   (`0e396aeb9` backend, `6688e0f5d` frontend; merge `30cd3f93a`). The full-run fixes kept missing rates out of the
-   series warnings, so the pair is said once (`7bd091491`).
-4. **One way to write a pair** (CP-11b, `4bfb52638`): `formatCurrencyPairHtml(from, to, form)` beside
+   (`314255f23` backend, `86db9f9f8` frontend; merge `aa0dc173e`). The full-run fixes kept missing rates out of the
+   series warnings, so the pair is said once (`774c6fb11`).
+4. **One way to write a pair** (CP-11b, `af4ebfab0`): `formatCurrencyPairHtml(from, to, form)` beside
    `formatCurrencyCodeHtml`. Two forms, by meaning: `pair` for a forex pair in general (`$ 🇺🇸 USD / EUR 🇪🇺 €`), and
    `conversion` for an amount converted in a direction (`$ 🇺🇸 USD → EUR 🇪🇺 €`). The direction is FROM/TO, never the
    alphabetical order the pair is stored in; a side without a real symbol omits it. It replaced three spellings (`↔`
    without direction in the banner, `→` in YoC and import, `/` in backend texts).
-5. **One reader of a converted rate's provenance** (CP-11c, `0014c678b`): `fx_days_back` in
+5. **One reader of a converted rate's provenance** (CP-11c, `9e7530ac5`): `fx_days_back` in
    `financial_math/fx_rates.py`, used by `/fx/convert`, the event store, the price query, observed prices, YoC and
    average cost. No value changes.
-6. **Missing rates as data** (CP-11d, `daf557c73`): the price query, the event query and the conversion endpoints stop
+6. **Missing rates as data** (CP-11d, `42d75416b`): the price query, the event query and the conversion endpoints stop
    writing missing rates as text in `errors`. A new `fx_issues` list carries `FxConversionIssue
    {code, from_currency, to_currency, first_date, last_date, count}` — one entry per pair and failure, in the direction
    of the conversion; `code` is `rate_not_found` (the value stays in its own currency) or `event_rate_missing` (an event
@@ -69,10 +69,10 @@ The developer, 11/11/2026 (`analisi-CP11-buchi-di-cambio-20261111.md` §6):
 - **Breaking change** in the API (CHANGELOG [Unreleased], «Server, API and command line»): a client reading missing
   rates from `errors` must read `fx_issues`. No deprecation period (the project's rule for API removals).
 - The frontend draws an issue with `formatCurrencyPairHtml(…, 'conversion')`; the Asset Detail E2E reads `fx_issues`,
-  not `errors` (`9b59f738c`).
+  not `errors` (`215d742f3`).
 - An interior gap of a past period is still filled silently by the engine for NAV (the problem page's `accepted` part);
   what changed is that every surface now says when it used an old rate.
-- Before CP-11, lane 63 also did the value-free part (T-U1, merge `ee5d3f33c`): `is_stale` / `first_stale_day` in
+- Before CP-11, lane 63 also did the value-free part (T-U1, merge `bf714157b`): `is_stale` / `first_stale_day` in
   `platform/data_quality_thresholds.py` and `missing_pair_infos` in `financial_math/fx_rates.py`, replacing four
   identical copies, proved by parity tests against the old expressions.
 

@@ -53,27 +53,27 @@ the server again on every mount. That inventory is in the coordinator paper `PER
 8. **The spinner shows only for a key never seen.** A read in background keeps `loading` false, otherwise the chart
    falls back to its skeleton.
 
-## The map (code at `b807ad21c`)
+## The map (code at `5e243bd5f`)
 
 Paths are under `frontend/src/lib/`.
 
 | Cache | Module | Key | Aged by | Ignores | Commit |
 |---|---|---|---|---|---|
-| Enrichers, asset providers, import plugins, FX providers | `stores/reference/pluginCatalogues.ts` on `referenceCatalogue.ts` | one per session | `savePluginSettings` (even when it fails halfway), «Refresh» | every bus mutation | `3857b1224`, `87e3e1439` |
-| FX routes | `stores/reference/fxRoutesStore.ts` | one per session | POST/DELETE `fx/providers/routes` (bus), `invalidateFxRoutes`, page «Reload», «Refresh» | — | `2ebe832bd`, `21d15e622` |
-| FX provider graph | `stores/currencyGraphStore.ts` | reads `fxProviderCatalogue` | as the plugin catalogues (`savePluginSettings`, «Refresh»); the graph itself is never invalidated | — | `dd4aaf3c5` |
-| User directory (`users/search q:''`) | `stores/reference/userDirectory.ts` | one per session | own profile and avatar, `UsersTab` actions, welcome page, `DELETE /users/{id}`, «Refresh»; an unknown uploader asks again once per id | — | `1670cfc54` |
-| User settings | `stores/app/settings.ts` (`current()`) | one per session | «Refresh» ages them | — | `d74255e6f` |
-| Asset catalogue (`GET /assets/query`) | `stores/reference/assetStore.ts` on `entityStore.markStale()` | one per session | `transactions/commit`, `/assets` writes, merge, provider, brokers, users, «Refresh», page «Reload» | prices, events, FX | `73b83daa8` |
-| Asset profiles and matrix rows | `features/assets/profile/profileStore.ts` (`readAssetProfiles`), `features/risk/matrixMetadata.svelte.ts` | per asset | `/assets…` writes, «Refresh» | `/assets/prices*`, `/assets/events*` | `a83d9b4f1`, `7df8b856f` |
-| Lab eligibility, position value | `riskStore.queryEligibility`, `portfolioStore.fetchReport` | the question | every signal (`markRiskStale`) | — | `25c7ecb9c`, `cddd3b2db` |
-| Allocation answers | `features/allocation/allocationCache.ts` | user + `allocationAskKey` | every signal; the tab's `refreshVersion` | — | `27e9b9556` |
-| Positions chart: series and rolling views | `createChartMemory` in `features/dashboard/positionsSeriesController.ts` | scope **without** the page's `version`; 24 and 500 entries | every signal; the page's `version` moving | — | `a5399515a`, `f1b1d44b9` |
-| FX card signals, FX period changes | `stores/signalResultCache.ts` (`fxCardSignalAnswers` 256, `fxPeriodChangeAnswers` 1000, `fxAnswerGenerations`) | per pair, day and range start, plus the pair store's generation | FX writes, «Refresh», price catch-up; forgotten, not kept | non-FX mutations | `2996d2725`, `1eb073dbc` |
-| Rolling returns (FX list, asset list, compared pairs on an asset page) | `features/signals/calendarReturnAnswers.ts` | the exact request | conversions: FX writes, «Refresh», catch-up, «Reload»; compared assets: `/assets…` writes; forgotten | `prices/current` | `fabd9e37f` |
-| Transactions page list; Transactions tab of Dashboard and broker | `features/transactions/transactionsFreshness.ts`, `transactionsListCache.ts`, `features/portfolio-view/portfolioTransactionsCache.ts` (8 keys) | page: one list; tab: period + brokers | every signal, own «Reload», **ten minutes** | `prices/current`, `/fx/` | `e039f3743`, `a5fc0b42b`, `4f50be005`, `0f66cdfd6` |
-| World map (`static/data/world.json`, about 1 MB) | `components/charts/worldMap.ts` | one per visit, not per account | never; a failure is not kept | — | `55d4f3d3a`, `c0683cbed` |
-| Live-price filter of the bus | `stores/portfolio/currentPriceChange.ts` | per asset | any other signal; session | — | `fe94bbb19` |
+| Enrichers, asset providers, import plugins, FX providers | `stores/reference/pluginCatalogues.ts` on `referenceCatalogue.ts` | one per session | `savePluginSettings` (even when it fails halfway), «Refresh» | every bus mutation | `fda058df6`, `dedecda3c` |
+| FX routes | `stores/reference/fxRoutesStore.ts` | one per session | POST/DELETE `fx/providers/routes` (bus), `invalidateFxRoutes`, page «Reload», «Refresh» | — | `8cb45b34a`, `eedc1a9b1` |
+| FX provider graph | `stores/currencyGraphStore.ts` | reads `fxProviderCatalogue` | as the plugin catalogues (`savePluginSettings`, «Refresh»); the graph itself is never invalidated | — | `2872370ce` |
+| User directory (`users/search q:''`) | `stores/reference/userDirectory.ts` | one per session | own profile and avatar, `UsersTab` actions, welcome page, `DELETE /users/{id}`, «Refresh»; an unknown uploader asks again once per id | — | `0ce5263a1` |
+| User settings | `stores/app/settings.ts` (`current()`) | one per session | «Refresh» ages them | — | `223642fbd` |
+| Asset catalogue (`GET /assets/query`) | `stores/reference/assetStore.ts` on `entityStore.markStale()` | one per session | `transactions/commit`, `/assets` writes, merge, provider, brokers, users, «Refresh», page «Reload» | prices, events, FX | `aa74c8fa8` |
+| Asset profiles and matrix rows | `features/assets/profile/profileStore.ts` (`readAssetProfiles`), `features/risk/matrixMetadata.svelte.ts` | per asset | `/assets…` writes, «Refresh» | `/assets/prices*`, `/assets/events*` | `c67897021`, `58c9199dd` |
+| Lab eligibility, position value | `riskStore.queryEligibility`, `portfolioStore.fetchReport` | the question | every signal (`markRiskStale`) | — | `5429bad96`, `c7e47dd8a` |
+| Allocation answers | `features/allocation/allocationCache.ts` | user + `allocationAskKey` | every signal; the tab's `refreshVersion` | — | `502895250` |
+| Positions chart: series and rolling views | `createChartMemory` in `features/dashboard/positionsSeriesController.ts` | scope **without** the page's `version`; 24 and 500 entries | every signal; the page's `version` moving | — | `d84244a14`, `4505613aa` |
+| FX card signals, FX period changes | `stores/signalResultCache.ts` (`fxCardSignalAnswers` 256, `fxPeriodChangeAnswers` 1000, `fxAnswerGenerations`) | per pair, day and range start, plus the pair store's generation | FX writes, «Refresh», price catch-up; forgotten, not kept | non-FX mutations | `2f07af199`, `ebfc0ca8c` |
+| Rolling returns (FX list, asset list, compared pairs on an asset page) | `features/signals/calendarReturnAnswers.ts` | the exact request | conversions: FX writes, «Refresh», catch-up, «Reload»; compared assets: `/assets…` writes; forgotten | `prices/current` | `164f59161` |
+| Transactions page list; Transactions tab of Dashboard and broker | `features/transactions/transactionsFreshness.ts`, `transactionsListCache.ts`, `features/portfolio-view/portfolioTransactionsCache.ts` (8 keys) | page: one list; tab: period + brokers | every signal, own «Reload», **ten minutes** | `prices/current`, `/fx/` | `505a0bb27`, `af09a8f6b`, `2178e45b6`, `98f065a80` |
+| World map (`static/data/world.json`, about 1 MB) | `components/charts/worldMap.ts` | one per visit, not per account | never; a failure is not kept | — | `e8c75c768`, `e2098464a` |
+| Live-price filter of the bus | `stores/portfolio/currentPriceChange.ts` | per asset | any other signal; session | — | `224631f5a` |
 
 ## What stays fresh on purpose
 
@@ -97,12 +97,12 @@ Paths are under `frontend/src/lib/`.
 - **A per-page counter cannot enter a module-level key.** The positions chart's `version` starts again on every mount.
   It now moves the mark inside the page (`pageWatch()`) instead.
 - **The bus first missed two cases.**
-  - An admin deleting an account (`c1b96f5f4`): the brokers it last owned go away with their transactions.
-  - `POST /assets/provider/impact`, a dry run, was counted as a write (`8948193ea`).
+  - An admin deleting an account (`239a46b4a`): the brokers it last owned go away with their transactions.
+  - `POST /assets/provider/impact`, a dry run, was counted as a write (`768d53c67`).
 - **E2E tests: a write through `page.request` comes from «someone else».** The SPA does not hear it until «Refresh»,
-  «Reload» or a full `page.goto`. `fx-list` FB-7c now presses the Brokers page's «Refresh» (`806c68f61`).
+  «Reload» or a full `page.goto`. `fx-list` FB-7c now presses the Brokers page's «Refresh» (`7b152a3b0`).
 - **E2E tests: a route held after the page has loaded misses the read made at mount.** The Transactions page reads the
-  import plugins when it mounts. `tx-import-upload` now holds the route before a full load (`49cc9a0a1`).
+  import plugins when it mounts. `tx-import-upload` now holds the route before a full load (`e39fae0fe`).
 - **Module state survives between Vitest cases.** Reset the cache, or start a new client session
   (`transitionClientSession`), in every case.
 - **Tests that read a source with a regex** break on a harmless rewrite (`.filter(…).map(` on two lines, train 19).

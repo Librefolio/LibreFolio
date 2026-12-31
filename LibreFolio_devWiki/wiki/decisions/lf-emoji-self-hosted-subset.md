@@ -74,12 +74,12 @@ Option B, approved by the developer on 09/12/2026 («seguiamo la scelta b consig
 - The CLAUDE.md rule «Flag and emoji fonts» now covers both faces: never name an emoji font in a `font-family`, never put
   a digit, `#`, `*`, ©®™ or an arrow in an emoji face's range.
 - Still third-party in the guide (not touched): Twemoji shortcode images from jsDelivr. Material's Roboto from Google
-  Fonts, on this list too, went away in 1.5 (`font: false`, `abc000bb6`).
+  Fonts, on this list too, went away in 1.5 (`font: false`, `19f3dfce4`).
 
 ## Links
 
-- Commits: `64c8d4c1a` (guide flags on the app's face), `5aa856a33` (flag font fetched for builds, language flags),
-  `5d1e3264d` (`'LF Emoji'` in the stacks), `c48efb3ce` (the emoji subset).
+- Commits: `ff595dbf7` (guide flags on the app's face), `cfde3054d` (flag font fetched for builds, language flags),
+  `67d5b610d` (`'LF Emoji'` in the stacks), `1a1582bc4` (the emoji subset).
 
 ## Source files
 

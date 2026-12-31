@@ -27,7 +27,7 @@ The service wrote each item as it came, one key at a time, with no type or range
 a valid value for a global setting. The per-key limits (`SettingConstraint`, `GLOBAL_SETTINGS_CONSTRAINTS` — e.g.
 `session_ttl_hours` 1…8760, `max_file_upload_mb` 1…1024) were introduced by the fix.
 
-## Solution (2026-10-09, `910bbb0e7`)
+## Solution (2026-10-09, `5a212322c`)
 
 - `validate_global_setting_value(key, value, value_type)` (`backend/app/schemas/settings.py`) checks the storage
   type first, then the key's entry in `GLOBAL_SETTINGS_CONSTRAINTS`, and normalises what cannot change meaning:
@@ -57,7 +57,7 @@ complained about cannot happen on this endpoint.
 Admin-only, latent: an invalid value would have degraded a global setting to a zero/false default without warning.
 Backlog 38 keeps **P-4** (the timezone check `_check_timezone` runs only when the server has the IANA database,
 and `tzdata` is not in the `Pipfile`). Source: [[sources/phase00-wac-unification-2026-10]]. *2026-11-07 lint: P-4's cause
-is gone — `tzdata` is an explicit `Pipfile` dependency since `cab7df759` (2026-10-28, H6-4).*
+is gone — `tzdata` is an explicit `Pipfile` dependency since `7c6fbf6a5` (2026-10-28, H6-4).*
 
 ## Source files
 

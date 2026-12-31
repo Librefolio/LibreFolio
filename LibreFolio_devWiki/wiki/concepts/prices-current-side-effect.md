@@ -80,7 +80,7 @@ in-memory chart series:
 
 > 2026-12-10: the backend side effect is unchanged, but the frontend bus now counts an answer as a write only when a
 > quote changed (value or `as_of_date`) since the last one seen for that asset; `db:*` fallbacks, errors and
-> `RATE_LIMITED` never count (`currentPriceChange.ts`, `fe94bbb19`). See [[problems/live-price-poll-aged-every-cache]].
+> `RATE_LIMITED` never count (`currentPriceChange.ts`, `224631f5a`). See [[problems/live-price-poll-aged-every-cache]].
 
 **Manual "Sync" button** — call `/sync` only. Its `changed_points` delta
 is authoritative *only* when the request is not preceded, in the same

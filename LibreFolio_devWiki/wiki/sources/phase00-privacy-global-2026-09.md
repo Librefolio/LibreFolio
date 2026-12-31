@@ -17,9 +17,9 @@ related:
 ## Summary
 
 An analysis (~1 100 lines) and two plans, archived on 2026-10-09. Round 1 (masking core, 2026-09-22,
-`442da3f56` + the gate `99770ce9b`) put a "hide values" switch in the header and the masking in the currency
+`1c7ae7e84` + the gate `2f4e85c74`) put a "hide values" switch in the header and the masking in the currency
 formatters. The usage review of 2026-09-22 found it hid too much — the currency symbol, the risk sign, lots, the
-broker view, every quantity — because values were classified by formatter; Round 2 (2026-09-24, `6c2cbeb9c`
+broker view, every quantity — because values were classified by formatter; Round 2 (2026-09-24, `61a213679`
 "keep currency and sign under the mask") moved to a classification by context.
 
 ## Key takeaways

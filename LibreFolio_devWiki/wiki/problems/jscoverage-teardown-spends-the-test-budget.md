@@ -28,7 +28,7 @@ The slot is also shared with the other fixtures' teardowns.
 
 ## Solution
 
-V-28 (`69b9c3cd0`, 2026-10-13, train 87): the fixture declares its own budget, `{scope: 'test', auto: true,
+V-28 (`3d3f9007a`, 2026-10-13, train 87): the fixture declares its own budget, `{scope: 'test', auto: true,
 timeout: JS_COVERAGE_TIMEOUT_MS}` with `JS_COVERAGE_TIMEOUT_MS = 120_000`. Its teardown now has a slot of its own: a
 collection that is really too slow fails by name, «Fixture "jsCoverage" timeout of 120000ms», instead of eating the
 after-hooks.
@@ -38,7 +38,7 @@ The proof, at one worker with a delay injected into the collection and then remo
 Under load, `--fresh-run --coverage js --workers 4 front-fx all` was green: 103 E2E, no teardown timeout, the longest
 test 9.6 s.
 
-*Note (2026-10-14, R's final run on `2a48d6529`)*: 0 reds, but at an average load of 8.9 against 37.9 on 12/10 —
+*Note (2026-10-14, R's final run on `08bbd66a4`)*: 0 reds, but at an average load of 8.9 against 37.9 on 12/10 —
 the cure is proven at normal load only; a run under high load is backlog C-82.
 
 ## The second time (release 1.5, 25/12/2026): the read itself was slow
@@ -48,10 +48,10 @@ per test with three workers against 16.5 s without the measure, and 41–44 of t
 
 - **Cause.** The page returned `window.__coverage__` as an object. Playwright copies a returned object value by value, and checks each
   value against its `SerializedValue` schema twice, when it sends it and when it receives it: 33 MB of counters took 25 s and about
-  1.6 GB in the worker. The same data as **one string of JSON** took 2 s (`daf4d400a6`): `readCoverageInPage` returns the text,
+  1.6 GB in the worker. The same data as **one string of JSON** took 2 s (`742172d92b`): `readCoverageInPage` returns the text,
   `parsePageRead` reads it.
 - **The test's own time** still grows under coverage (instrumented bundle, server under Python coverage), so a measured run gives
-  each browser test 90 s more, and only a measured run (`COVERAGE_EXTRA_TIME_MS`, `b0a32ff82a`).
+  each browser test 90 s more, and only a measured run (`COVERAGE_EXTRA_TIME_MS`, `38c661d05e`).
 - **Not done:** the browser's cache on during the tests, 1.5x on a test's second page load. The guard of the update check
   installs a route, and a route turns the cache off.
 

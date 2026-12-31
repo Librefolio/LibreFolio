@@ -30,7 +30,7 @@ state was moved into a module of its own did the two resets stand one under the 
 
 ## Solution
 
-One `reset()` that clears everything, called whenever the files are merged again (`ef1e488eb`).
+One `reset()` that clears everything, called whenever the files are merged again (`3f306f22d`).
 
 ## Prevention
 

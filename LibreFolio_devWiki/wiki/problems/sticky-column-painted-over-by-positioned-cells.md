@@ -36,9 +36,9 @@ browser's scroll-into-view knew nothing of the sticky column.
 
 - `border-spacing-0` with padding inside the cells (the first column moves by 1–6 px at rest); the class column `z-1`
   and opaque (`bg-lf-card`); its right border visible only while the matrix is scrolled (the scroller publishes
-  `data-scrolled`) — `7ef963b8f`.
+  `data-scrolled`) — `b6d0e5770`.
 - The scroller sets `scroll-padding-left` to the measured width of the class column (`bind:offsetWidth` on its header),
-  so a focused cell stops beside the strip, not under it — `f6ebda13e`.
+  so a focused cell stops beside the strip, not under it — `369b3984a`.
 - Component tests on the scrolled state and the return to rest; a test that the scroll padding follows the column's
   width.
 

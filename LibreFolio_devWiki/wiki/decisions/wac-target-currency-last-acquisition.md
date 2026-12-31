@@ -64,7 +64,7 @@ choose it:
 | Caller | Target currency |
 |--------|-----------------|
 | Transaction preview / automatic cost basis (`TransactionService._compute_wac_for_auto_items()`, via `compute_wac_iterative()`) | The `cost_basis_override.code` sent as a hint (the sentinel above), otherwise **the last acquisition's currency** — this rule |
-| `POST /portfolio/wac` (`portfolio_api.py`, via `compute_wac_iterative()`; route removed in `d5e467847`, 2026-11-04, [[decisions/api-routes-removed-without-deprecation]]) | **The last acquisition's currency** — this rule |
+| `POST /portfolio/wac` (`portfolio_api.py`, via `compute_wac_iterative()`; route removed in `4474dede5`, 2026-11-04, [[decisions/api-routes-removed-without-deprecation]]) | **The last acquisition's currency** — this rule |
 | PAC planner ([[features/F-107]]; `portfolio_allocation_source.py`, via `compute_wac_iterative()`) | The report currency T, passed as `target_currency_override` |
 | Portfolio engine → Dashboard purchase cost, realized/unrealized P&L, holdings' WAC per unit, Yield on Cost | The report currency T |
 | Lots analysis WAC lines | The analysis report currency T |
@@ -86,7 +86,7 @@ split or an acquisition of unknown cost — or there is no addition at all — i
 | determine_target_currency | `backend/app/services/financial_math/average_cost.py` |
 | WAC facade `compute_wac_iterative()` (override, or this rule) | `backend/app/services/portfolio/portfolio_service.py` |
 | Currency sentinella logic | `backend/app/services/transactions/auto_cost.py` |
-| `POST /portfolio/wac` (until `d5e467847`, 2026-11-04) | `backend/app/api/v1/portfolio_api.py` |
+| `POST /portfolio/wac` (until `4474dede5`, 2026-11-04) | `backend/app/api/v1/portfolio_api.py` |
 | PAC planner (passes T as override) | `backend/app/services/pac_allocator/source/wac.py` |
 | Frontend chip selector | `frontend/src/lib/features/transactions/wac/WacPreviewSection.svelte` |
 | Target-currency unit tests (`TestTargetCurrency`) | `backend/test_scripts/test_services/test_financial_math/test_average_cost.py` |
@@ -94,7 +94,7 @@ split or an acquisition of unknown cost — or there is no addition at all — i
 | Plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/Bugfix-SPD/plan-R3-SP-D-WacCurrency.prompt.md` |
 
 > Until 2026-10-07 the first row cited `backend/app/services/wac_service.py`. The function actually lived in
-> `backend/app/utils/financial_utils.py`, which Phase 09 M1 (commit `3e23f5f8e`) moved to
+> `backend/app/utils/financial_utils.py`, which Phase 09 M1 (commit `9fe190f92`) moved to
 > `backend/app/utils/financial/wac_utils.py`, deleted on 2026-10-07; `wac_service.py` became `portfolio_service.py` in
 > the same commit.
 

@@ -32,7 +32,7 @@ With the debug build fresh, the same run was relaunched unchanged: the server st
 passed (7 categories of 7, 12 857 passed, 0 failed). U's rule for next time: run `all-backend` before a production
 build, not after — or build in debug first.
 
-2026-11-07 lint: fixed in the runner since `9dc5c407e` (15/10, C-94). `SharedTestServer.start()` first runs
+2026-11-07 lint: fixed in the runner since `679ec745f` (15/10, C-94). `SharedTestServer.start()` first runs
 `dev.py server --test --build-only` in the foreground (`build_server_prerequisites` in
 `scripts/test_runner/_server.py`), and only then spawns the backend and starts `STARTUP_TIMEOUT` (300 s,
 `LIBREFOLIO_TEST_STARTUP_TIMEOUT`): a debug rebuild after a production build is visible and no longer counts against

@@ -71,11 +71,11 @@ After the change the declared routes are about three quarters of the weight: the
 Three defects of the short calculation that gives today's figures on each step:
 
 - From about 30 Assets on five Brokers it did not finish: a check of the clock was repeated more than a million times
-  (`40e62ea95`).
+  (`4df8b1338`).
 - When the scenario was too large it said that «the calculation is not affected», which was false. It now uses the words of
-  the calculation (`97994d8a0`, `9c3fb3adb`).
+  the calculation (`fedfa6149`, `ffaf3de53`).
 - Its 4 s counted the start of the worker process, which alone takes 2 to 4 s on a busy server. The 4 s now count from the
-  start of the calculation, and the start has up to 10 s of its own (`4d530de40`).
+  start of the calculation, and the start has up to 10 s of its own (`d6145d32c`).
 
 ## Consequences
 

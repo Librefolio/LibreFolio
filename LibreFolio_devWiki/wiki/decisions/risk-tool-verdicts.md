@@ -31,10 +31,10 @@ tagliato».
 
 ## Consequences — today's code does not follow the verdict everywhere
 
-Checked at `ef563d91c`: the «cut» tracking error and information ratio are still in the contracts (`schemas/risk.py`)
+Checked at `e4ec5301a`: the «cut» tracking error and information ratio are still in the contracts (`schemas/risk.py`)
 and on the legacy Asset Detail panel ([[features/F-113]]); the «deferred» optimization exists as a plugin
 (`portfolio_optimization`, through riskfolio-lib), with its own open item A6 on [[features/F-110]]. Read the table as
-the September plan (1.5 even brought the two «cut» measures back, in L3's comparison with a benchmark: `24d8d0f22`,
+the September plan (1.5 even brought the two «cut» measures back, in L3's comparison with a benchmark: `ff5388f9c`,
 15/12/2026; the legacy panel is gone since 1.4); where later work kept a tool, the binding list is [[concepts/risk-binding-decisions]].
 
 ## Source files

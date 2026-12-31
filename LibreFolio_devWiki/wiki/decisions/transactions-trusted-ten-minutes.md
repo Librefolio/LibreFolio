@@ -38,7 +38,7 @@ server's scheduled sync. That change is never heard here, because it does not pa
 
 ## Decision
 
-- **One mark for every kept transaction row** (`transactionsFreshness.ts`, `467d2a513`). The Transactions page list and
+- **One mark for every kept transaction row** (`transactionsFreshness.ts`, `370c875b1`). The Transactions page list and
   the tab's rows both read it. Every bus signal moves the mark, except two:
   - `POST /assets/prices/current`, which writes only today's price;
   - writes under `/fx/`, since a transaction row carries no converted value.
@@ -46,7 +46,7 @@ server's scheduled sync. That change is never heard here, because it does not pa
   The Transactions page's own reload button also moves it (`ageTransactionsList()`), even when the read that follows
   fails. The tab's «Refresh» moves it through the bus. So does an account change.
 - **A stamp `{mark, at}` is taken when the request leaves.** An answer is current when the mark has not moved and the
-  request left at most `TRANSACTIONS_FRESH_MS` (ten minutes) ago. A clock set back counts as old (`4f50be005`).
+  request left at most `TRANSACTIONS_FRESH_MS` (ten minutes) ago. A clock set back counts as old (`2178e45b6`).
 - **What the user sees:**
 
   | Case | Result |

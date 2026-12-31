@@ -42,7 +42,7 @@ min(OWNER, null)   = none    → view only (locked partner)
 `_check_paired_access()` added to `_update_single` and `_delete_single` — verifies EDITOR role on both brokers for paired mutations. The `pairDeleteIncomplete` validation (existing) requires both halves in delete batch.
 
 > *2026-11-07 lint:* `_check_paired_access()`, `_update_single` and `_delete_single` no longer exist (removed with the
-> WAC inline pipeline, `d3100fb44`). Access is now checked once per batch: every referenced row is loaded and its broker
+> WAC inline pipeline, `f462f4ff4`). Access is now checked once per batch: every referenced row is loaded and its broker
 > joins the touched brokers, each of which needs EDITOR (`transaction_batch_stages.py`, `access.py::_enforce_batch_access`);
 > `pairDeleteIncomplete` (`batch_edits.py`) still requires both halves of a pair in a delete, so a pair delete needs
 > EDITOR on both brokers. Whether a one-sided update checks the partner's broker was not verified by the lint.

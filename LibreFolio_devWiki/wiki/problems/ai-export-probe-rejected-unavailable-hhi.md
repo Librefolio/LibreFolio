@@ -34,7 +34,7 @@ valued positions. The user saw no defect.
 
 ## Solution
 
-Commit `b9e40fe21` ("fix(ai-export): probe accepts an unavailable HHI", train 56), approved by the developer for 1.2
+Commit `6e8f366e4` ("fix(ai-export): probe accepts an unavailable HHI", train 56), approved by the developer for 1.2
 («Sì, nella 1.2: la cura della sonda più i test rossi»):
 
 - a raw `None` HHI is accepted only when the same record carries `largest_position_weight_percent`, also `None`; it is
@@ -64,7 +64,7 @@ the legitimate exceptions, rather than drop them or let them fail the run.
   home is `financial_math`, after 1.2. In the same item, a NAV ≤ 0 makes the service use 1 as the weight denominator,
   which would push the HHI above 10 000 — the probe would flag it, rightly.
   *2026-11-07 lint: done — both components now call `financial_math.weights.concentration`, and in the same module
-  `share_of()` returns no share when the total is not positive (commit `1c1407d71`, «one home for weights, no share of
+  `share_of()` returns no share when the total is not positive (commit `a5420d6d7`, «one home for weights, no share of
   a non-positive total»).*
 - **T-U9**: the comparison's `reason_code` reads `broker_summary_unavailable` also when the summary exists but has no
   holdings; changing it changes the contract, so a v2.

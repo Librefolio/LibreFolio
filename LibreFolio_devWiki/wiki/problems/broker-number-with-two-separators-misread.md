@@ -22,12 +22,12 @@ In some Trade Republic and Revolut files an amount of a thousand and more was im
 
 Each plugin had been written with its own small reader, usually «replace the comma with a dot, then drop what is left
 over», tried on the few rows of its sample. The one of Trade Republic and the one of Revolut misread one of the two
-forms (`e92968afc`, `7db3a201f`); most of the others were private copies, each with a rule of its own. The samples were
+forms (`f7fdbc438`, `cf2166b9d`); most of the others were private copies, each with a rule of its own. The samples were
 short and their amounts small, so no test had a number with both marks.
 
 ## Solution
 
-One reader for the importers, `read_decimal()` in `_brim_io.py` (`22fa8ff18`). It separates what is general from what is the
+One reader for the importers, `read_decimal()` in `_brim_io.py` (`9a75ccb26`). It separates what is general from what is the
 broker's own:
 
 - **With both marks there is no doubt**, whatever the broker: the last one is the decimal mark, the other groups

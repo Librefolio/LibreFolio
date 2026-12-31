@@ -30,7 +30,7 @@ holds the commission of the part **not** executed.
 
 ## Solution
 
-**INV-1, plugin 1.2.0** (`c9abcb119`, 24/11/2026): the trade is the **sum of the fills**. Rows in time order, without
+**INV-1, plugin 1.2.0** (`ed54b370f`, 24/11/2026): the trade is the **sum of the fills**. Rows in time order, without
 deleted or rejected requests; for each executed row (`Fil`, or `Last Trade ID` ≠ 0), against the row before:
 
 - executed quantity = open `Volume` before − open `Volume` after (on the closing row, its own `Volume`);
@@ -47,7 +47,7 @@ live in the wizard. The Corrections step can fix a quantity but **not an amount*
 the review as 263 shares for the amount of 199, with no trace left. The consultant chose to skip: a missing order is
 noticed, a wrong amount on a row that looks right is not.
 
-**INV-2, plugin 1.3.0** (`89641e047`, 24/11/2026): `Fee` is the commission still due on the open part, so a fill's
+**INV-2, plugin 1.3.0** (`c8a36d965`, 24/11/2026): `Fee` is the commission still due on the open part, so a fill's
 commission is the `Fee` of the row before minus its own (even when the row before is a `Chg`). The order's commission
 is the sum over the fills that count for the quantity, and becomes **one FEE linked to the trade**. An expiry row's
 `Fee` is not read. A sum of 0 (bonds, sales: the file writes 0) gives no FEE. A fill on which `Fee` rises breaks the

@@ -48,8 +48,8 @@ the entry point for whoever resumes Risk after release 1.2 (D382). The full reco
 > 2026-11-06: one rank function per asset, read by the pie, the allocation history and the positions lines
 > ([[decisions/one-colour-rank-per-asset]]).
 
-Checked on the code at `102edada4`: D374 (`RISK_DISCARD_ATTEMPTS = 3` in `riskStore.svelte.ts`), D380–D381
-(`metrics.py`, `e860de140`, `9236ab804`). The open items these decisions leave are on the feature pages, «Still open
+Checked on the code at `20d6e6e3c`: D374 (`RISK_DISCARD_ATTEMPTS = 3` in `riskStore.svelte.ts`), D380–D381
+(`metrics.py`, `ef99796b0`, `7766a4bbc`). The open items these decisions leave are on the feature pages, «Still open
 (paused, after 1.2 — D382)».
 
 ## Source files

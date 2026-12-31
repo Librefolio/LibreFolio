@@ -65,7 +65,7 @@ while looking current).
 
 ## Links
 
-- Commits: `da56be2a8` (workflow and scripts), `4af0cc39e`, `66cad8ecc` (charts), `3f6ff81ec` (live box on the home).
+- Commits: `9eab37b8e` (workflow and scripts), `d6ae682e9`, `016c03067` (charts), `eb74b63ac` (live box on the home).
 
 ## Source files
 

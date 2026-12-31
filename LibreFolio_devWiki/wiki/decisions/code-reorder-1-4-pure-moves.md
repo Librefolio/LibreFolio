@@ -42,13 +42,13 @@ for the frontend, each run in sequence while the project lanes waited.
 
 | Lot | From → to |
 |---|---|
-| W3 (`9ce5eab10`) | `api/v1/brokers.py` → `api/v1/brokers/` (`crud`, `access`, `files`, `parse`, `sets`, `lookup`, `guards`), include order = old registration order |
-| W4/CP7 (`647c9a407`) | `services/brim/brim_provider.py` keeps the contract; `storage`, `combined_files`, `parsing`, `candidates`, `duplicates` beside it, dependencies one way |
-| W5, W6 (`675fbc440`, `3e80c2d3e`) | plugin icons and the 68 sample reports into each plugin's folder (`static/`, samples by `test_file_patterns`) |
-| CP-8a/b/c (`52d5c91fe`, `8b82fcc4a`, `f26e5b086`) | `services/portfolio/` package; `PortfolioService` composed of mixins (`data_access`, `summary`, `history`, `positions`, `report`, `wac`, `engine_facts`); `schemas/portfolio/` package |
-| CP-9b/9c (`1c2537abf`) | `schemas/risk/` (`vocabulary`, `series`, `scope`, `results`, `outputs`, `scenarios`) and `schemas/signals/`, acyclic |
-| CP5 (`b2483920c`) | `api/v1/signals/` (`preview`, `catalog`): the two signal catalogues leave the assets and FX routers, URLs unchanged |
-| T-SG (`33dc29721`) | `provider_registry.py` → `services/platform/` |
+| W3 (`7d9cb21e5`) | `api/v1/brokers.py` → `api/v1/brokers/` (`crud`, `access`, `files`, `parse`, `sets`, `lookup`, `guards`), include order = old registration order |
+| W4/CP7 (`0ea433d24`) | `services/brim/brim_provider.py` keeps the contract; `storage`, `combined_files`, `parsing`, `candidates`, `duplicates` beside it, dependencies one way |
+| W5, W6 (`5ca572675`, `db92a60d2`) | plugin icons and the 68 sample reports into each plugin's folder (`static/`, samples by `test_file_patterns`) |
+| CP-8a/b/c (`2e4c6e424`, `3b5e8aa97`, `05c1d8850`) | `services/portfolio/` package; `PortfolioService` composed of mixins (`data_access`, `summary`, `history`, `positions`, `report`, `wac`, `engine_facts`); `schemas/portfolio/` package |
+| CP-9b/9c (`2afcdbafe`) | `schemas/risk/` (`vocabulary`, `series`, `scope`, `results`, `outputs`, `scenarios`) and `schemas/signals/`, acyclic |
+| CP5 (`e22cfa60c`) | `api/v1/signals/` (`preview`, `catalog`): the two signal catalogues leave the assets and FX routers, URLs unchanged |
+| T-SG (`b4dc59a2a`) | `provider_registry.py` → `services/platform/` |
 
 Kept where they were, on purpose: `market_series.py` (risk, signals and AI Export read it; no fitting home short of an
 `analytics/` that does not exist), and all of `utils/` — the 11/11 analysis found nothing safe to move: every module has
@@ -59,16 +59,16 @@ callers in several areas or sits under layers (`config`, `logging_config`, `sche
 
 | Lot | From → to |
 |---|---|
-| FE4a/b (`e97c9e531`, `dbf6dcfe6`) | `components/fx/*`, the FX stores and `fxConversionHelper` → `lib/features/fx/` (`fxRoutesStore` and `currencyGraph*` stay shared: risk, settings, transactions and selects use them) |
-| FE5a (`45910a54d`) | `components/assets/*` and four asset utilities → `lib/features/assets/` (111 files; `utils/assetIdentifiers` renamed `identifierQuestions`, a homonym) |
-| Y4a, Y-7 (`3c4b70a46`, `cae5680d1`) | `lib/charts` → `features/signals`; then the chart primitives depend on a neutral contract, `components/charts/chartSignalContract.ts`, so `components/charts` never imports `features/` |
-| FE9+FE10 (`8b2e9f924`) | single-domain utilities and stores into their feature |
-| U-B2 (`c946cd374`) | i18n sources next to the code: `lib/features/**/i18n/`, discovered recursively, named after their folder |
+| FE4a/b (`97b8bf80c`, `d4ecac337`) | `components/fx/*`, the FX stores and `fxConversionHelper` → `lib/features/fx/` (`fxRoutesStore` and `currencyGraph*` stay shared: risk, settings, transactions and selects use them) |
+| FE5a (`bc24c75e9`) | `components/assets/*` and four asset utilities → `lib/features/assets/` (111 files; `utils/assetIdentifiers` renamed `identifierQuestions`, a homonym) |
+| Y4a, Y-7 (`e56b18dd1`, `93231334b`) | `lib/charts` → `features/signals`; then the chart primitives depend on a neutral contract, `components/charts/chartSignalContract.ts`, so `components/charts` never imports `features/` |
+| FE9+FE10 (`ca54c88a6`) | single-domain utilities and stores into their feature |
+| U-B2 (`4253ee37b`) | i18n sources next to the code: `lib/features/**/i18n/`, discovered recursively, named after their folder |
 
 ## Where it stopped, and why
 
 - **X-R23 b and c** (the Asset Detail page's comparison loading and `loadChartData`) were **not** moved. Only slice a
-  (pure helpers, `features/assets/detail/assetDetailChartRequest.ts`, `61c5fc120`) went in. What `loadChartData` reads
+  (pure helpers, `features/assets/detail/assetDetailChartRequest.ts`, `76d4cad27`) went in. What `loadChartData` reads
   before its first `await`, called from an `$effect`, is a dependency of that effect; moving it into a controller means
   turning 17 page `$state`s into controller fields while keeping the order of reads and the place of every `untrack`. The
   coordinator judged that the risk to reactive tracking outweighed a reorder's gain (11/11).

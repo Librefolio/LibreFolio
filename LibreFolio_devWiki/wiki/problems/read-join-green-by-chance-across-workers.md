@@ -35,7 +35,7 @@ only on a first read of a fresh ISIN».
 
 ## Solution
 
-`f5cb9a722`, `e3f9a4900` (87 B5c):
+`5fd963a5b`, `61ac571f9` (87 B5c):
 
 - The API test checks the **first** read of a fresh ISIN (`from_cache` and `joined` false). A true `joined` stays
   pinned by the route's mapping test; the cache and the join by the service tests, in one process.

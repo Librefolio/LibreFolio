@@ -45,8 +45,8 @@ Choose the clock by what the duration means:
 
 An old value was shown as current until its entry ended; the stored history was not touched, because only a quote of today is
 written as today's price. With a source whose entries last 30 minutes, an instance awake a few minutes a day could show the
-same price for days. Commits `290b19d22`, `ee470e5dd`, `0af037ee6`,
-`3f03b9614`.
+same price for days. Commits `8fc71357d`, `7203bea98`, `8732ecc53`,
+`931f076ff`.
 
 ## Source files
 

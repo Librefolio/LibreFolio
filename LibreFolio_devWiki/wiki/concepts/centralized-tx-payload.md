@@ -22,7 +22,7 @@ The pattern was extracted during Phase 07 PlanD-D1D2 as part of the `plan-Centra
 All transaction mutation paths:
 - `TransactionFormModal` — single + dual creates/updates
 - `TransactionBulkModal` — mixed batch (create/edit/delete/split/promote)
-- `BulkDeleteLinkedPairModal` — deletes only (*2026-11-07 lint:* the component was deleted in `b31416872`, 2026-08-31)
+- `BulkDeleteLinkedPairModal` — deletes only (*2026-11-07 lint:* the component was deleted in `504410789`, 2026-08-31)
 - `transactions/+page.svelte` — split, promote, confirmDelete, validateDelete
 
 ## The Pattern
@@ -56,7 +56,7 @@ validateTransactions(payload, opts?): Promise<CommitResult>
 ```
 
 *2026-11-07 lint:* the names were corrected from `commitBatch`/`validateBatch`, which never existed in the code: the
-module exports `commitTransactions` and `validateTransactions` since it was created (`d20c55220`, 2026-05-21); both use
+module exports `commitTransactions` and `validateTransactions` since it was created (`12ac0c866`, 2026-05-21); both use
 `trySave` internally and return a `CommitResult` (`committed`, normalized `issues`, `networkError`).
 
 Single entry point for all commit and validate calls. Handles:

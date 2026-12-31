@@ -53,7 +53,7 @@ in 1.3 after this page was written; a negative cost basis does not stop the batc
   the batch's final state (rule 7). It runs after the pair links because updates run before creates. It refuses a
   deleted parent that keeps charges (`chargesDeleteIncomplete`) and a saved row promoted into a pair that keeps charges
   (`chargesBlockParentType`); `/validate` never returns new ids, so refusals name rows by index and `ref`. R0
-  (`9fb24b3a2`): `_validate_linked_pair` refuses a `link_uuid` group of two rows of the same non-pair type
+  (`168fc6966`): `_validate_linked_pair` refuses a `link_uuid` group of two rows of the same non-pair type
   (`pairTypeNotLinkable`) — [[decisions/linked-charges-child-to-parent]], [[sources/project66-linked-charges-2026-11]].
 
 - Since 1.5 `check_decimal_limits` counts significant digits and digits before the point, no longer decimals
@@ -63,8 +63,8 @@ in 1.3 after this page was written; a negative cost basis does not stop the batc
 
 ## History
 - 2026-04-29: unified validate/commit pipeline ([[decisions/unified-batch-pipeline]]).
-- 2026-09-11 (`fa1a2db04`): SP16 decomposition — [[sources/phase00-transaction-batch-refactor-2026-09]].
-- 2026-11-17 (`dd3aca6d2`, `32c94b4ee`): the `link_charges` stage, project 66.
+- 2026-09-11 (`4dc8f5ddd`): SP16 decomposition — [[sources/phase00-transaction-batch-refactor-2026-09]].
+- 2026-11-17 (`25406da2a`, `c2f9fedc5`): the `link_charges` stage, project 66.
 
 ## Source files
 
