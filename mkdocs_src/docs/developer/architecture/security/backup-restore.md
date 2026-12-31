@@ -89,6 +89,24 @@ backups it is about (`backup_ids`, the newest first). It is left out when the la
 `safety_backup_restored`, and what the safety backup's room needs or lacked ([The Outcome Ticket](#backup-restore-outcome)),
 nothing else. The route answers as often as asked until the ticket expires, a final outcome included.
 
+### 🔑 The Password of the Owner's Account {: #backup-restore-owner-password }
+
+On a managed instance the confirmation names the account of the backup that becomes the owner's (`owner_user_id`). With
+`owner_password`, that account's password in the backup, the account keeps it; without, the restore closes it and the
+owner gets a link ([The Owner's Way In](backup-restore-apply.md#backup-restore-owner-links)).
+
+- **Only from the current owner.** Any other administrator gets `403` `owner_password_not_owner`, whatever they typed,
+  and no try is counted. The report tells the page in `owner_choice.may_use_password`, and in each candidate's
+  `has_password`.
+- **Looked at last** (`_prove_owner_password()`, `apply.py`), on the checked copy, once everything else allows the
+  restore: a confirmation refused for another reason counts no try. The tries are
+  [limited](restore-check.md#restore-verify-password).
+- **Only the yes is kept**, `owner_password_proved` in the restore's state. The password is never stored, logged or
+  sent back, nor is anything made from it.
+
+In the app, `OwnerChoiceModal.svelte` asks for both. The command line and the hosting panel name no account and take no
+password.
+
 ### ❌ Refusals and Failures {: #backup-restore-route-errors }
 
 | Route | Answer | When |
@@ -102,6 +120,9 @@ nothing else. The route answers as often as asked until the ticket expires, a fi
 | `…/confirm` | `409` `backups_not_removable` | `allow_removing_backups` names what is not a kept backup a restore may delete, one deleted meanwhile included; or the disk filled up since the check, and the room of now needs one it does not name, or more than all of them (`restore_room.outgrown`). Nothing is written, and the check still stands |
 | `…/confirm`, managed instance | `409` `owner_choice_required`, `owner_choice_invalid`, `owner_email_not_set` | No owner's account named; one the report does not offer; no `LIBREFOLIO_ADMIN_EMAIL`. Only a restore confirmed from the app answers these: the hosting panel and the command line name no account, and without the variable they confirm the restore with no owner |
 | `…/confirm`, managed instance | `409` `owner_conflict` | The backup's accounts would defeat the owner's assignment. The hosting panel's confirmation answers it too |
+| `…/confirm`, managed instance | `400` `owner_password_wrong`, `409` `owner_no_password`, `403` `owner_password_not_owner` | Not the password of the account in the backup; an account that has none; an administrator who is not the owner now. Nothing is confirmed, and the check still stands |
+| `…/confirm` and `…/verify-password`, managed instance | `429` `TOO_MANY_ATTEMPTS`, with `Retry-After` | [Too many wrong passwords](restore-check.md#restore-verify-password) |
+| `…/confirm` | `400` `owner_choice_not_applicable` | An owner's account, or a password for it, on an instance that is not managed |
 | `…/confirm` | `500` `restore_folder_unusable` | `.restore` is not a plain folder ([The Restore State](backup-restore-apply.md#backup-restore-state)) |
 | `…/confirm` | `507` `backup_no_space` | A full disk or quota anywhere in the confirmation: the `.restore` folder, the lock, the state's write |
 | `…/confirm` | `500` `restore_confirm_failed` | Any other failure of the file system |
@@ -315,6 +336,8 @@ without the route, a proxy in between), the page falls back on `GET /backup/rest
 - `./dev.py test services launcher`: the restart in place.
 - `./dev.py test services backup-outcome` (`backend/test_scripts/test_services/test_backup_outcome.py`): the ticket.
 - `./dev.py test api backup-restore-apply`: the routes, the ticket, the signal recorded and never sent.
+- `./dev.py test services backup-owner-password` and `api backup-owner-password`: the owner's password at the
+  confirmation and at the commit, its refusals, the count shared with `verify-password`.
 - `./dev.py test utils backup-cli-restore`: the command line.
 - `./dev.py test services backup-restart-request` and `utils backup-cli-restart`: the command line's request, on the
   server's side and on the command's, without a server.

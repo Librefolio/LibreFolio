@@ -119,6 +119,7 @@ flowchart LR
 |---------|-----|-------|
 | `LOGIN_BY_IDENTIFIER` | `failure_key(identifier, address)`: the pair `(identifier_key(identifier), client_rate_key(address))`; without an address, `identifier_key(identifier)` alone | 10 failures in 15 minutes (`WINDOW_SECONDS`) |
 | `LOGIN_BY_ADDRESS` | `client_rate_key(address)`: an IPv4 address whole, an IPv6 one by its /64 | 50 failures in 15 minutes |
+| `RESTORE_BY_ACCOUNT` | The id of the signed-in account that tries [a password of a backup](restore-check.md#restore-verify-password), with `client_rate_key(address)`; without an address, the id alone | 10 failures in 15 minutes |
 
 **Counted before the check.** An attempt takes its place before bcrypt runs, and the right password gives it back. So
 of any number of attempts sent together, no more than the limit are checked: were the failure counted after the check,
@@ -152,6 +153,7 @@ bound each address, and every guess still runs bcrypt.
 | `refusal(identifier, address) -> RateDecision \| None` | `None` while both limits allow one more failure; otherwise the refusing decision (`allowed` false, `remaining` 0), the longer `retry_after` when both refuse. It only looks (`peek()`): no call counts |
 | `check_password(identifier, address, verify) -> bool` | In one decision, looks at both limits and counts the attempt in each (`hit()`), the address's only with an address; then runs `verify()`. Wrong: it stays counted. Right, or an error of `verify()`: that attempt alone is given back (`take_back()`). A full limit raises `TooManyAttemptsError`, with nothing checked or counted |
 | `record_success(identifier, address)` | Forgets the pair's failures (`reset()`). The same identifier from other addresses keeps its own, and so does the address: resetting them all would give whoever fails elsewhere ten fresh tries at each sign-in of the owner |
+| `check_restored_password(account_id, address, verify) -> bool` | As `check_password()`, for a password of a backup: counted in `RESTORE_BY_ACCOUNT` and `LOGIN_BY_ADDRESS`, never in `LOGIN_BY_IDENTIFIER`, so it closes nobody's sign-in. Nothing empties its count early |
 | `failure_key(identifier, address)` | The key of the identifier's limit, as above |
 | `identifier_key(identifier)` | The identifier's own key, as above |
 
@@ -160,10 +162,10 @@ bound each address, and every guess still runs bcrypt.
   to everyone behind it, and to nobody who has an address of their own.
 - The address is `None` when `rate_limit_address()` gives it behind a
   [proxy nobody trusts](deployment.md#untrusted-proxy), or when `client_address()` finds a connection without one.
-- The functions read the two limiters from the module when they run, so a test puts limiters of its own in their place
+- The functions read the limiters from the module when they run, so a test puts limiters of its own in their place
   (`monkeypatch.setattr`).
-- **Four checks of a password** call them: three routes of `backend/app/api/v1/auth.py`, and «send the link again»
-  (`resend_verification()` in `backend/app/services/email/verification.py`, for `POST /email/verification/resend`).
+- **Four checks of a password** call the first three: three routes of `backend/app/api/v1/auth.py`, and «send the link
+  again» (`resend_verification()` in `backend/app/services/email/verification.py`, for `POST /email/verification/resend`).
 - The three routes pass the address `rate_limit_address(http_request)` gives; the resend gets the same
   `rate_limit_address(request)`, which its route in `backend/app/api/v1/email.py` reads.
 

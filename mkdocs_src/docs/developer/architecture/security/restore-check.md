@@ -267,6 +267,19 @@ The second reason mixes two sources, as the start after the restore will: the va
 **this** instance with the `password_login` setting of the **copy**. `password_login.state_with()` holds the rule, the
 same one the sign-in reads.
 
+**On a managed instance the tries are limited**, since a right password can keep the owner's account open after the
+restore. This route and [the confirmation](backup-restore.md#backup-restore-owner-password) share one count,
+`login_throttle.check_restored_password()` ([Failed Sign-in Limit](passwords.md#login-limit)):
+
+- Ten wrong passwords in fifteen minutes, per signed-in account and client address. The next try, right or wrong,
+  answers `429` `TOO_MANY_ATTEMPTS` with `Retry-After`, and no password is looked at.
+- **Nothing empties the count early**: whoever knows one password of the backup would otherwise get ten fresh tries at
+  another.
+- An instance that is not managed counts nothing here.
+
+The app draws its box, «Check a password before you restore», only where no owner is to be chosen (`canVerify` in
+`RestoreReportModal.svelte`).
+
 ## 📏 The Restore Limit {: #backup-restore-limit }
 
 The upload limit bounds the archive as it travels, compressed. The check unpacks what the manifest declares: those

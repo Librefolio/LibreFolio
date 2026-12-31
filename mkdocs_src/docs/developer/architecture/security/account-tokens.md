@@ -153,6 +153,7 @@ Without this, a link spent or revoked on the instance after the backup was taken
   [`owner_email_confirmed`](../access_control/admin_api.md#owner-email-confirmed) reads, and a backup is no proof of them.
   The same exception holds. Those of an owner the restore keeps (`owner_outcome: "kept"`) stay, as the password does.
 - Links issued after the backup are not in the restored database at all.
+- A restore that keeps the owner's password writes [a row that was never a link](#unproved-address).
 - The count is logged as `links_revoked` of *Restore committed: every session ended, the backup's one-time links
   revoked*. When the restore keeps the owner's password (a restore from the hosting panel), the line reads *Restore
   committed: every session ended but the owner's, the backup's one-time links revoked*.
@@ -165,6 +166,18 @@ Without this, a link spent or revoked on the instance after the backup was taken
   owner signs up again. Such an account never signed in, so it holds no data.
 - The administrator gets one notice only, from the check's report (`scripts/backup_cli.py`): the invitations and links
   sent before the restore will have expired, and can be sent again.
+
+### 📭 A Row That Was Never a Link {: #unproved-address }
+
+An owner who [keeps the password of the backup](backup-restore.md#backup-restore-owner-password) gets no link, so no row
+would say that nobody has shown yet that they read the owner's mailbox. `write_unproved_address()` (`token_service.py`)
+writes one: a `password_reset` with the owner's address, whose plaintext is thrown away, born expired and revoked.
+
+- **What it is for**: [`owner_email_confirmed`](../access_control/admin_api.md#owner-email-confirmed) answers `False`
+  until the owner uses a link that came by email.
+- **What leaves it out**: whatever lists or counts links, through the condition `ever_lived()` (`expires_at` after
+  `created_at`): the list of `GET /users/account-links` and the per-account limits of «forgot password», so the
+  owner can use it right after the restore.
 
 ## 🧾 Transactions and Logs {: #transactions-and-logs }
 
