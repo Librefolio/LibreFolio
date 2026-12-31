@@ -365,8 +365,10 @@ async function failedReturn() {
 
 /** The catalogue's sentence for a list that could not be refreshed; a missing key would answer the key itself. */
 function staleSentence(): string {
-    const sentence = get(_)('transactions.reloadFailed');
+    const button = get(_)('transactions.refresh');
+    const sentence = get(_)('transactions.reloadFailed', {values: {button}});
     expect(sentence, 'precondition: the catalogue holds the sentence').not.toBe('transactions.reloadFailed');
+    expect(sentence, 'it names the button of this page').toContain(button);
     return sentence;
 }
 
