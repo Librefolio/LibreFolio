@@ -23,7 +23,7 @@ Red on HEAD, green after:
 - TestForwardSplit — BUY 10 for 1000, SPLIT 2:1 on MIDDLE_DAY (2024-06-03, ADJUSTMENT +10), SELL 15 for 900 on
   LATE_DAY (2024-09-02), close 70: 5 held at a cost of 250 (the split keeps the cost: 50 a unit), worth 350. The
   open lot is the BUY's: BUY_DAY. HEAD: MIDDLE_DAY, the split's own lot. The row's annualized return is
-  (1 + 250 / 250)^(365 / 305) − 1 (P&L 100 unrealized + 150 realized over the end cost); HEAD ran it over 211 days;
+  (1 + 250 / 1000)^(365 / 305) − 1 (P&L 100 unrealized + 150 realized over the 1000 bought); HEAD ran it over 211 days;
 - TestReverseSplit — BUY 10 for 1000 on BUY_DAY, BUY 10 for 1200 on MIDDLE_DAY, SPLIT 1:2 on LATE_DAY (ADJUSTMENT
   −10), close 250: 10 held, lots of 5 and 5, at a cost of 2200, worth 2500. The oldest lot is BUY_DAY's. HEAD:
   MIDDLE_DAY (the −10 consumed the first BUY). Annualized: (1 + 0.1364)^(365 / 305) − 1, with
@@ -45,11 +45,10 @@ unit so that no sale realizes anything, the close 120:
 
 - red on HEAD: BUY 10 for 1000 (BUY_DAY), SELL 9.999999 for 999.9999 (MIDDLE_DAY), BUY 5 for 500 (LATE_DAY) — the
   holding and the row date from LATE_DAY (HEAD: BUY_DAY, the 0.000001 left of the first BUY), and the row annualizes
-  its 100.00002 over the end cost 500.0001 (0.2000) over LATE_DAY → AS_OF (120 days), not 305; BUY 10 for 1000, SELL
-  9.999999 for 1199.99988 (LATE_DAY): the row is fully sold and has no open lot (HEAD: BUY_DAY); the fallback window
-  (J): 10 held since EARLY_DAY (2023-06-01, worth 1200 at PERIOD_FROM), 10 bought on BUY_DAY, an ADJUSTMENT −19.999999
-  without a cost (LATE_DAY) — no base for the closed-position rule, so the general rule annualizes −200 / 1200 over the
-  whole period, not from BUY_DAY, the date of the residual's lot;
+  its 100.00002 over the 1500 bought (0.0667) over LATE_DAY → AS_OF (120 days), not 305; BUY 10 for 1000, SELL
+  9.999999 for 1199.99988 (LATE_DAY): the row is fully sold and has no open lot (HEAD: BUY_DAY); 10 held since
+  EARLY_DAY (2023-06-01, worth 1200 at PERIOD_FROM), 10 bought on BUY_DAY, an ADJUSTMENT −19.999999 without a cost
+  (LATE_DAY): all of the 1200 + 1000 lost, no annualized return;
 - green on HEAD too: the dust-closed row still annualizes its 0.2000 over its flight time BUY_DAY → LATE_DAY; a SELL
   9.99998 leaves 0.00002, more than dust: BUY_DAY in both views and an annualized return over 305 days.
 
@@ -61,11 +60,10 @@ TestCoOwnedBrokerShare, a broker the user owns at 50 % (``share_percentage`` 0.5
 0.000012 left, 0.000006 for the owner:
 
 - red on HEAD: SELL at cost (MIDDLE_DAY), BUY 5 (LATE_DAY) — the holding and the row date from LATE_DAY (HEAD:
-  BUY_DAY), the row's 0.2000 (50.00012 over 250.0006) over 120 days, 0.741177 (HEAD: over 305 days, 0.243821); SELL at
-  120 (LATE_DAY), nothing after — fully sold on HEAD too, the closed rule now over its flight time BUY_DAY → LATE_DAY:
-  99.99988 on the cost sold at the share 499.9994, 0.2000 over 185 days (HEAD: None, the general rule had no base);
-  the same sale of 10 held since EARLY_DAY (start value 550) — the closed rule, 0.1000 over PERIOD_FROM → LATE_DAY
-  (HEAD: the general rule, 0.0909 on the start value over 365 days);
+  BUY_DAY), the row's 0.0667 (50.00012 over the 500 + 250 bought) over 120 days (HEAD: over 305 days); SELL at
+  120 (LATE_DAY), nothing after — fully sold on HEAD too, now over its flight time BUY_DAY → LATE_DAY: 99.99988 on the
+  500 bought at the share, 0.2000 over 185 days (HEAD: None); the same sale of 10 held since EARLY_DAY (start value
+  550) — 0.0909 over PERIOD_FROM → LATE_DAY (HEAD: over the whole period, 365 days);
 - green on HEAD too: the same ledgers with the whole broker counted (an owner at 100 %, an editor) keep BUY_DAY's lot;
   at 50 % a SELL 9.99997 leaves 0.000015 for the owner, more than dust — BUY_DAY in both views, 305 days.
 
@@ -214,7 +212,7 @@ async def _row(session: AsyncSession, scope: _Scope, broker: Broker) -> AssetPer
 
 
 def _annualized_from(opened: date, pnl: str, base: str) -> Decimal | None:
-    """What the row must show: P&L over the end cost, rounded as the service rounds it, annualized from ``opened`` to AS_OF."""
+    """What the row must show: P&L over the period's base (start value + everything bought), rounded as the service rounds it, annualized from ``opened`` to AS_OF."""
     return cumulative_to_annualized((Decimal(pnl) / Decimal(base)).quantize(RETURN_STEP), (AS_OF - opened).days)
 
 
@@ -287,16 +285,16 @@ class TestForwardSplit:
 
     @pytest.mark.asyncio
     async def test_the_contribution_row_annualizes_from_the_buy(self, session, keep_alive):
-        """Unrealized 350 − 250 = 100, realized 900 − 15 × 50 = 150: P&L 250 over an end cost of 250, so 1.0000,
-        annualized over BUY_DAY → AS_OF (305 days), not MIDDLE_DAY → AS_OF (211, HEAD)."""
+        """Unrealized 350 − 250 = 100, realized 900 − 15 × 50 = 150: P&L 250 over the 1000 bought, so 0.2500, annualized
+        over BUY_DAY → AS_OF (305 days), not MIDDLE_DAY → AS_OF (211, HEAD)."""
         print_section("MF-H contribution: forward split, partial sale")
         scope = await _forward_split(session, keep_alive, "fwdrow")
-        expected, head = _annualized_from(BUY_DAY, "250", "250"), _annualized_from(MIDDLE_DAY, "250", "250")
+        expected, head = _annualized_from(BUY_DAY, "250", "1000"), _annualized_from(MIDDLE_DAY, "250", "1000")
         assert expected is not None and expected != head, "precondition: the two windows must give two annualized returns"
 
         row = await _row(session, scope, scope.broker)
 
-        assert (row.period_pnl, row.period_realized_gain_loss, row.start_value, row.end_value, row.period_pnl_percent, row.is_fully_sold) == (Decimal("250"), Decimal("150"), Decimal("0"), Decimal("350"), None, False), "precondition: the period the annualized return is computed from"
+        assert (row.period_pnl, row.period_realized_gain_loss, row.start_value, row.end_value, row.period_pnl_percent, row.is_fully_sold) == (Decimal("250"), Decimal("150"), Decimal("0"), Decimal("350"), Decimal("0.2500"), False), "precondition: the period the annualized return is computed from"
         assert row.oldest_open_lot_date == BUY_DAY, f"HEAD gave {MIDDLE_DAY}"
         assert row.annualized_return == expected, f"expected {expected} over {(AS_OF - BUY_DAY).days} days; HEAD gave {head} over {(AS_OF - MIDDLE_DAY).days}"
         print_success(f"annualized over {(AS_OF - BUY_DAY).days} days: {row.annualized_return}")
@@ -319,7 +317,7 @@ class TestReverseSplit:
 
     @pytest.mark.asyncio
     async def test_the_contribution_row_annualizes_from_the_first_buy(self, session, keep_alive):
-        """Unrealized 2500 − 2200 = 300 over an end cost of 2200: 0.13636… → 0.1364, annualized over 305 days
+        """Unrealized 2500 − 2200 = 300 over the 2200 bought: 0.13636… → 0.1364, annualized over 305 days
         (HEAD: 211)."""
         print_section("MF-H contribution: reverse split")
         scope = await _reverse_split(session, keep_alive, "revrow")
@@ -328,7 +326,7 @@ class TestReverseSplit:
 
         row = await _row(session, scope, scope.broker)
 
-        assert (row.period_pnl, row.period_realized_gain_loss, row.start_value, row.end_value, row.period_pnl_percent, row.is_fully_sold) == (Decimal("300"), None, Decimal("0"), Decimal("2500"), None, False), "precondition: the period the annualized return is computed from"
+        assert (row.period_pnl, row.period_realized_gain_loss, row.start_value, row.end_value, row.period_pnl_percent, row.is_fully_sold) == (Decimal("300"), None, Decimal("0"), Decimal("2500"), Decimal("0.1364"), False), "precondition: the period the annualized return is computed from"
         assert row.oldest_open_lot_date == BUY_DAY, f"HEAD gave {MIDDLE_DAY}"
         assert row.annualized_return == expected, f"expected {expected} over {(AS_OF - BUY_DAY).days} days; HEAD gave {head} over {(AS_OF - MIDDLE_DAY).days}"
         print_success(f"annualized over {(AS_OF - BUY_DAY).days} days: {row.annualized_return}")
@@ -452,11 +450,11 @@ class TestDustResidual:
 
     @pytest.mark.asyncio
     async def test_the_row_annualizes_from_the_buy_after_the_residual(self, session, keep_alive):
-        """No start value: the end cost 500.0001 is the base of the unrealized 600.00012 − 500.0001 = 100.00002, the
-        sale at cost realizes nothing — 0.2000, annualized over LATE_DAY → AS_OF (120 days), not from BUY_DAY (305, HEAD)."""
+        """No start value: the 1000 + 500 bought are the base of the unrealized 600.00012 − 500.0001 = 100.00002, the
+        sale at cost realizes nothing — 0.0667, annualized over LATE_DAY → AS_OF (120 days), not from BUY_DAY (305, HEAD)."""
         print_section("MF-A7 contribution: dust residual, then a BUY")
         scope = await _residual_then_buy(session, keep_alive, "a7dustrow", DUST_SOLD)
-        expected, head = _annualized_from(LATE_DAY, "100.00002", "500.0001"), _annualized_from(BUY_DAY, "100.00002", "500.0001")
+        expected, head = _annualized_from(LATE_DAY, "100.00002", "1500"), _annualized_from(BUY_DAY, "100.00002", "1500")
         assert expected is not None and expected != head, "precondition: the two windows must give two annualized returns"
 
         row = await _row(session, scope, scope.broker)
@@ -480,7 +478,7 @@ class TestDustResidual:
 
     @pytest.mark.asyncio
     async def test_a_dust_closed_row_annualizes_over_its_flight_time(self, session, keep_alive):
-        """The closed-position rule, as on HEAD: realized 1199.99988 − 999.9999 = 199.99998 on the cost sold 999.9999,
+        """The closed-position rule, as on HEAD: realized 1199.99988 − 999.9999 = 199.99998 on the 1000 bought,
         0.2000 over BUY_DAY → LATE_DAY (185 days)."""
         print_section("MF-A7 contribution: dust-closed row, its flight time")
         scope = await _dust_closed(session, keep_alive, "a7flight")
@@ -495,11 +493,11 @@ class TestDustResidual:
 
     @pytest.mark.asyncio
     async def test_a_residual_above_dust_is_still_an_open_lot(self, session, keep_alive):
-        """SELL 9.99998: 0.00002 is left of the first BUY, more than dust — BUY_DAY in both views, and the row's 0.2000
-        (100.0004 over 500.002) annualized over 305 days. The same on HEAD."""
+        """SELL 9.99998: 0.00002 is left of the first BUY, more than dust — BUY_DAY in both views, and the row's 0.0667
+        (100.0004 over the 1500 bought) annualized over 305 days. The same on HEAD."""
         print_section("MF-A7: residual above dust")
         scope = await _residual_then_buy(session, keep_alive, "a7notdust", NOT_DUST_SOLD)
-        expected = _annualized_from(BUY_DAY, "100.0004", "500.002")
+        expected = _annualized_from(BUY_DAY, "100.0004", "1500")
 
         holding = await _holding(session, scope, scope.broker)
         row = await _row(session, scope, scope.broker)
@@ -515,17 +513,10 @@ class TestDustResidual:
         PERIOD_FROM (cost 1000); BUY 10 for 1000 (BUY_DAY); an ADJUSTMENT −19.999999 without a cost (LATE_DAY) leaves
         0.000001 of the BUY_DAY lot, dust: no lot is open.
 
-        Since N78-1 the exit realizes 0 − its cost, −1999.9999 (decision 3): the row reads P&L −2199.9999 (−200 of the
-        start's unrealized gone, −1999.9999 realized), −1.8333 of the start value. The exit now counts as a disposal in the
-        closed-position rule — one exit, one disposal —, so its base is the cost given up, 1999.9999: −2199.9999 / 1999.9999
-        = −1.1000, a loss beyond the whole base, which ``cumulative_to_annualized`` refuses (≤ −1); the general rule's
-        −1.8333 is refused alike. So no annualized return, whatever the window.
-
-        Before N78-1 the exit realized nothing: P&L −200, realized None, no closed-position base, and the general rule
-        annualized −0.1667 over the whole period (365 days, the fallback window starting with the period; on MF-A7's HEAD
-        from BUY_DAY, 305 days). The fallback window of a dust-closed row is no longer reached by this book: an exit that
-        is no counted disposal is needed for it (MF's rule; reported to the coordinator)."""
-        print_section("MF-A7 contribution: the fallback window of a dust-closed row")
+        The exit realizes 0 − its cost, −1999.9999 (decision 3): the row reads P&L −2199.9999 (−200 of the start's
+        unrealized gone, −1999.9999 realized), all but a dust of the 1200 at the start + the 1000 bought: −1.0000, which
+        ``cumulative_to_annualized`` refuses (≤ −1). No annualized return, whatever the window."""
+        print_section("MF-A7 contribution: a dust-closed row emptied by an adjustment out")
         scope = await _scope(session, keep_alive, "a7fallback")
         exit_without_cost = Transaction(broker_id=scope.broker.id, asset_id=scope.asset.id, type=TransactionType.ADJUSTMENT, date=LATE_DAY, quantity=Decimal("-19.999999"), amount=Decimal("0"))
         await _persist(
@@ -536,15 +527,15 @@ class TestDustResidual:
             _trade(scope, TransactionType.BUY, BUY_DAY, "10", "-1000"),
             exit_without_cost,
         )
-        closed_ratio = (Decimal("-2199.9999") / Decimal("1999.9999")).quantize(RETURN_STEP)
-        assert closed_ratio <= Decimal("-1") and cumulative_to_annualized(closed_ratio, (LATE_DAY - BUY_DAY).days) is None, f"precondition: the closed-position ratio {closed_ratio} is a loss beyond its base, which no annualization reads"
+        closed_ratio = (Decimal("-2199.9999") / Decimal("2200")).quantize(RETURN_STEP)
+        assert closed_ratio <= Decimal("-1") and cumulative_to_annualized(closed_ratio, (LATE_DAY - BUY_DAY).days) is None, f"precondition: the ratio {closed_ratio} is a total loss, which no annualization reads"
 
         row = await _row(session, scope, scope.broker)
 
         observed = (row.start_value, row.end_value, row.period_pnl, row.period_realized_gain_loss, row.period_pnl_percent, row.is_fully_sold)
-        assert observed == (Decimal("1200"), Decimal("0"), Decimal("-2199.9999"), Decimal("-1999.9999"), Decimal("-1.8333"), True), f"N78-1: the exit realizes 0 − its cost; (start, end, P&L, realized, P&L %, fully sold) = {observed}"
+        assert observed == (Decimal("1200"), Decimal("0"), Decimal("-2199.9999"), Decimal("-1999.9999"), Decimal("-1.0000"), True), f"N78-1: the exit realizes 0 − its cost; (start, end, P&L, realized, P&L %, fully sold) = {observed}"
         assert row.oldest_open_lot_date is None, f"HEAD gave {BUY_DAY}"
-        assert row.annualized_return is None, f"N78-1: a loss beyond the base has no annualized return; the row gives {row.annualized_return} (before N78-1: −0.1667 over the whole period)"
+        assert row.annualized_return is None, f"a total loss has no annualized return; the row gives {row.annualized_return}"
         print_success("dust-closed by an ADJUSTMENT-out: a total loss, no annualized return")
 
 
@@ -592,12 +583,12 @@ class TestCoOwnedBrokerShare:
 
     @pytest.mark.asyncio
     async def test_the_row_annualizes_from_the_buy_after_a_residual_dust_at_the_share(self, session, keep_alive):
-        """The same ledger at half: no start value, so the end cost 250.0006 (0.0006 of the residual, 250 of the BUY) is
-        the base of the unrealized 300.00072 − 250.0006 = 50.00012; the sale at cost realizes nothing — 0.2000,
+        """The same ledger at half: no start value, so the 500 + 250 bought at the share are the base of the unrealized
+        300.00072 − 250.0006 = 50.00012; the sale at cost realizes nothing — 0.0667,
         annualized over LATE_DAY → AS_OF (120 days), not from BUY_DAY (305, HEAD)."""
         print_section("MF-A10 contribution: co-owned broker, residual dust at the share")
         scope = await _residual_then_buy(session, keep_alive, "a10row", SHARE_DUST_SOLD, share=CO_OWNED)
-        expected, head = _annualized_from(LATE_DAY, "50.00012", "250.0006"), _annualized_from(BUY_DAY, "50.00012", "250.0006")
+        expected, head = _annualized_from(LATE_DAY, "50.00012", "750"), _annualized_from(BUY_DAY, "50.00012", "750")
         assert expected is not None and expected != head, "precondition: the two windows must give two annualized returns"
 
         row = await _row(session, scope, scope.broker)
@@ -610,12 +601,11 @@ class TestCoOwnedBrokerShare:
     @pytest.mark.asyncio
     async def test_a_row_closed_at_dust_over_the_share_annualizes_over_its_flight_time(self, session, keep_alive):
         """BUY 10 for 1000, SELL 9.999988 at 120 at half: 0.000006 left, so the row is fully sold, on HEAD too. Realized
-        599.99928 − 499.9994 = 99.99988 on the cost sold at the owner's share, 499.9994 (the engine's): 0.2000 over its
-        flight time BUY_DAY → LATE_DAY (185 days). HEAD: the raw 0.000012 never closed the window, so the closed rule gave
-        None and the general rule — no start value, no end cost — None."""
+        599.99928 − 499.9994 = 99.99988 on the 500 bought at the owner's share: 0.2000 over its flight time
+        BUY_DAY → LATE_DAY (185 days). HEAD: the raw 0.000012 never closed the window, so None."""
         print_section("MF-A10 contribution: co-owned broker, closed at dust over the share")
         scope = await _sold_down(session, keep_alive, "a10closed", SHARE_DUST_SOLD, share=CO_OWNED)
-        expected = cumulative_to_annualized((Decimal("99.99988") / Decimal("499.9994")).quantize(RETURN_STEP), (LATE_DAY - BUY_DAY).days)
+        expected = cumulative_to_annualized((Decimal("99.99988") / Decimal("500")).quantize(RETURN_STEP), (LATE_DAY - BUY_DAY).days)
         assert expected is not None
 
         row = await _row(session, scope, scope.broker)
@@ -626,12 +616,11 @@ class TestCoOwnedBrokerShare:
         print_success(f"closed window {BUY_DAY} → {LATE_DAY}: {row.annualized_return}")
 
     @pytest.mark.asyncio
-    async def test_the_closed_rule_replaces_the_general_rule_of_a_row_held_at_the_start(self, session, keep_alive):
+    async def test_a_row_held_at_the_start_and_closed_at_dust_runs_to_its_close(self, session, keep_alive):
         """10 held since EARLY_DAY for 1000, worth 1100 at PERIOD_FROM; SELL 9.999988 at 120 (LATE_DAY). At half: start
-        value 550, P&L −50 of unrealized + 99.99988 realized = 49.99988 on the cost sold 499.9994, 0.1000 over
-        PERIOD_FROM → LATE_DAY (245 days). HEAD: no close, so the general rule, 49.99988 over the start value 550 =
-        0.0909 over the whole period (365 days)."""
-        print_section("MF-A10 contribution: co-owned broker, closed rule over the general rule")
+        value 550, P&L −50 of unrealized + 99.99988 realized = 49.99988 on it, 0.0909 over PERIOD_FROM →
+        LATE_DAY (245 days). HEAD: no close, so over the whole period (365 days)."""
+        print_section("MF-A10 contribution: co-owned broker, held at the start and closed at dust")
         scope = await _scope(session, keep_alive, "a10start", share=CO_OWNED)
         await _persist(
             session,
@@ -640,9 +629,9 @@ class TestCoOwnedBrokerShare:
             _close(scope, PERIOD_FROM, "110"),
             _trade(scope, TransactionType.SELL, LATE_DAY, f"-{SHARE_DUST_SOLD}", _sold_at(SHARE_DUST_SOLD, "120")),
         )
-        expected = cumulative_to_annualized((Decimal("49.99988") / Decimal("499.9994")).quantize(RETURN_STEP), (LATE_DAY - PERIOD_FROM).days)
+        expected = cumulative_to_annualized((Decimal("49.99988") / Decimal("550")).quantize(RETURN_STEP), (LATE_DAY - PERIOD_FROM).days)
         head = cumulative_to_annualized((Decimal("49.99988") / Decimal("550")).quantize(RETURN_STEP), (AS_OF - PERIOD_FROM).days)
-        assert expected is not None and head is not None and expected != head, "precondition: the two rules must give two annualized returns"
+        assert expected is not None and head is not None and expected != head, "precondition: the two windows must give two annualized returns"
 
         row = await _row(session, scope, scope.broker)
 
@@ -655,12 +644,12 @@ class TestCoOwnedBrokerShare:
     @pytest.mark.parametrize("role, share", WHOLE_BROKER)
     async def test_the_whole_broker_keeps_the_residual_lot(self, session, keep_alive, role, share):
         """The same ledgers with the whole broker counted: 0.000012 is more than dust, as on HEAD. After BUY 5 the lot of
-        BUY_DAY is the oldest, in both views, and the row's 0.2000 (100.00024 over 500.0012) runs over 305 days; with
+        BUY_DAY is the oldest, in both views, and the row's 0.0667 (100.00024 over the 1500 bought) runs over 305 days; with
         nothing bought after the sale the row is still held, its lot BUY_DAY's."""
         print_section(f"MF-A10: the whole broker ({role.value}, share {share})")
         then_buy = await _residual_then_buy(session, keep_alive, "a10whole", SHARE_DUST_SOLD, role=role, share=share)
         sold_down = await _sold_down(session, keep_alive, "a10wholeclosed", SHARE_DUST_SOLD, role=role, share=share)
-        expected = _annualized_from(BUY_DAY, "100.00024", "500.0012")
+        expected = _annualized_from(BUY_DAY, "100.00024", "1500")
 
         holding = await _holding(session, then_buy, then_buy.broker)
         row = await _row(session, then_buy, then_buy.broker)
@@ -675,10 +664,10 @@ class TestCoOwnedBrokerShare:
     @pytest.mark.asyncio
     async def test_a_residual_above_dust_at_the_share_is_still_an_open_lot(self, session, keep_alive):
         """SELL 9.99997 at half: 0.000015 is left of the first BUY's lot, more than dust — BUY_DAY in both views, and the
-        row's 0.2000 (50.0003 over 250.0015) annualized over 305 days. The same on HEAD."""
+        row's 0.0667 (50.0003 over the 750 bought at the share) annualized over 305 days. The same on HEAD."""
         print_section("MF-A10: residual above dust at the share")
         scope = await _residual_then_buy(session, keep_alive, "a10notdust", SHARE_NOT_DUST_SOLD, share=CO_OWNED)
-        expected = _annualized_from(BUY_DAY, "50.0003", "250.0015")
+        expected = _annualized_from(BUY_DAY, "50.0003", "750")
 
         holding = await _holding(session, scope, scope.broker)
         row = await _row(session, scope, scope.broker)

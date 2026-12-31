@@ -3,10 +3,9 @@
 What changed. ``PortfolioService.get_positions_contribution`` (``backend/app/services/portfolio/portfolio_service.py``), the
 ``annualized_return`` of a row:
 
-* MF-A3 — a row fully sold in the period whose closed rule (``closed_position_annualized``) gives no value and whose
-  flight in the period (first opening clamped to ``date_from`` → last close) is under 30 days now shows None
-  (``closed_flight_too_short``). HEAD ``33b66ba1c`` fell back to the period's general rule, which spreads ten days held
-  over the whole year.
+* MF-A3 — a row fully sold in the period whose flight in it (first opening clamped to ``date_from`` → last close) is
+  under 30 days shows None. HEAD ``33b66ba1c`` fell back to the period's own days, which spreads ten days held over the
+  whole year.
 
 (MF-A11, the open row's ``left_base``, was reverted by MF before landing — the numbers did not confirm it — so
 this file asserts nothing about it; the name of the file stays as briefed.)
@@ -14,13 +13,12 @@ this file asserts nothing about it; the name of the file stays as briefed.)
 Tests (period 2025-01-01 → 2025-12-31, one EUR stock, the table read in EUR):
 
 - ``test_ten_days_held_in_the_period_is_not_annualized`` (A3, red on HEAD): 100 bought at 10 on 2024-12-01, close
-  10 on 2024-12-31 (start value 1 000), all sold for 1 100 on 2025-01-11 — ten days into the period. The closed rule
-  needs 30 days and gives None; the row's ``annualized_return`` is None. HEAD: the general rule, +10 % on the start
+  10 on 2024-12-31 (start value 1 000), all sold for 1 100 on 2025-01-11 — ten days into the period. Thirty days
+  are needed; the row's ``annualized_return`` is None. HEAD: the general rule, +10 % on the start
   value annualized over the year, 0.100288;
-- ``test_a_long_flight_without_a_base_keeps_the_general_rule`` (guard, green on both): the same 100 units leave broker
-  A on 2025-03-01 (59 days into the period) by a TRANSFER to broker B, outside the table's scope (``broker_ids=[A]``):
-  no unit was sold, the closed rule has no base, the flight is long enough, so the general rule stands — the row's P&L
-  on its start value 1 100, over the period: −0.091138, on HEAD as on the tree.
+- ``test_moved_out_of_the_scope_it_runs_to_the_day_it_left``: the same 100 units leave broker A on 2025-03-01 (59 days
+  into the period) by a TRANSFER to broker B, outside the table's scope (``broker_ids=[A]``): the row's P&L on its start
+  value 1 100, over the 59 days it was held (PB-1; until then over the whole period, −0.091138).
 
 Red on HEAD ``33b66ba1c`` (the backend of that commit extracted with ``git archive``, this file copied into it), the
 exact messages:
@@ -39,8 +37,7 @@ Runs in ``./dev.py test services roi-fifo-utils``; alone:
 ``./dev.py test services roi-fifo-utils test_positions_contribution_short_flight_and_open_base``.
 
 Reference: backend/app/services/portfolio/portfolio_service.py (get_positions_contribution),
-backend/app/services/financial_math/portfolio/contributions.py (annualized_period_return, closed_flight_too_short,
-closed_position_base), test_financial_math/test_contributions_short_flight_and_open_base.py (the pure
+backend/app/services/financial_math/portfolio/contributions.py (annualization_window, annualized_on_base), test_financial_math/test_contributions_short_flight_and_open_base.py (the pure
 numbers).
 """
 
@@ -215,9 +212,8 @@ class TestShortFlight:
         assert row.annualized_return is None, f"annualized_return {row.annualized_return} for a position held 10 days in the period: too short to annualize"
 
     @pytest.mark.asyncio
-    async def test_a_long_flight_without_a_base_keeps_the_general_rule(self, tmp_path):
-        """Moved out of the scope 59 days in, nothing sold: no closed base, a long enough flight — the general rule,
-        the row's P&L on its start value annualized over the period."""
+    async def test_moved_out_of_the_scope_it_runs_to_the_day_it_left(self, tmp_path):
+        """Moved out of the scope 59 days in, nothing sold: the row's P&L on its start value over the days it was held."""
         async with _private_book(tmp_path, LONG_FLIGHT_NO_BASE) as book:
             row = await _row(book, LONG_FLIGHT_NO_BASE)
 
@@ -225,4 +221,4 @@ class TestShortFlight:
         assert row.start_value == D("1100"), f"precondition: held at the start, worth 1 100; got {row.start_value}"
         assert row.period_realized_gain_loss is None, f"precondition: nothing sold, got {row.period_realized_gain_loss}"
         assert row.period_pnl == D("-100"), f"precondition: the start unrealized given up, got {row.period_pnl}"
-        assert row.annualized_return == D("-0.091138"), f"annualized_return {row.annualized_return}: the general rule, −100 / 1 100 = −0.0909 over the period's 364 days"
+        assert row.annualized_return == D("-0.445434"), f"annualized_return {row.annualized_return}: −100 / 1 100 = −0.0909 over the 59 days held"
