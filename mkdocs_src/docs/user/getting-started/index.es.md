@@ -2,6 +2,8 @@
 
 ¡Te damos la bienvenida a LibreFolio! En unos pocos pasos creas tu cuenta, haces un recorrido rápido e importas tu primer extracto del bróker: después, tu panel se llena por sí solo.
 
+¿Quieres echar un vistazo antes? **[Prueba la demo](../try-the-demo.md)** en tu navegador, sin instalar nada.
+
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="dashboard" data-name="main"
          alt="El panel con una cartera: las tarjetas de período en la parte superior, los saldos de efectivo, el gráfico de crecimiento de la cartera y el gráfico de anillo de asignación de activos">

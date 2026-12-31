@@ -12,6 +12,7 @@ Bienvenido al Manual de usuario de LibreFolio. Esta sección proporciona guías 
 
 ## 🏁 Primeros pasos
 
+- 🧪 **[Probar la demo](try-the-demo.md)**: Mira la app en tu navegador, con una cartera de ejemplo y sin instalar nada.
 - 🚀 **[Primeros pasos](getting-started/index.md)**: Regístrate, inicia sesión y crea tu primer bróker — una guía de introducción paso a paso.
 - 🐳 **[Instalación](installation.md)**: Cómo desplegar LibreFolio usando Docker.
 - 📱 **[Instalar como aplicación (PWA)](pwa.md)**: Instala LibreFolio en tu teléfono, tableta u ordenador, para que se abra desde su propio icono.

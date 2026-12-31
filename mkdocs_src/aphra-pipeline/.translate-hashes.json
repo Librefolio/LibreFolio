@@ -358,7 +358,7 @@
     }
   },
   "user/index.en.md": {
-    "md5": "aca7cf4c0eb01488d3ddf70a1f843db5",
+    "md5": "d62193c6f23bcb126cf0d870b033428d",
     "langs_done": [
       "es",
       "fr",
@@ -378,7 +378,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 112.3,
-        "stamped_at": "2026-12-28T14:00:06.086580+00:00",
+        "stamped_at": "2026-12-31T09:56:09.343324+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -391,7 +391,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 153.9,
-        "stamped_at": "2026-12-28T14:00:06.086580+00:00",
+        "stamped_at": "2026-12-31T09:56:09.343324+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -404,7 +404,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 101.9,
-        "stamped_at": "2026-12-28T14:00:06.086580+00:00",
+        "stamped_at": "2026-12-31T09:56:09.343324+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -24196,11 +24196,11 @@
     }
   },
   "user/getting-started/index.en.md": {
-    "md5": "c1381e8a3800a10d2afb0989814c1ae0",
+    "md5": "4697bc90349d8c4502899ee7ba6f3a27",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:11:24.075879+00:00",
     "analysis": "[{\"name\": \"LibreFolio\", \"keywords\": [\"LibreFolio product name brand self-hosted financial portfolio tracker do not translate\"]}, {\"name\": \"Getting Started / First Start\", \"keywords\": [\"software documentation getting started first start first-run onboarding initial setup\"]}, {\"name\": \"broker statement / broker's report\", \"keywords\": [\"brokerage statement account statement transaction report financial document import\"]}, {\"name\": \"broker\", \"keywords\": [\"broker brokerage financial intermediary account connection investment\"]}, {\"name\": \"dashboard\", \"keywords\": [\"dashboard UI main screen financial portfolio overview control panel\"]}, {\"name\": \"portfolio\", \"keywords\": [\"investment portfolio holdings financial tracker portfolio value\"]}, {\"name\": \"period cards\", \"keywords\": [\"period cards UI card component financial dashboard time range selector\"]}, {\"name\": \"Cash Balances\", \"keywords\": [\"cash balance accounting portfolio cash account liquid funds\"]}, {\"name\": \"Portfolio Growth chart\", \"keywords\": [\"portfolio growth chart performance over time investment growth graph\"]}, {\"name\": \"Asset Allocation / allocation\", \"keywords\": [\"asset allocation portfolio weighting distribution chart investment allocation\"]}, {\"name\": \"asset / assets\", \"keywords\": [\"financial asset investment instrument security not generic property possession\"]}, {\"name\": \"donut chart\", \"keywords\": [\"donut chart doughnut chart asset allocation visualization ring chart\"]}, {\"name\": \"invitation link\", \"keywords\": [\"invitation link registration auth token invite signup\"]}, {\"name\": \"instance / Run your own instance\", \"keywords\": [\"self-hosted instance deployment server run your own instance Docker\"]}, {\"name\": \"Sign in / Log In / Login\", \"keywords\": [\"authentication UI sign in log in login label consistency username email password\"]}, {\"name\": \"Register Your Account / registration form\", \"keywords\": [\"user registration sign up create account registration form UI\"]}, {\"name\": \"Forgot Password? / password reset link\", \"keywords\": [\"password recovery forgot password reset link administrator security\"]}, {\"name\": \"Welcome Setup / first-run Welcome page / welcome screen\", \"keywords\": [\"welcome setup first-run onboarding screen initial configuration\"]}, {\"name\": \"Quick Tour / guided tours\", \"keywords\": [\"quick tour guided tour onboarding tutorial product walkthrough\"]}, {\"name\": \"contextual guides / import guide\", \"keywords\": [\"contextual help in-app guide import guide onboarding assistance\"]}, {\"name\": \"Import Wizard / Import Transactions\", \"keywords\": [\"import wizard UI transaction import broker statement file import\"]}, {\"name\": \"drop zone / Drop your broker's report\", \"keywords\": [\"drag and drop upload drop zone file import UI broker report\"]}, {\"name\": \"Parse and Review / Parse\", \"keywords\": [\"parse file import extract transactions review step data parsing\"]}, {\"name\": \"as it goes\", \"keywords\": [\"as it goes idiom meaning automatically during the process created as it goes\"]}, {\"name\": \"populated / filled in\", \"keywords\": [\"populate data UI fill charts with data portfolio populated filled in not population\"]}, {\"name\": \"Docker\", \"keywords\": [\"Docker container platform brand name installation deployment\"]}, {\"name\": \"PWA / Install as App / home screen / desktop window\", \"keywords\": [\"progressive web app PWA install home screen standalone desktop window\"]}, {\"name\": \"Connection Security / connection indicator\", \"keywords\": [\"connection security indicator HTTPS status UI secure connection\"]}, {\"name\": \"Share your broker\", \"keywords\": [\"share broker access family members advisors permissions broker sharing\"]}, {\"name\": \"FX rates\", \"keywords\": [\"FX foreign exchange rates forex currency conversion exchange rate\"]}, {\"name\": \"currency conversion\", \"keywords\": [\"currency conversion exchange rate calculation foreign currency\"]}, {\"name\": \"multi-currency portfolios\", \"keywords\": [\"multi-currency portfolio foreign currency holdings currency exposure\"]}, {\"name\": \"Default Currency\", \"keywords\": [\"default currency base currency settings preferred currency\"]}, {\"name\": \"Settings / Preferences / Global Settings\", \"keywords\": [\"settings preferences global settings admin system-wide UI navigation\"]}, {\"name\": \"Administrators\", \"keywords\": [\"administrator admin role system settings user management\"]}, {\"name\": \"theme\", \"keywords\": [\"UI theme appearance light dark mode visual style\"]}, {\"name\": \"Replay / Revisit\", \"keywords\": [\"replay onboarding revisit welcome screen settings guided tour\"]}, {\"name\": \"Skip setup permanently\", \"keywords\": [\"skip setup permanently onboarding option dismiss setup\"]}]",
@@ -24215,7 +24215,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Mandatory glossary: `welcome setup` → `configurazione iniziale`.** The translation uses “Configurazione di benvenuto” in the H3, in the step link, and in the final bullet. Replace it with “Configurazione iniziale”: “Configurazione iniziale e tour rapido”; “3. Configurazione iniziale e tour rapido”; and “Ripeti la configurazione iniziale o i tour guidati”.\n- **Mandatory glossary: `replay (onboarding guide)` → `ripetere`.** In “Rivedi la configurazione di benvenuto o i tour guidati”, “Rivedi” should be “Ripeti”, giving: “Ripeti la configurazione iniziale o i tour guidati”.\n- **Mandatory glossary: `broker report` → `report del broker`.** Replace “rendiconto del tuo broker” with “report del tuo broker”, and “rendiconti del broker” in the alt text with “report del broker”.\n- **Mandatory glossary: `currency conversion` → `conversione di valuta`.** “Imposta la conversione valutaria per portafogli multi-valuta” should become “Configura la conversione di valuta per portafogli multi-valuta”.\n- **Mandatory glossary: `connection security indicator` → `indicatore di sicurezza della connessione`.** “Cosa indica l'indicatore di connessione” should be “Cosa indica l'indicatore di sicurezza della connessione”.\n- **Terminology consistency: `quick tour` → `tour rapido`.** In the opening paragraph, “fai un rapido tour” should be “fai un tour rapido” to match the glossary and the later occurrences.\n- **Alt-text label consistency in the Import Wizard screenshot.** The phrase “al passaggio Caricamento, il primo dei passaggi Carica, Seleziona file, Analizza e Rivedi” mixes “Caricamento” and “Carica” for the same step. Use one label consistently, e.g. “al passaggio Caricamento, il primo dei passaggi Caricamento, Seleziona file, Analizza e Rivedi”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 276.4
+        "elapsed_s": 276.4,
+        "stamped_at": "2026-12-31T09:56:09.343324+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:11:24.075819+00:00",
@@ -24226,7 +24228,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Glossary: allocation → allocation.** Replace “répartition” with “allocation” in the dashboard alt text and in step 4: “le donut de répartition des actifs” → “le donut d’allocation d’actifs”; “votre valeur, votre répartition et votre historique” → “votre valeur, votre allocation et votre historique”.\n- **Glossary: welcome setup → configuration d’accueil.** Replace every occurrence of “configuration de bienvenue” with “configuration d’accueil”, including the heading, the step-3 link text, and the “Replay…” bullet.\n- **Glossary: replay → relancer.** The link “Rejouer la configuration…” should be “Relancer la configuration d’accueil ou les visites guidées”; “Rejouer” is not the mandated term for onboarding replay.\n- **Glossary: currency conversion → conversion de devise.** In “Configurez la conversion de devises…”, use the singular mandated term: “Configurez la conversion de devise pour les portefeuilles multidevises.”\n- **Translate remaining UI navigation text.** “depuis Settings → Preferences” should be “depuis Paramètres → Préférences”. For consistency with the glossary, “l’indicateur de connexion” should preferably be “l’indicateur de sécurité de la connexion”.\n- **Alt text still contains English UI labels.** Translate the human-readable alt content, not only the surrounding description. For example:\n  - Register: “Le formulaire d’inscription, vide : les champs E-mail, Nom d’utilisateur, Mot de passe et Confirmer le mot de passe, le bouton S’inscrire et le lien Se connecter.”\n  - Login: “La carte de connexion : le champ Nom d’utilisateur ou adresse e-mail, le champ Mot de passe, Mot de passe oublié ?, le bouton Se connecter et le lien S’inscrire ici.”\n  - Welcome setup: “… Langue et Devise par défaut préremplies, ainsi que Ignorer définitivement la configuration et Continuer.”\n  - Import: “Importer des transactions à son étape Téléverser, la première des étapes Téléverser, Sélectionner les fichiers, Analyser et Vérifier : la zone de dépôt pour les rapports du courtier et Suivant : Sélectionner les fichiers.”\n- **Naturalness and minor grammar.** “Partagez votre courtier” is too literal; prefer “Partagez l’accès à votre courtier”. Also, “Créez le compte” should be “Créez votre compte” to match the heading and read naturally in French.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 276.3
+        "elapsed_s": 276.3,
+        "stamped_at": "2026-12-31T09:56:09.343324+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:11:24.075879+00:00",
@@ -24237,7 +24241,9 @@
         "critique": "<translation_critique>\n<improvements>\nLa estructura Markdown/HTML, los anclajes, enlaces, atributos `data-*`, `style` y emojis se conservan correctamente. Los cambios necesarios son de terminología y naturalidad:\n\n- **Terminología obligatoria (`currency conversion`):** En «Configura la conversión de moneda para carteras multidivisa» se usa «conversión de moneda»; el glosario exige «conversión de divisa». Corrección: «Configura la conversión de divisa para carteras multidivisa».\n\n- **Terminología obligatoria (`settings`):** En «desde Ajustes → Preferencias» se usa «Ajustes»; el glosario exige `settings → configuración`. Corrección: «desde Configuración → Preferencias».\n\n- **Terminología obligatoria (`replay`):** En «Vuelve a ver la configuración de bienvenida o los recorridos guiados» se traduce `Replay` como «Vuelve a ver»; el glosario exige `replay (onboarding guide) → repetir`. Corrección: «Repite la configuración de bienvenida o los recorridos guiados». Así se mantiene además la diferencia con `Revisit` en la frase siguiente («Vuelve a visitar...»).\n\n- **Gramática:** En «tu primer extracto de bróker» la construcción sin artículo es poco natural. Corrección: «tu primer extracto del bróker». El enlace y el encabezado «Importa tu primer extracto» pueden quedar igual porque el original no repite «broker» allí.\n\n- **Texto alternativo del primer gráfico:** «el gráfico Crecimiento de la cartera y el gráfico de anillo de Asignación de activos» contiene una aposición que necesita «de» y una doble construcción poco fluida. Corrección mínima: «el gráfico de Crecimiento de la cartera y el gráfico de anillo de Asignación de activos»; si no se trata de rótulos literales de la interfaz, mejor: «el gráfico de crecimiento de la cartera y el gráfico de anillo de asignación de activos».\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 457.1
+        "elapsed_s": 457.1,
+        "stamped_at": "2026-12-31T09:56:09.343324+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -26079,6 +26085,29 @@
       },
       "es": {
         "stamped_at": "2026-12-26T16:07:24.393921+00:00",
+        "stamped_by": "translate-stamp"
+      }
+    }
+  },
+  "user/try-the-demo.en.md": {
+    "md5": "31f39ef65a94f00aa0a5acd756d54d91",
+    "langs_done": [
+      "es",
+      "fr",
+      "it"
+    ],
+    "last_translated": "2026-12-31T09:56:09.343324+00:00",
+    "langs": {
+      "it": {
+        "stamped_at": "2026-12-31T09:56:09.343324+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "fr": {
+        "stamped_at": "2026-12-31T09:56:09.343324+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "es": {
+        "stamped_at": "2026-12-31T09:56:09.343324+00:00",
         "stamped_by": "translate-stamp"
       }
     }

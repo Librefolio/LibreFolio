@@ -2,6 +2,8 @@
 
 Bienvenue sur LibreFolio ! En quelques étapes, vous créez votre compte, faites une visite rapide et importez votre premier relevé de courtier : votre tableau de bord se remplit ensuite tout seul.
 
+Vous voulez d’abord jeter un œil ? **[Essayez la démo](../try-the-demo.md)** dans votre navigateur, sans rien installer.
+
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="dashboard" data-name="main"
          alt="Le tableau de bord avec un portefeuille : les cartes de période en haut, les soldes de trésorerie, le graphique de croissance du portefeuille et le donut d’allocation d’actifs">
