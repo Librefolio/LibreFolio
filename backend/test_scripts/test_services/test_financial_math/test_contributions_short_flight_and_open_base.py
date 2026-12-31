@@ -1,31 +1,15 @@
-"""MF-A3 (workstream MF, wave 6) — the Performance table's annualized column: a closed flight too short to annualize.
+"""The annualized column of the Performance table: the days a position's return is annualized over.
 
-Module under test: ``backend/app/services/financial_math/portfolio/contributions.py``.
+Module under test: ``backend/app/services/financial_math/portfolio/contributions.py`` — ``annualization_window`` and
+``annualized_on_base``. The return is the period's, on the period's one base (PB-1); only the days change:
 
-What changed (HEAD ``33b66ba1c`` → the working tree): ``closed_flight_too_short(opened, closed, date_from)`` is new. It
-says whether a position closed in the period was held in it under the 30 days ``cumulative_to_annualized`` needs: the
-flight runs from its first opening, clamped to ``date_from``, to its last close, and the floor is
-``returns.annualizes``, the same predicate the annualization uses. The service uses it on a fully sold row whose closed
-rule gives no value: that row shows no annualized return instead of the period's general rule
-(``test_financial/test_positions_contribution_short_flight_and_open_base.py``).
+* a position held at the end: from its oldest open lot, or the period's start when that is later, to the period's end;
+* a position closed in the period: its flight, from its first opening clamped to the period's start to its last close; the
+  period's own days when a unit left it in a way its result does not cover (MF-A5). A
+  flight under the 30 days ``returns.annualizes`` needs has no annualized return (MF-A3), never the period's own days, which
+  would spread ten days held over a year.
 
-(MF-A11, the open row's ``left_base``, was reverted by MF before landing — the numbers did not confirm it — so this
-file asserts nothing about it; the name of the file stays as briefed.)
-
-Guards, unchanged on HEAD and on the tree: the closed row of 100 units bought at 10 on 2025-01-10 and sold at 9 on
-2025-04-20 annualizes −10 % over its 100 days of flight, −0.319254 (``closed_position_annualized``); under 30 days the
-closed rule gives None, which is what the service's general-rule fallback used to see.
-
-Red on HEAD ``33b66ba1c`` (the module of that commit, extracted with ``git archive``): the whole file fails at
-collection, ``ImportError: cannot import name 'closed_flight_too_short' from
-'backend.app.services.financial_math.portfolio.contributions'`` — new API.
-
-Isolation: PURE — no database, no server, no network, no clock. Runs in ``./dev.py test services financial-math``
-(the runner collects the whole ``test_financial_math/`` directory); alone:
-``./dev.py test services financial-math test_contributions_short_flight_and_open_base``.
-
-Reference: backend/app/services/financial_math/portfolio/contributions.py (closed_flight_too_short,
-closed_position_annualized), backend/app/services/financial_math/returns.py (annualizes, cumulative_to_annualized).
+Pure: no database, no server, no network, no clock.
 """
 
 from __future__ import annotations
@@ -33,58 +17,91 @@ from __future__ import annotations
 from datetime import date, timedelta
 from decimal import Decimal
 
-from backend.app.services.financial_math.portfolio.contributions import closed_flight_too_short, closed_position_annualized
+import pytest
+
+from backend.app.services.financial_math.portfolio.contributions import annualization_window, annualized_on_base
 from backend.app.services.financial_math.returns import annualizes
 
 D = Decimal
 
 DATE_FROM = date(2025, 1, 1)
+END = date(2025, 12, 31)
 OPENED = date(2025, 1, 10)
 SOLD = date(2025, 4, 20)
+LONG_AGO = date(2024, 6, 1)
 
 
-class TestClosedRuleUnchanged:
-    """Guard: the closed rule itself is HEAD's."""
+class TestWindow:
+    @pytest.mark.parametrize(
+        ("date_from", "oldest", "expected"),
+        [
+            pytest.param(DATE_FROM, LONG_AGO, (DATE_FROM, END), id="held-before-the-period"),
+            pytest.param(DATE_FROM, OPENED, (OPENED, END), id="opened-in-the-period"),
+            pytest.param(DATE_FROM, None, (DATE_FROM, END), id="no-open-lot"),
+            pytest.param(None, LONG_AGO, (LONG_AGO, END), id="no-start"),
+            pytest.param(None, None, (None, END), id="neither"),
+        ],
+    )
+    def test_held_at_the_end_from_its_oldest_lot(self, date_from, oldest, expected):
+        """The dates of the flight are not read: a position closed once and opened again is held."""
+        assert annualization_window(date_from, END, is_closed=False, oldest_open_lot=oldest, opened=LONG_AGO, closed=SOLD) == expected
 
-    def test_the_closed_row_over_its_flight(self):
-        """All 100 sold at 9 after 100 days: −100 on 1 000 over the flight."""
+    @pytest.mark.parametrize(
+        ("date_from", "opened", "expected"),
+        [
+            pytest.param(DATE_FROM, OPENED, (OPENED, SOLD), id="opened-in-the-period"),
+            pytest.param(DATE_FROM, LONG_AGO, (DATE_FROM, SOLD), id="clamped-to-the-start"),
+            pytest.param(None, LONG_AGO, (LONG_AGO, SOLD), id="no-start"),
+        ],
+    )
+    def test_closed_over_its_flight(self, date_from, opened, expected):
+        assert annualization_window(date_from, END, is_closed=True, opened=opened, closed=SOLD) == expected
+
+    def test_closed_by_an_exit_its_result_does_not_cover_over_the_period(self):
+        """MF-A5: units moved out of the scope, or still in transit at the end, take their gain with them: the result is not
+        whole, and the days held would only make it look larger."""
+        assert annualization_window(DATE_FROM, END, is_closed=True, result_covers_exits=False, opened=OPENED, closed=SOLD) == (DATE_FROM, END)
+
+    def test_opened_in_the_period_and_closed_by_such_an_exit_it_has_no_window(self):
+        """Not held at the start: the whole period would count days before it was opened, its own days would enlarge a result
+        that is not whole. No annualized return."""
+        window = annualization_window(DATE_FROM, END, is_closed=True, result_covers_exits=False, held_at_start=False, opened=OPENED, closed=SOLD)
+        assert window == (None, None)
+        assert annualized_on_base(D("100"), D("1000"), window) is None
+
+    def test_opened_in_the_period_with_every_exit_covered_over_its_flight(self):
+        assert annualization_window(DATE_FROM, END, is_closed=True, held_at_start=False, opened=OPENED, closed=SOLD) == (OPENED, SOLD)
+
+    def test_the_general_rule_never_stands_for_a_flight_too_short(self):
+        """MF-A3 holds whatever way the units left: under thirty days held, no annualized return."""
+        window = annualization_window(DATE_FROM, END, is_closed=True, result_covers_exits=False, opened=OPENED, closed=OPENED + timedelta(days=29))
+        assert annualized_on_base(D("100"), D("1000"), window) is None
+
+    def test_held_at_the_end_the_exits_are_not_asked(self):
+        assert annualization_window(DATE_FROM, END, is_closed=False, result_covers_exits=False, oldest_open_lot=OPENED) == (OPENED, END)
+
+
+class TestAnnualized:
+    def test_a_closed_position_over_its_flight(self):
+        """−100 on 1 000 over 100 days."""
         assert (SOLD - OPENED).days == 100
-        assert closed_position_annualized(D("-100"), D("1000"), OPENED, SOLD, DATE_FROM) == D("-0.319254")
-
-    def test_under_thirty_days_the_closed_rule_gives_none(self):
-        """Ten days of flight: no value from the closed rule — the case the service now shows as «—»."""
-        assert closed_position_annualized(D("100"), D("1000"), DATE_FROM - timedelta(days=31), DATE_FROM + timedelta(days=10), DATE_FROM) is None
-
-
-class TestClosedFlightTooShort:
-    """MF-A3: under the 30-day floor of ``cumulative_to_annualized`` — the same predicate, ``annualizes``."""
-
-    def test_ten_days_is_too_short(self):
-        assert closed_flight_too_short(OPENED, OPENED + timedelta(days=10), DATE_FROM) is True
-
-    def test_thirty_days_is_enough(self):
-        assert closed_flight_too_short(OPENED, OPENED + timedelta(days=30), DATE_FROM) is False
-
-    def test_twenty_nine_days_is_too_short(self):
-        assert closed_flight_too_short(OPENED, OPENED + timedelta(days=29), DATE_FROM) is True
-
-    def test_clamped_to_date_from(self):
-        """Opened long before the period: the flight counts from ``date_from``. 19 days after it is too short, 40 is
-        not — although both flights are over a month from the opening."""
-        opened = date(2024, 6, 1)
-        assert closed_flight_too_short(opened, DATE_FROM + timedelta(days=19), DATE_FROM) is True
-        assert closed_flight_too_short(opened, DATE_FROM + timedelta(days=40), DATE_FROM) is False
-
-    def test_without_date_from_from_the_opening(self):
-        assert closed_flight_too_short(OPENED, OPENED + timedelta(days=10), None) is True
-        assert closed_flight_too_short(OPENED, SOLD, None) is False
-
-    def test_an_unknown_end_is_not_short(self):
-        """No opening or no close: nothing to measure, never «too short»."""
-        assert closed_flight_too_short(None, SOLD, DATE_FROM) is False
-        assert closed_flight_too_short(OPENED, None, DATE_FROM) is False
+        assert annualized_on_base(D("-100"), D("1000"), (OPENED, SOLD)) == D("-0.319254")
 
     def test_the_floor_is_the_annualization_s(self):
-        """The predicate agrees with ``annualizes`` on the day count, both sides of the floor."""
         for days in (0, 1, 29, 30, 31, 365):
-            assert closed_flight_too_short(OPENED, OPENED + timedelta(days=days), None) is (not annualizes(days)), days
+            shown = annualized_on_base(D("100"), D("1000"), (OPENED, OPENED + timedelta(days=days)))
+            assert (shown is not None) is annualizes(days), days
+
+    @pytest.mark.parametrize(
+        ("pnl", "base", "window"),
+        [
+            pytest.param(None, D("1000"), (OPENED, SOLD), id="no-result"),
+            pytest.param(D("100"), None, (OPENED, SOLD), id="base-unknown"),
+            pytest.param(D("100"), D("0"), (OPENED, SOLD), id="no-base"),
+            pytest.param(D("100"), D("1000"), (None, SOLD), id="no-opening"),
+            pytest.param(D("100"), D("1000"), (OPENED, None), id="no-close"),
+            pytest.param(D("-1200"), D("1000"), (OPENED, SOLD), id="more-than-the-base-lost"),
+        ],
+    )
+    def test_without_a_figure_no_annualized_return(self, pnl, base, window):
+        assert annualized_on_base(pnl, base, window) is None

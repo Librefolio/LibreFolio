@@ -73,7 +73,7 @@ $$
 
 This includes in-kind successions, broker transfers, rewards received in kind, and adjustment-seeded positions. Old BUY/SELL-only discovery would miss those holdings.
 
-## 🪟 Period View
+## 🪟 Period View {: #period-view }
 
 For per-asset period contribution:
 
@@ -85,73 +85,83 @@ $$
 - \mathrm{FeesTaxes}
 $$
 
-The displayed period percentage remains:
+The period percentage, each of its parts and the annualized return stand on **one base**: what the position was worth at
+the start, plus everything that entered it during the period.
 
 $$
-r_{\mathrm{period}} = \frac{\mathrm{PnL}_{period}}{|\mathrm{StartValue}|}
+\mathrm{Base} = |\mathrm{StartValue}| + \sum_{e\,\in\,(t_{\mathrm{from}},\ t_{\mathrm{end}}]} E_e
+\qquad
+r_{\mathrm{period}} = \frac{\mathrm{PnL}_{period}}{\mathrm{Base}}
 $$
 
-when `StartValue` is non-zero. Annualization can fall back to end cost basis for assets opened mid-period:
+| What enters | Counted at ($E_e$) |
+|---|---|
+| A purchase | its cost, in $C^*$, the cost the result is measured from |
+| A sale that opens or extends a short | what it brings in, as a size |
+| Units from another broker of the scope | their value on arrival; their historical cost when they had left before the period |
+| Units received as a reward | their value on receipt, which is also income |
+| Units received any other way | the cost they carry; nothing for free units |
 
-$$
-\mathrm{ann\_base}=
-\begin{cases}
-|\mathrm{StartValue}|, & |\mathrm{StartValue}|>0\\
-\mathrm{CostBasis}_{end} + \sum_a \left(V_a - C_a\right), & \text{otherwise}
-\end{cases}
-$$
+A sale takes nothing off the base, and buying a short back adds nothing. What was bought up to the end of
+$t_{\mathrm{from}}$ is in $\mathrm{StartValue}$ already.
 
-The sum is over the transfers from another broker of the scope the position received in the period, each counted as in
-[Positions Closed in the Period](#closed-in-period): what their units gained before they arrived, value on arrival less
-the historical cost moved (MF-A9). The position's result counts those units from their value on arrival, its end cost at
-their historical cost, so the base adds the same amount. It applies only while no unit has left the position in the
-period, before the arrival or after it: once units left it, a transfer carries no quantity to tell which part of the sum left with
-them, and the sum is dropped — the end cost alone is the base, as for any position opened mid-period that sold part of
-what it bought.
+!!! example "A purchase ten days in"
 
-Window start is clamped to the oldest FIFO lot still open at period end:
+    The position is worth 100 at the start. Ten days later you buy 900 more, and by the end it has lost 200:
 
-$$
-t_{\mathrm{start}}=\max(t_{\mathrm{from}},\ t_{\mathrm{oldest\ open\ lot}})
-$$
+    $$
+    r_{\mathrm{period}} = \frac{-200}{100 + 900} = -20\%
+    $$
 
-Lots are counted at each broker: a transfer opens a lot dated at its arrival at the receiving broker. A stock split rescales the open lots and keeps their dates, so it never shortens the window. The oldest lots that together hold $10^{-5}$ units or fewer — the residual a sale leaves — are set aside, as a closed position counts such a residual as closed: a residual left years ago does not pull the window start back to its date, and a position holding nothing more than that residual has no open lot (MF-A7). The quantities are the engine's, at the owner's share of the broker: on a broker held at 50 %, a residual of $0.000012$ units is $0.000006$ for the owner, dust for the window as for the row (MF-A10).
+    On the start value alone it would read −200 %, a loss larger than the money put in.
 
-Then:
+When the cost of something that entered is unknown, the base is unknown and there is no percentage.
+
+??? info "What this base does not tell apart"
+
+    - **When the money came in.** 900 bought on the second day and 900 bought on the last day weigh the same.
+    - **The same money used twice.** Buy for 1,000, sell for 1,100, buy again for 1,100: the base is 2,100.
+    - **A short can lose more than 100 %**, since its loss has no ceiling.
+
+The same asset over several brokers ([Global](../../../../user/dashboard/positions/index.md#global-or-broker)) has the
+sum of their bases, but a transfer between two of them is not new money and counts nothing.
+
+### 📅 Annualization window
 
 $$
 r_{\mathrm{ann}} =
-\operatorname{annualize}\left(\frac{\mathrm{PnL}_{period}}{\mathrm{ann\_base}},\ t_{\mathrm{end}}-t_{\mathrm{start}}\right)
+\operatorname{annualize}\left(r_{\mathrm{period}},\ t_{\mathrm{last}}-t_{\mathrm{first}}\right)
 $$
+
+For a position held at the end, $t_{\mathrm{last}} = t_{\mathrm{end}}$ and the window starts at the oldest FIFO lot still
+open:
+
+$$
+t_{\mathrm{first}}=\max(t_{\mathrm{from}},\ t_{\mathrm{oldest\ open\ lot}})
+$$
+
+- **At each broker.** A transfer opens a lot dated at its arrival at the receiving broker. A stock split rescales the
+  open lots and keeps their dates.
+- **Dust.** The oldest lots that together hold $10^{-5}$ units or fewer, the residual a sale leaves, are set aside. The
+  quantities are at the owner's share of the broker.
 
 ### 🔚 Positions Closed in the Period {: #closed-in-period }
 
-A position is closed when its quantity at $t_{\mathrm{end}}$, at the owner's share of the broker, is at or below the dust threshold of $10^{-5}$ units, so a residual left by redemptions in tranches counts as closed. It has no end cost, and a start value says nothing about a holding sold a few weeks in. Its annualized return uses the capital it deployed and the time it was held inside the period:
+A position is closed when its quantity at $t_{\mathrm{end}}$, at the owner's share of the broker, is at or below the dust
+threshold of $10^{-5}$ units. The base is the same; the window is the time it was held inside the period:
 
 $$
-\mathrm{CostOut} = \sum_{s\,\in\,(t_{\mathrm{from}},\ t_{\mathrm{end}}]} C_s \;+\; \sum_{m\,\in\,(t_{\mathrm{from}},\ t_{\mathrm{end}}]} C_m \;+\; \sum_{a\,\in\,(t_{\mathrm{from}},\ t_{\mathrm{end}}]} \left(V_a - C_a\right)
+t_{\mathrm{first}} = \max(t_{\mathrm{from}},\ t_{\mathrm{first\ opening}}), \qquad t_{\mathrm{last}} = \text{last day its quantity fell to the dust threshold or below}
 $$
 
-$$
-t_{\mathrm{start}} = \max(t_{\mathrm{from}},\ t_{\mathrm{first\ opening}}), \qquad t_{\mathrm{close}} = \text{last day its quantity fell to the dust threshold or below}
-$$
+$t_{\mathrm{first\ opening}}$ is the position's first acquisition at that broker, not the last lot's: days at zero between
+two closes inside the period stay in the window. Held fewer than 30 days, it has no annualized return (`—`).
 
-$$
-r_{\mathrm{ann}} =
-\operatorname{annualize}\left(\frac{\mathrm{PnL}_{period}}{\mathrm{CostOut}},\ t_{\mathrm{close}}-t_{\mathrm{start}}\right)
-$$
-
-- $C_s$ is the historical cost, in $C^*$, of each disposal the period's Realized counts — a SELL, or an outgoing ADJUSTMENT not linked to a split ([Portfolio Engine — §8](period-contribution.md#8-realized-gain-loss)). A disposal left out of Realized adds no cost.
-- $C_m$ is the historical cost each transfer to another broker of the scope moved out, when the row counts that transfer's tract: it left after $t_{\mathrm{from}}$, arrived by $t_{\mathrm{end}}$, and both its value on arrival and the cost moved are known ([Period P&L](period-pnl/index.md), developer decision P22). The row's result carries what those units did until they arrived (the tract adjustment), so their cost belongs in the base.
-- $V_a - C_a$ is, for each such transfer the position **received**, what its units gained before they arrived: their value on arrival less the historical cost moved with them. The row's result starts those units at $V_a$ (the tract adjustment takes back $V_a - C_a$), while $C_s$ and $C_m$ carry their historical cost, so the base adds the same amount and counts them at their value on arrival too (MF-A8). So $\mathrm{CostOut}$ is not only historical cost: for the units the position received, the base holds their value on arrival.
-- $t_{\mathrm{first\ opening}}$ is the position's first acquisition at that broker: a transfer opens it on its arrival there, a split never does. It is the first one ever, not the last lot's, so days at zero between two closes inside the period stay in the window.
-- The numerator is the row's whole $\mathrm{PnL}_{period}$: for a position held at $t_{\mathrm{from}}$, its $\Delta\mathrm{UGL}$ gives back the unrealized gain/loss it started with.
-- The displayed period percentage keeps $|\mathrm{StartValue}|$ as base: only the annualized value changes base and window.
-
-When this gives no value, two cases follow:
-
-- **Fewer than 30 days held** in the period, $t_{\mathrm{close}} - t_{\mathrm{start}} < 30$: the row has no annualized return (`—`), whatever else made the base unusable. The rule above would annualize over $t_{\mathrm{from}} \to t_{\mathrm{end}}$, as if ten days held had lasted the whole period (MF-A3).
-- **Otherwise** the row keeps the rule above. That happens when units left the position in any other way — a transfer outside the scope, or still in transit at $t_{\mathrm{end}}$, a transfer or a disposal whose value or cost is unknown — since the row's result would then hold more than its base covers; and with a return of $-100\%$ or worse. The rule above is: $|\mathrm{StartValue}|$ over $t_{\mathrm{from}} \to t_{\mathrm{end}}$, and no value for a position opened in the period.
+When units left in a way the result does not count, the window is the whole period: units moved to a broker outside the
+scope, still in transit at $t_{\mathrm{end}}$, or gone for a value nobody knows; or a short bought back with units
+received from outside the scope. Their gain is missing from the result, and
+a shorter window would magnify what is missing. A position opened inside the period has no annualized return then: the
+whole period would count days before it existed.
 
 ??? example "Example: a position sold 90 days into a one-year period"
 
@@ -159,29 +169,29 @@ When this gives no value, two cases follow:
 
     $$
     \mathrm{PnL}_{period} = (0 - 100) + (1{,}250 - 1{,}000) = +150
+    \qquad
+    r_{\mathrm{period}} = \frac{150}{1{,}100} = 13.64\%
     $$
 
     $$
-    r_{\mathrm{ann}} = \operatorname{annualize}\left(\frac{150}{1{,}000},\ 90\right) = 1.15^{365/90} - 1 \approx +76.3\%
+    r_{\mathrm{ann}} = 1.1364^{365/90} - 1 \approx +68.0\%
     $$
 
-    The unrealized +100 it started with comes back out of $\Delta\mathrm{UGL}$, Realized adds +250. The period percentage stays $150 / 1{,}100 = 13.64\%$; annualized over the whole year on the start value, as an open position would be, the same +150 would read 13.64% as well.
+    The unrealized +100 it started with comes back out of $\Delta\mathrm{UGL}$, Realized adds +250.
 
 ??? example "Example: half sold, half moved to another broker"
 
-    At $t_{\mathrm{from}}$ the position holds 10 units, worth 1,100 for a cost of 1,000. Five are sold for 625; five move to another broker of the scope and are worth 600 when they arrive:
+    At $t_{\mathrm{from}}$ the position holds 10 units, worth 1,100 for a cost of 1,000. Five are sold for 625; five move to
+    another broker of the scope and are worth 600 when they arrive:
 
     $$
     \mathrm{PnL}_{period} = \underbrace{(0 - 100)}_{\Delta\mathrm{UGL}} + \underbrace{(625 - 500)}_{\text{Realized}} + \underbrace{(600 - 500)}_{\text{tract}} = +125
+    \qquad
+    r_{\mathrm{period}} = \frac{125}{1{,}100} = 11.36\%
     $$
 
-    $$
-    \mathrm{CostOut} = 500 + 500 = 1{,}000, \qquad \frac{125}{1{,}000} = 12.5\%
-    $$
-
-    The cost of the sold units alone would read $125 / 500 = 25\%$: the moved units' result in the numerator, without their cost in the base (MF-A5).
-
-    The broker that received the five units and later sold them for 660 reads the mirror: its result is $(660 - 500) - (600 - 500) = +60$, and its base $500 + (600 - 500) = 600$, so $60 / 600 = 10\%$ — the units count from their value on arrival, in the result and in the base alike (MF-A8).
+    The broker that received the five units and later sold them for 660 counts them from their value on arrival, in the
+    result and in the base alike: $(660 - 500) - (600 - 500) = +60$ on $600$, so 10 %.
 
 ## 🧬 FIFO Lots
 

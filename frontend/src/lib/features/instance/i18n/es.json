@@ -95,7 +95,7 @@
       "administrator": "Administrador",
       "protectedOwner": "Titular de la instancia: siempre se queda",
       "protectedYou": "Tú: estás eligiendo",
-      "brokersAlone": "Único titular de {count} bróker(s): los demás pierden el acceso",
+      "brokersAlone": "Único propietario de {count} bróker(s): los demás pierden el acceso",
       "noAdministrator": "Conserva al menos un administrador.",
       "invitesCancelled": "{count} invitación(es) pendiente(s) se cancelarán para dejar sitio.",
       "confirm": "Desactivar a los demás y continuar",

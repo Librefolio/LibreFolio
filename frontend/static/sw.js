@@ -13,18 +13,14 @@ self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) =>
             // Always fetch fresh copy (bypass HTTP cache) on SW install
-            cache.add(new Request(OFFLINE_URL, { cache: 'reload' }))
-        )
+            cache.add(new Request(OFFLINE_URL, {cache: 'reload'})),
+        ),
     );
     self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-    event.waitUntil(
-        caches.keys().then((keys) =>
-            Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-        )
-    );
+    event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))));
     self.clients.claim();
 });
 
@@ -40,7 +36,7 @@ async function openPage(request) {
     // come back with the server: that one leaves the cache out, and asks by address (some browsers refuse a new request
     // made from the one of a page). Every other is the browser's own, untouched, a form's included.
     const queues = request.method === 'GET' && [...hanging].some((other) => other.url === request.url);
-    const answer = queues ? fetch(request.url, { headers: request.headers, redirect: 'manual', cache: 'no-store' }) : fetch(request);
+    const answer = queues ? fetch(request.url, {headers: request.headers, redirect: 'manual', cache: 'no-store'}) : fetch(request);
     // An address of the API opened as a page (the return from a sign-in provider, a download) only falls back when the
     // network fails: the offline page opens its address again by itself, and these must not be opened twice.
     const ofTheApi = new URL(request.url).pathname.startsWith('/api/');

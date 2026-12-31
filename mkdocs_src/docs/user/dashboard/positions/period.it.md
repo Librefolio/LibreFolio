@@ -24,7 +24,7 @@ chiusa nel frattempo, con le variazioni maggiori per prime. LibreFolio lo calcol
     Una posizione che valeva 1.000 € all'inizio vale 1.080 € alla fine e ha pagato 20 € di dividendi. Il suo P&L periodo
     è +100 €: **Variazione non realizzata** +80 €, **Proventi** +20 €.
 
-## 👁️ Come leggerlo
+## 👁️ Come leggerlo {: #how-to-read-it }
 
 - Le **posizioni chiuse** sono in corsivo, oppure riportano un badge **Chiusa** nel grafico. Per elencare un solo tipo, mostra
   **Stato** e usalo come filtro.
@@ -35,6 +35,8 @@ chiusa nel frattempo, con le variazioni maggiori per prime. LibreFolio lo calcol
   non significa che sia zero.
 - **I titoli trasferiti tra due dei tuoi broker** dividono il risultato: il broker di origine conserva il risultato prodotto fino
   al loro arrivo, quello di destinazione quello prodotto dopo. Il totale non cambia.
+- **Le percentuali**, nella Mappa e in **Annualizzato**, sono sul valore iniziale più tutto ciò che è entrato nella posizione
+  durante il periodo. Una vendita non toglie nulla, e un acquisto conta allo stesso modo il primo giorno o l'ultimo.
 - **Nella Mappa**, i guadagni si impilano a destra dello zero e le perdite a sinistra, con il risultato netto che chiude la riga.
 
 ??? info "`—` in Annualizzato"

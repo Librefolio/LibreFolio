@@ -13,7 +13,7 @@ Deux sortes de comptes attendent avant de pouvoir se connecter : un nouveau comp
 
 Avec **Exiger la vérification de l'e-mail** activé ([Paramètres globaux](../settings/index.md)), un nouveau compte attend que son propriétaire confirme l'adresse avec le lien que LibreFolio lui envoie par e-mail. Jusque-là :
 
-- 🏷️ la ligne affiche **En attente de vérification** au lieu de **Désactivé**, même après l'expiration du lien. Survolez l'icône d'information à côté du badge, ou cliquez dessus, pour l'indice : *Son propriétaire n'a pas encore ouvert le lien de vérification : la connexion propose d'en envoyer un nouveau. Réactiver laisse le compte entrer immédiatement, sans l'e-mail* ;
+- 🏷️ la ligne affiche **En attente de vérification** au lieu de **Désactivé**, même après l'expiration du lien. Survolez l'icône d'information à côté du badge, ou cliquez dessus, pour l'indice : *Son propriétaire n'a pas encore ouvert le lien de vérification : en se connectant, il peut s'en faire envoyer un nouveau. Réactiver le laisse entrer tout de suite, sans l'e-mail* ;
 - 📏 il prend une place tant que son lien est actif, soit pendant les 24 heures suivant l'envoi du dernier lien ;
 - ✅ **Réactiver** le laisse entrer immédiatement : il peut se connecter, et les liens déjà envoyés cessent de fonctionner.
 

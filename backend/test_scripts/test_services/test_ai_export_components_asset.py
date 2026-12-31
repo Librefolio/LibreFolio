@@ -203,7 +203,7 @@ def _holding(
     )
 
 
-def _contribution(broker_id: int, *, start_value: object | None = 1000, end_value: object | None = 1100, period_pnl: object | None = 100) -> AssetPeriodContribution:
+def _contribution(broker_id: int, *, start_value: object | None = 1000, end_value: object | None = 1100, period_pnl: object | None = 100, new_money_base: object | None = 1000) -> AssetPeriodContribution:
     start = Decimal(str(start_value)) if start_value is not None else None
     end = Decimal(str(end_value)) if end_value is not None else None
     pnl = Decimal(str(period_pnl)) if period_pnl is not None else None
@@ -221,6 +221,7 @@ def _contribution(broker_id: int, *, start_value: object | None = 1000, end_valu
         period_unrealized_delta=pnl,
         period_income=Decimal("0"),
         period_fees_taxes=Decimal("0"),
+        new_money_base=Decimal(str(new_money_base)) if new_money_base is not None else None,
         is_fully_sold=False,
     )
 
@@ -790,7 +791,7 @@ class TestPerformance:
     @pytest.mark.asyncio
     async def test_performance_aggregates_engine_contributions_over_the_scope_period(self, monkeypatch):
         scope = _scope(period_start=date(2026, 2, 1), period_end=date(2026, 2, 28))
-        contributions = PositionsContribution(positions=[_contribution(1, start_value=1000, end_value=1100, period_pnl=100), _contribution(2, start_value=500, end_value=600, period_pnl=100)])
+        contributions = PositionsContribution(positions=[_contribution(1, start_value=1000, end_value=1100, period_pnl=100), _contribution(2, start_value=500, end_value=600, period_pnl=100, new_money_base=1180)])
         _patch_metadata(monkeypatch, _metadata())
         _patch_report(monkeypatch, _report(scope, holdings=[_holding(1), _holding(2)], contribution=contributions))
         context = _make_context(scope, _make_async_session())
@@ -803,8 +804,8 @@ class TestPerformance:
         assert envelope.payload["total_end_value"] == "1700"
         assert envelope.payload["total_period_pnl"] == "200"
         assert envelope.payload["zero_semantics"].startswith("The Portfolio Engine omits zero-valued")
-        # The house ratio on the start value (contributions.period_return_on_start: 4 decimals), at the aggregate level.
-        assert Decimal(envelope.payload["total_period_pnl_percent"]) == Decimal("0.1333")
+        # On the bases the engine gave the two rows, 1 000 + 1 180, never on the start values above (1 500).
+        assert Decimal(envelope.payload["total_period_pnl_percent"]) == Decimal("0.0917")
         assert envelope.payload["coverage"] == {"total_broker_count": 2, "valued_broker_count": 2, "omitted": [], "is_complete": True}
 
     @pytest.mark.asyncio
@@ -864,10 +865,10 @@ class TestPerformanceCoverage:
         assert coverage["omitted"] == [{"broker_id": 1, "missing_fields": ["start_value"]}]
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("positions", [(), ({"start_value": 0, "end_value": 100, "period_pnl": 100},)], ids=["no broker row", "start value zero"])
-    async def test_a_complete_coverage_without_a_start_value_gives_no_percent(self, monkeypatch, positions):
+    @pytest.mark.parametrize("positions", [(), ({"new_money_base": 0},), ({}, {"new_money_base": None})], ids=["no broker row", "a base of zero", "one broker's base unknown"])
+    async def test_a_complete_coverage_without_a_base_gives_no_percent(self, monkeypatch, positions):
         scope = _scope()
-        contributions = PositionsContribution(positions=[_contribution(1, **fields) for fields in positions])
+        contributions = PositionsContribution(positions=[_contribution(number, **fields) for number, fields in enumerate(positions, start=1)])
         _patch_metadata(monkeypatch, _metadata())
         _patch_report(monkeypatch, _report(scope, holdings=[_holding(1)], contribution=contributions))
         context = _make_context(scope, _make_async_session())

@@ -354,7 +354,11 @@
             {
                 id: 'annualized-return',
                 header: () => label('dashboard.annualizedReturn', 'Annualized'),
-                headerTooltip: () => label('dashboard.annualizedReturnPeriodTooltip', 'Period return annualized (CAGR) over the selected period length, for comparison across periods of different durations.'),
+                headerTooltip: () =>
+                    label(
+                        'dashboard.annualizedReturnPeriodTooltip',
+                        "Net annualized return (CAGR): the period's result on the value at the start plus everything that entered the position during the period, as a yearly rate over the days it was held in the period. A sale takes nothing off. For comparing positions held for different durations.",
+                    ),
                 type: 'number',
                 width: 130,
                 minWidth: 110,
@@ -441,7 +445,8 @@
             {
                 id: 'start-value',
                 header: () => label('dashboard.startValue', 'Start Value'),
-                headerTooltip: () => label('dashboard.startValueTooltip', "The position's value at the start of the period, worked out as the Value column of the Portfolio; 0 if the position did not exist yet. It is the base of the period's percentages."),
+                headerTooltip: () =>
+                    label('dashboard.startValueTooltip', "The position's value at the start of the period, worked out as the Value column of the Portfolio; 0 if the position did not exist yet. The period's percentages are on this value plus everything that entered the position during the period."),
                 type: 'number',
                 width: 170,
                 minWidth: 150,

@@ -162,6 +162,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The world map of the geographic allocation now moves smoothly to its new colours when the values change, instead of jumping.
 - In the «Other Period Effects» table, the badge of an income or a cost is now an outline in the colour of the gain or the loss: a full badge is only for a state.
 - Changing the period on the Dashboard and on a broker's page is quicker: the portfolio is no longer calculated again for each new start date.
+- **One base for a position's return in the period**: in «Your Positions», Period, a position's percentage, its parts and its «Annualized» are now on the same base: its value at the start plus everything that entered it during the period; a sale takes nothing off. So a purchase during the period no longer makes a result look larger than the money put in (100 at the start, 900 bought ten days later, 200 lost: −20 % instead of −200 %), and a position opened during the period now has its percentage. The «%» view of «Return of the positions» and the AI Export read the same base. Amounts do not change.
 
 #### 📦 Assets: list, search and editing
 
@@ -359,6 +360,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **«Your Positions», Period, bars view, on a phone**: the asset names, the words «Open» and «Closed» and the title of the other effects were black in both themes, unreadable in the dark one. They now take the theme's colours, and the amounts no longer slip under «Open» and «Closed».
 - «Other Period Effects» no longer lists a reconciliation residual that rounds to zero, such as -0.002 €.
 - When the transactions of the Dashboard or of a broker cannot be updated, the message names the button that is really there, «Refresh».
+- «Return of the positions», «%» view: purchases made before the period were counted twice in the base, once in the value at the start and once on their own, so the percentages looked smaller than they were (100 gained on 1,000, bought for 500 the year before: +6.7 % instead of +10 %).
+- When the update of the Dashboard's or a broker's figures fails, the message now opens with the name of the button you pressed, «Refresh», instead of «Reload».
 
 #### 📦 Assets: list, search and editing
 

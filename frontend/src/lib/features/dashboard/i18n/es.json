@@ -104,7 +104,7 @@
     "otherReconciliationResidual": "Otro / residuo de conciliación",
     "annualizedReturn": "Anualizado",
     "annualizedReturnTooltip": "Rendimiento neto anualizado (CAGR) de todos los lotes aún abiertos de la posición, desde la primera transacción hasta hoy — incluyendo ingresos menos gastos; valorado al coste cuando no hay precio. Para comparar posiciones mantenidas durante distintas duraciones.",
-    "annualizedReturnPeriodTooltip": "Rendimiento neto anualizado (CAGR) sobre la ventana de tenencia de la posición en el periodo seleccionado, para comparar periodos de distinta duración.",
+    "annualizedReturnPeriodTooltip": "Rendimiento neto anualizado (CAGR): el resultado del período sobre el valor inicial más todo lo que entró en la posición durante el período, llevado a un año sobre los días en que se mantuvo en el período. Una venta no le resta nada. Para comparar posiciones mantenidas durante plazos diferentes.",
     "netWorthTooltip": "Valores a precio de mercado + efectivo (+ valor en tránsito). Incluye la liquidez — no comparable con el solo contravalor de valores de un extracto bancario.",
     "yieldOnCost": "YOC",
     "yieldOnCostDisplayName": "Rendimiento sobre coste (YOC)",
@@ -144,7 +144,7 @@
     "unrealizedUnsplit": "{currency}, sin desglosar",
     "fxOnCash": "Efecto del tipo de cambio sobre el efectivo",
     "allocationNegativeCash": "Liquidez negativa: {amount}",
-    "startValueTooltip": "Valor de la posición al inicio del período, calculado como la columna Valor de la Cartera; 0 si la posición aún no existía. Es la base de los porcentajes del período.",
+    "startValueTooltip": "Valor de la posición al inicio del período, calculado como la columna Valor de la Cartera; 0 si la posición aún no existía. Los porcentajes del período se calculan sobre este valor más todo lo que entró en la posición durante el período.",
     "endValueTooltip": "Valor de la posición al final del período, calculado como la columna Valor de la Cartera; 0 si la posición ya estaba cerrada.",
     "transfersAtMarketValue": "Transferencias a valor de mercado",
     "positionsChart": {

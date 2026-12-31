@@ -36,8 +36,15 @@ Lorsque chaque ligne est connue, $\sum_{(a,b)} \Delta\mathrm{UGL}(a,b) = \Delta\
 
 ## 📈 Rendement annualisé de la période
 
-Le rendement annualisé de la période borne le début de sa fenêtre à la plus tardive entre la date de début demandée et celle du lot ouvert le plus ancien. Il utilise $|\mathrm{StartValue}|$ comme base d'annualisation, en se rabattant sur le coût de base final pour les positions ouvertes en cours de période ([Rendement annualisé net](../net-annualized-return.md)).
+Le pourcentage de la période, ses parties et le rendement annualisé reposent sur une seule base : la valeur de début de la
+position, en taille, plus tout ce qui y est entré pendant la période. Une vente ne retire rien. Un achat de 900 sur une position
+qui vaut 100 donne une base de 1 000. Ce qui compte comme entrée, et à quelle valeur :
+[Rendement net annualisé — Vue de la période](../net-annualized-return.md#period-view).
 
-Une position clôturée au cours de la période — plus rien à $t_1$ — est annualisée sur le coût historique des unités qui l'ont quittée pendant la période, vendues ou déplacées vers un autre courtier du périmètre. La durée retenue est celle pendant laquelle elle a été détenue dans la période, depuis la plus tardive entre $t_0$ et sa première ouverture jusqu'au jour où ses dernières unités sont sorties.
+Le rendement annualisé ramène ce pourcentage à une année sur la durée pendant laquelle la position a été détenue dans la période :
 
-Son pourcentage sur la période conserve $|\mathrm{StartValue}|$ comme base ([Rendement annualisé net — Positions clôturées au cours de la période](../net-annualized-return.md#closed-in-period)).
+- **détenue à $t_1$** : de la plus tardive entre $t_0$ et son plus ancien lot ouvert, jusqu'à $t_1$ ;
+- **clôturée dans la période** : de la plus tardive entre $t_0$ et sa première ouverture, jusqu'au jour où ses dernières unités
+  sont sorties ; la période entière quand certaines sont sorties d'une manière que le résultat ne compte pas et que la
+  position était détenue à $t_0$
+  ([Positions clôturées dans la période](../net-annualized-return.md#closed-in-period)).

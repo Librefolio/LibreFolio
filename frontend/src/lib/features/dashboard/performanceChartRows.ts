@@ -50,11 +50,11 @@ export interface AssetRow {
     startValue: number;
     endValue: number;
     net: number;
-    /** The net's return over the start value, as the backend gives it (`period_pnl_percent`, a fraction): null shows none. */
+    /** The net's return on the period's base (the start value + what entered), as the backend gives it (`period_pnl_percent`, a fraction): null shows none. */
     netPct: number | null;
     isFullySold: boolean;
     components: Record<ComponentKey, number>;
-    /** Each component's return over the start value, as the backend gives it (`period_*_percent`, fractions): null shows none. */
+    /** Each component's return on the same base, as the backend gives it (`period_*_percent`, fractions): null shows none. */
     componentPcts: Record<ComponentKey, number | null>;
 }
 

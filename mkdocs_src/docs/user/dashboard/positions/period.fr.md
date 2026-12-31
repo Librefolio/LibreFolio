@@ -24,7 +24,7 @@ clôturée depuis, les plus fortes variations en premier. LibreFolio la calcule 
     Une position qui valait 1 000 € au début vaut 1 080 € à la fin et a versé 20 € de dividendes. Son P&L période
     est de +100 € : **Variation non réalisée** +80 €, **Revenus** +20 €.
 
-## 👁️ Comment le lire
+## 👁️ Comment le lire {: #how-to-read-it }
 
 - Les **positions clôturées** sont en italique, ou portent un badge **Clôturée** dans le graphique. Pour n'afficher qu'un seul type, affichez
   **Statut** et filtrez dessus.
@@ -35,6 +35,8 @@ clôturée depuis, les plus fortes variations en premier. LibreFolio la calcule 
   d'achat manquant : ce n'est pas un zéro.
 - Les **titres déplacés entre deux de vos courtiers** partagent leur résultat : le courtier émetteur conserve ce qu'ils ont fait jusqu'à
   leur arrivée, le courtier récepteur ce qu'ils ont fait ensuite. Le total ne change pas.
+- **Les pourcentages**, dans la carte et dans **Annualisé**, portent sur la valeur initiale plus tout ce qui est entré dans la
+  position pendant la période. Une vente n'en retire rien, et un achat compte autant le premier jour que le dernier.
 - **Dans la carte**, les gains s'empilent à droite de zéro et les pertes à gauche, le résultat net fermant la ligne.
 
 ??? info "`—` dans Annualisé"

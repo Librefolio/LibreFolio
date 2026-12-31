@@ -36,8 +36,15 @@ Quando tutte le righe sono note, $\sum_{(a,b)} \Delta\mathrm{UGL}(a,b) = \Delta\
 
 ## 📈 Rendimento annualizzato del periodo
 
-Il rendimento annualizzato del periodo limita l'inizio della propria finestra al momento più tardo tra l'inizio richiesto e la data del lotto aperto più vecchio. Usa $|\mathrm{StartValue}|$ come base di annualizzazione, con fallback sul costo di carico finale per le posizioni aperte a metà periodo ([Rendimento netto annualizzato](../net-annualized-return.md)).
+La percentuale del periodo, le sue parti e il rendimento annualizzato poggiano su una sola base: il valore iniziale della
+posizione, come dimensione, più tutto ciò che vi è entrato nel periodo. Una vendita non toglie nulla. Un acquisto di 900 su una
+posizione che vale 100 fa una base di 1.000. Che cosa conta come entrata, e a quale valore:
+[Rendimento netto annualizzato — Vista del periodo](../net-annualized-return.md#period-view).
 
-Una posizione chiusa nel periodo — senza che nulla sia rimasto a $t_1$ — si annualizza sul costo storico delle unità che l'hanno lasciata nel periodo, vendute o spostate verso un altro broker dell'ambito. Il tempo è quello in cui è stata detenuta all'interno del periodo, dal momento più tardo tra $t_0$ e la data della sua prima apertura fino al giorno in cui sono uscite le sue ultime unità.
+Il rendimento annualizzato riporta quella percentuale a un anno sul tempo in cui la posizione è stata detenuta nel periodo:
 
-La sua percentuale di periodo mantiene $|\mathrm{StartValue}|$ come base ([Rendimento netto annualizzato — Posizioni chiuse nel periodo](../net-annualized-return.md#closed-in-period)).
+- **detenuta a $t_1$**: dal momento più tardo tra $t_0$ e il suo lotto aperto più vecchio, fino a $t_1$;
+- **chiusa nel periodo**: dal momento più tardo tra $t_0$ e la sua prima apertura, fino al giorno in cui sono uscite le sue
+  ultime unità; l'intero periodo quando alcune sono uscite in un modo che il risultato non conta e la posizione
+  c'era già a $t_0$
+  ([Posizioni chiuse nel periodo](../net-annualized-return.md#closed-in-period)).

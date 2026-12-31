@@ -162,6 +162,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - La carte du monde de la répartition géographique passe désormais en douceur à ses nouvelles couleurs quand les valeurs changent, au lieu de sauter.
 - Dans le tableau « Autres effets de la période », le badge d'un revenu ou d'un coût est désormais un contour de la couleur du gain ou de la perte : un badge plein est réservé à un état.
 - Changer de période sur le tableau de bord et sur la page d'un courtier est plus rapide : le portefeuille n'est plus recalculé pour chaque nouvelle date de début.
+- **Une seule base pour le rendement d'une position sur la période** : dans « Vos positions », Période, le pourcentage d'une position, ses parties et son « Annualisé » reposent désormais sur la même base : sa valeur initiale plus tout ce qui y est entré pendant la période ; une vente n'en retire rien. Un achat pendant la période ne fait donc plus paraître un résultat plus grand que l'argent investi (100 au début, 900 achetés dix jours plus tard, 200 perdus : −20 % au lieu de −200 %), et une position ouverte pendant la période a maintenant son pourcentage. La vue « % » de « Rendement des positions » et l'Export IA lisent la même base. Les montants ne changent pas.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -359,6 +360,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **« Vos positions », Période, vue en barres, sur téléphone** : les noms des actifs, les mots « Ouvertes » et « Fermées » et le titre des autres effets étaient noirs dans les deux thèmes, illisibles dans le thème sombre. Ils prennent maintenant les couleurs du thème, et les montants ne passent plus sous « Ouvertes » et « Fermées ».
 - « Autres effets de la période » n'affiche plus un résidu de réconciliation qui s'arrondit à zéro, comme -0,002 €.
 - Quand les transactions du tableau de bord ou d'un courtier ne peuvent pas être mises à jour, le message nomme le bouton réellement présent, « Actualiser ».
+- « Rendement des positions », vue « % » : les achats faits avant la période étaient comptés deux fois dans la base, une fois dans la valeur initiale et une fois à part ; les pourcentages paraissaient donc plus petits qu'ils ne l'étaient (100 gagnés sur 1 000, achetés pour 500 l'année précédente : +6,7 % au lieu de +10 %).
+- Quand l'actualisation des chiffres du tableau de bord ou d'un courtier échoue, le message commence désormais par le nom du bouton utilisé, « Actualiser », au lieu de « Recharger ».
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -534,7 +537,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - **`./dev.py db` travaille sur la base de données qu'il indique** : avec `LIBREFOLIO_TEST_MODE` activée, ou avec des réglages différents dans `.env` et dans le shell, `db create-clean` pouvait supprimer une base de données et en recréer une autre.
 - **Les commandes `./dev.py db` et un serveur qui démarre ne modifient plus ensemble la même base de données** : `db upgrade` attend la fin de la migration du serveur ; `db downgrade` et `db create-clean` refusent et ne changent rien.
-- **Instances gérées : `user reassign-owner` rouvre aussi une instance dont la restauration n’avait pas pu donner de compte au titulaire.** Après la commande, la page « Le compte du propriétaire n'est pas prêt » restait, car la restauration gardait encore le refus : un redémarrage suffit désormais.
+- **Instances gérées : `user reassign-owner` rouvre aussi une instance dont la restauration n’avait pas pu donner de compte au titulaire.** Après la commande, la page « Le compte du titulaire n'est pas prêt » restait, car la restauration gardait encore le refus : un redémarrage suffit désormais.
 - **Le compte du titulaire après une restauration : `backup pending --recover owner` prend le compte qui a l’adresse du titulaire** lorsque celui choisi lors de la restauration n’existe plus. Avant, il réessayait celui qui manquait, pour rien. La ligne de `backup pending --json` le dit avec `owner_changed`.
 - **Instances gérées : une seconde restauration ne rouvre plus une instance qui attend son titulaire.** Confirmée par-dessus une restauration dont le titulaire n’a pas encore de compte, puis annulée, par quelqu’un ou par un démarrage, elle laissait l’instance ouverte, et personne ne donnait de compte au titulaire. Désormais, LibreFolio reste fermé, et `backup pending` dit de nouveau ce qu’il faut au titulaire. Tant que la seconde restauration n’est pas terminée, `user reassign-owner` est refusé.
 

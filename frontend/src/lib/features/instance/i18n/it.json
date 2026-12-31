@@ -95,7 +95,7 @@
       "administrator": "Amministratore",
       "protectedOwner": "Titolare dell'istanza: resta sempre",
       "protectedYou": "Tu: stai scegliendo",
-      "brokersAlone": "Unico titolare di {count} broker: gli altri ne perdono l'accesso",
+      "brokersAlone": "Unico proprietario di {count} broker: gli altri ne perdono l'accesso",
       "noAdministrator": "Mantieni almeno un amministratore.",
       "invitesCancelled": "{count} invito/i in sospeso verranno annullati per fare posto.",
       "confirm": "Disattiva gli altri e continua",

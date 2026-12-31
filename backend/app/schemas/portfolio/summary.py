@@ -125,15 +125,26 @@ class AssetPeriodContribution(BaseModel):
     period_income: Optional[SafeDecimal] = Field(None, description="DIVIDEND/INTEREST/REWARD attributed to this asset in period (a REWARD: its value on receipt, no cash)")
     period_fees_taxes: Optional[SafeDecimal] = Field(None, description="FEE/TAX attributed to this asset in period (positive value)")
     period_pnl: Optional[SafeDecimal] = Field(None, description="Total period P&L: unrealized_delta + realized + income - fees_taxes")
-    period_pnl_percent: Optional[SafeDecimal] = Field(None, description="Period return %: period_pnl / |start_value|. None if start_value=0")
-    period_unrealized_delta_percent: Optional[SafeDecimal] = Field(None, description="period_unrealized_delta / |start_value|, a fraction rounded to 4 decimals like period_pnl_percent; None without a start value or without the component")
-    period_realized_gain_loss_percent: Optional[SafeDecimal] = Field(None, description="period_realized_gain_loss / |start_value|, a fraction rounded to 4 decimals; None without a start value or without the component")
-    period_income_percent: Optional[SafeDecimal] = Field(None, description="period_income / |start_value|, a fraction rounded to 4 decimals; None without a start value or without the component")
+    period_pnl_percent: Optional[SafeDecimal] = Field(
+        None,
+        description="The period's return, a fraction to 4 decimals: period_pnl / base. The base is |start_value| + everything that entered the position after the start day: purchases at their cost, a reward at its value, units an internal transfer brought in at their value on arrival, what the sale that opened a short brought in. Sales take nothing off it, and money counts the same whatever day it entered. None without a base (nothing held and nothing entered) or when a part of it is unknown",
+    )
+    period_unrealized_delta_percent: Optional[SafeDecimal] = Field(None, description="period_unrealized_delta on the base of period_pnl_percent, a fraction rounded to 4 decimals like period_pnl_percent; None without a base or without the component")
+    period_realized_gain_loss_percent: Optional[SafeDecimal] = Field(None, description="period_realized_gain_loss on the base of period_pnl_percent, a fraction rounded to 4 decimals; None without a base or without the component")
+    period_income_percent: Optional[SafeDecimal] = Field(None, description="period_income on the base of period_pnl_percent, a fraction rounded to 4 decimals; None without a base or without the component")
     period_fees_taxes_percent: Optional[SafeDecimal] = Field(
-        None, description="period_fees_taxes / |start_value|, a fraction rounded to 4 decimals and positive like period_fees_taxes (a cost); None without a start value or without the component. Each component is rounded on its own: their sum may differ from period_pnl_percent in the last digit"
+        None,
+        description="period_fees_taxes on the base of period_pnl_percent, a fraction rounded to 4 decimals and positive like period_fees_taxes (a cost); None without a base or without the component. Each component is rounded on its own: their sum may differ from period_pnl_percent in the last digit",
     )
     annualized_return: Optional[SafeDecimal] = Field(
-        None, description="Net annualized return (CAGR) over the position's holding window inside the period (oldest lot opening in period -> period end), base = |start_value| or end cost basis when opened mid-period: (1+period_pnl_pct)^(365/days)-1. Fraction. None if <30 days / no base."
+        None,
+        description="Net annualized return (CAGR): (1 + period_pnl_percent)^(365/days) - 1, a fraction, on the same base. The days are those the position was held in the period: from its oldest open lot, or the period's start, to the period's end; to its last close for a closed position — or the whole period, when units left it in a way period_pnl does not cover (moved outside the brokers asked for, still in transit at the end, of a value nobody knows; or a short bought back with units from outside them); None then, for a position not held at the period's start. None under 30 days, or without a period_pnl_percent.",
+    )
+    # For the backend and the AI Export; no client reads it, so the answers leave it out.
+    new_money_base: Optional[SafeDecimal] = Field(
+        None,
+        description="What the row adds to the base of its asset over several brokers: its own base without what an internal transfer brought in, which the sender's already holds. None when a part of it is unknown",
+        exclude=True,
     )
     start_value: Optional[SafeDecimal] = Field(
         None,

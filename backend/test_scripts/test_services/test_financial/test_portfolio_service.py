@@ -3142,9 +3142,8 @@ class TestPortfolioServiceDateAwareDashboardData:
         assert row.period_unrealized_delta == Decimal("100")  # mv 1100 - cost 1000
         assert row.period_income == Decimal("50")
         assert row.period_pnl == Decimal("150")  # 100 unrealized + 50 income
-        # start_value == 0 -> period_pnl_percent stays None (unchanged semantics),
-        # but the net annualized return uses the end cost basis as fallback base.
-        assert row.period_pnl_percent is None
+        # Nothing at the start: the base is the 1000 that came in with the units, for both percentages.
+        assert row.period_pnl_percent == Decimal("0.1500")
         assert row.annualized_return is not None
         assert row.annualized_return > Decimal("0")  # net positive return, >30-day window
         assert row.oldest_open_lot_date == date(2024, 1, 1)

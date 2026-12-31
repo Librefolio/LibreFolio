@@ -136,7 +136,7 @@
         rollingPeriod: () => ({start: dateRangeCtl.start, end: dateRangeCtl.end || undefined}),
         rollingWindow: () => (rollingSelection ? (calendarReturnWindowDays(rollingSelection) ?? undefined) : undefined),
         onFirstDay: (day) => dateRangeCtl.markMaxResolved(day),
-        onRefreshFailed: () => toasts.error(`${$_('common.refresh')} — ${escapeHtml(extractErrorMessage(portfolioError(), $_('common.error')))}`),
+        onRefreshFailed: () => toasts.error(`${$_('dashboard.syncData')} — ${escapeHtml(extractErrorMessage(portfolioError(), $_('common.error')))}`),
         failureMessage: () => $_('common.error'),
         initialLoading: true,
         grouping: () => grouping,

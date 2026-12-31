@@ -445,7 +445,7 @@ class TestOwnedAndShort:
         assert [item.amount for item in report.summary.allocation_by_asset if item.id is not None] == [D("1000")]
         assert [(group.current_value.amount, group.gain_loss.amount) for group in report.summary.holding_groups] == [(D("1000"), D("200"))]
         (period,) = report.positions_contribution.positions
-        assert (period.period_pnl, period.direction, period.is_fully_sold, period.period_pnl_percent) == (D("180"), "LONG", False, None)
+        assert (period.period_pnl, period.direction, period.is_fully_sold, period.period_pnl_percent) == (D("180"), "LONG", False, D("0.1406"))
         assert period.annualized_return == _yearly("180", "1280", LAST - 1)
 
     async def test_more_short_than_owned_the_net_row_is_short(self, tmp_path):
@@ -596,12 +596,12 @@ STILL_SHORT = _Closing(False, "SHORT", None, None)
 @pytest.mark.asyncio
 class TestThePerformanceRowOfAShort:
     async def test_opened_in_the_period_and_still_open(self, tmp_path):
-        """As a position bought in the period, it has no percentage on a start value of 0."""
+        """As a position bought in the period: 20 lost on the 480 its sale brought in, for both percentages."""
         async with _stored(tmp_path, THREE_POSITIONS) as stored:
             row = _performance(stored, await _report(stored), "SHORTED")
 
         assert (row.period_pnl, row.period_unrealized_delta, row.period_realized_gain_loss) == (D("-20"), D("-20"), None)
-        assert (row.start_value, row.end_value, row.period_pnl_percent) == (ZERO, D("-500"), None)
+        assert (row.start_value, row.end_value, row.period_pnl_percent) == (ZERO, D("-500"), D("-0.0417"))
         assert _closing(row) == STILL_SHORT
         assert row.annualized_return == _yearly("-20", "480", LAST - 1)
 

@@ -7,13 +7,15 @@ A short is a debt: units sold without owning them. The rules:
    sold short stands apart, in ``short_positions``;
 3. the lots of an asset owned and sold short are two summary rows, and the residual cost of the short is subtracted. The
    amounts no lot could carry are told once;
-4. the return of an asset over its brokers divides by the sizes of their start values;
+4. the return of an asset over its brokers divides by the sizes of their start values, plus what entered (rule 9);
 5. a short without a value is unknown there, and in no slice;
 6. the texts that explain a short are there when a row they speak of is one, also closed inside the period. Their wording is
    not looked at;
 7. without a short every one of these fields is None, and the prompt says nothing of them (the renderer's half is in
    ``snapshotDataRendererShorts.test.ts``);
-8. the risk on today's holdings says that a short is open, as unavailable and never as failed.
+8. the risk on today's holdings says that a short is open, as unavailable and never as failed;
+9. the return of an asset over its brokers is on what entered the asset: a transfer between them counts once. It is the
+   figure of the asset's one row over its brokers, «Global» on the Dashboard.
 
 Invented numbers, every expected figure worked out by hand from the rows of the book. The period of the exports goes from day
 0 to day 90; the books start before it. A field that is not in the payload reads as ``ABSENT``, never as None.
@@ -36,9 +38,13 @@ from pathlib import Path
 import pytest
 
 from backend.app.db.models import Broker, FxRate
+from backend.app.schemas.common import OpenDateRangeModel
+from backend.app.schemas.portfolio.report import PortfolioReportQuery
 from backend.app.services.ai_export.runtime_service import AiExportSnapshotService
+from backend.app.services.portfolio import report as report_module
+from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.test_scripts.test_services import test_portfolio_twrr_new_money as books
-from backend.test_scripts.test_services.test_portfolio_short_rows import EXPORT_LAST, _export_request, _no_holidays, _sold, _units_out
+from backend.test_scripts.test_services.test_portfolio_short_rows import EXPORT_LAST, _export_request, _no_holidays, _sent, _sold, _units_out
 from backend.test_scripts.test_services.test_portfolio_twrr_new_money import _Book, _buy, _day, _deposit, _Row, _Stored, _stored
 
 # Both run around every test here too
@@ -319,6 +325,39 @@ class TestOwnedAndShort:
         assert (D(payload["total_start_value"]), D(payload["total_period_pnl"])) == (D(start), D(pnl)), "the start value keeps its sign"
         assert payload["total_period_pnl_percent"] is not None
         assert D(payload["total_period_pnl_percent"]) == D(percent)
+
+    @pytest.mark.parametrize(
+        ("left", "arrived", "pnl", "percent"),
+        [
+            # 1 000 at the start + the 500: on the start values alone it would be 15 %, on the two rows' own bases 6 %
+            pytest.param(10, 12, "150", "0.1", id="moved-inside-the-period"),
+            # In no start value: in at the 900 they cost, with the 500. The gain before the period, 100, is in the result
+            pytest.param(-3, 3, "250", "0.1786", id="in-transit-at-the-start"),
+        ],
+    )
+    async def test_the_asset_s_return_is_that_of_its_one_row_over_the_brokers(self, tmp_path, monkeypatch, left, arrived, pnl, percent):
+        """10 bought for 900 at «main», 5 for 500 at «other» on day 5, and the 10 sent there."""
+        leaves, arrives = _sent("10", "90", left)
+        rows = [_deposit(-30, "5000"), _deposit(-30, "5000", broker="other"), _buy(-20, "A", "10", "900"), _buy(5, "A", "5", "500", broker="other"), leaves, replace(arrives, day=arrived)]
+        async with _exported(tmp_path, _Book(rows, OWNED_AND_SHORT.closes)) as stored:
+            payload = (await _export(stored, "asset"))["asset.performance"]
+            hits: list[bool] = []
+            read = report_module._portfolio_l2_cache.get
+            monkeypatch.setattr(report_module._portfolio_l2_cache, "get", lambda key: (found := read(key), hits.append(found[1]))[0])
+            again = (await _export(stored, "asset"))["asset.performance"]
+            query = PortfolioReportQuery(
+                broker_ids=list(stored.brokers.values()),
+                date_range=OpenDateRangeModel(start=_day(0), end=_day(EXPORT_LAST)),
+                target_currency="EUR",
+                include_positions_contribution=True,
+                group_by="asset",
+            )
+            [row] = (await PortfolioService(stored.db).get_report(stored.user_id, query)).positions_contribution.positions
+
+        assert D(payload["total_period_pnl"]) == row.period_pnl == D(pnl), "precondition: the figures of the book"
+        assert D(payload["total_period_pnl_percent"]) == row.period_pnl_percent == D(percent)
+        assert True in hits[:-1], "precondition: the second export read a report from the cache"
+        assert again == payload, "the same from the cache, though the rows' base is in no answer"
 
     async def test_every_row_of_the_asset_says_its_direction(self, tmp_path):
         async with _exported(tmp_path, OWNED_AND_SHORT) as stored:

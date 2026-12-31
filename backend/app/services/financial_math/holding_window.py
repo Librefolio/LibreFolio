@@ -149,7 +149,7 @@ def closing_move(moves: Sequence[QuantityMove], dust: Decimal = QUANTITY_DUST_TH
 
 
 def exits_in(moves: Sequence[QuantityMove], date_from: date_type | None, end: date_type) -> int:
-    """How many times open units left the position in ``(date_from, end]`` (MF-A5: a closed position's base must cover every
+    """How many times open units left the position in ``(date_from, end]`` (MF-A5: a closed position's result must cover every
     one of them): the outgoing moves of units owned and the incoming ones that buy back a short, a split's aside. A move that
     only opens a position, or adds to it, is none."""
     exits = 0

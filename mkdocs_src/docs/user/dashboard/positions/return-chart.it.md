@@ -25,7 +25,7 @@ Accanto al grafico si trovano l'allocazione per asset, il grafico a torta di ogg
 | Vista | Cosa mostra una linea |
 |---|---|
 | **Abs** | Il profitto o la perdita della posizione in valore monetario, dall'inizio del periodo |
-| **%** | Il suo rendimento in *base 100*: ogni linea parte da 100 il primo giorno, quindi 112 significa +12 % |
+| **%** | Il suo rendimento in *base 100*: ogni linea parte da 100 il primo giorno, quindi 112 significa +12 % sulla stessa base di [Periodo](period.md#how-to-read-it) |
 | **Mobile** | La variazione del prezzo dell'asset su una finestra mobile (sotto) |
 
 ## 👁️ Leggere le linee

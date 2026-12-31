@@ -49,9 +49,9 @@ and B −10 % on 9 000 is (100 − 900) ÷ 10 000 = **−8 %**, not the 0 % of t
 | Average price | Σ(price × quantity) ÷ Σ quantity: total cost over total quantity, in the rows' own unit (works with a quote base of 100) |
 | Annualized (Portfolio) | `net_holding_return` on the sums, from the first transaction of the first broker |
 | Yield on Cost (Q1) | Σ(income per eligible unit × quantity) ÷ Σ(average price × quantity): each broker's YOC weighted by its cost; any broker unavailable → the group unavailable; no income anywhere → «no income» |
-| Period % | Σ P&L ÷ Σ start value (`contributions.period_return_on_start`) |
-| Annualized (Period, open) | on the summed start value or end cost, from the oldest open lot; a move between members brings no new capital (no `moved_in`) |
-| Closed | only when **every** broker is at zero; the closed base leaves out the moves between members |
+| Period % | Σ P&L ÷ Σ bases, each the start value plus what entered in the period (`contributions.base_entries`, `period_base`); a move between members counts nothing |
+| Annualized (Period, open) | on the same base, from the oldest open lot (`contributions.annualization_window`) |
+| Closed | only when **every** broker is at zero; the same base, over the days from the first opening to the last close; over the whole period when units left a member in a way its result does not cover (`contributions.exits_covered`: moved outside the scope, still in transit at the end, of unknown value, or a short bought back with units from outside the scope), and no annualized return if no member held the asset at the start |
 | Other period effects (Q2) | summed by kind, with the brokers' icons («because Global is global») |
 
 An internal transfer between two members splits its result between their rows and cancels in the sum. **Invariant,

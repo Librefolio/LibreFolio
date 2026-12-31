@@ -322,7 +322,7 @@ def _figures(row) -> dict[str, Any]:
 
 
 def _assert_todays_figures(key: str, row) -> None:
-    """MF-CB changes no number: the row's figures are HEAD bb6085662's (``_TODAY``)."""
+    """MF-CB changes no number: the row's figures are HEAD bb6085662's (``_TODAY``), the percentages on PB-1's base."""
     differences = _diff(_TODAY[key], _figures(row))
     shown = "\n".join(f"  {path}: HEAD={left!r} now={right!r}" for path, left, right in differences[:_DIFF_SHOWN])
     assert not differences, f"{key}: {len(differences)} figure(s) differ from HEAD's:\n{shown}"
@@ -382,8 +382,9 @@ _TODAY: dict[str, dict[str, Any]] = {
         "period_income": None,
         "period_fees_taxes": None,
         "period_pnl": "-20.000000000000000000",
-        "period_pnl_percent": None,
-        "period_unrealized_delta_percent": None,
+        # PB-1: -20 on the 1100 the units were worth on arrival; None until then.
+        "period_pnl_percent": "-0.0182",
+        "period_unrealized_delta_percent": "-0.0182",
         "period_realized_gain_loss_percent": None,
         "period_income_percent": None,
         "period_fees_taxes_percent": None,
