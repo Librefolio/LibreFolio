@@ -138,7 +138,8 @@
     let verifyUser = $state('');
     let verifyPassword = $state('');
     let verifyState = $state<VerifyState>('idle');
-    // Where an owner is chosen it is not offered: the password that counts is asked, and checked, at the confirmation.
+    // Where an owner is chosen it is not offered, whoever reads the report. At the confirmation the owner of now may type the
+    // password of the account they choose, and it is checked there; another administrator is asked for none.
     const canVerify = $derived(onVerify !== undefined && ownerChoice === null && report.administrators.length > 0 && !report.blockers.includes('storage_limit'));
     $effect(() => {
         if (verifyUser === '' && report.administrators.length > 0) verifyUser = report.administrators[0];
