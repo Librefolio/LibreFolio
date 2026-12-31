@@ -19,7 +19,7 @@ always as a size. It can lose more than that base; the annualized return of such
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date as date_type
@@ -27,7 +27,7 @@ from decimal import Decimal
 
 from backend.app.services.financial_math.average_cost import AverageCost, CostEffect, CostMovementKind
 from backend.app.services.financial_math.portfolio.models import InternalAssetTransfer
-from backend.app.services.financial_math.returns import cumulative_to_annualized
+from backend.app.services.financial_math.returns import annualizes, cumulative_to_annualized
 from backend.app.services.financial_math.weights import sum_or_none
 
 _RATIO_QUANTUM = Decimal("0.0001")
@@ -48,7 +48,8 @@ def left_after_start(transfer: InternalAssetTransfer, date_from: date_type | Non
 def counted_tract(transfer: InternalAssetTransfer, date_from: date_type | None, end: date_type) -> bool:
     """Whether the period's rows split ``transfer``'s result between its two brokers (P22): it leaves after the period's
     start and arrives by its end, its value on arrival and the cost moved both known. The one rule of the tract
-    adjustments and of the value the units enter the receiver's base at (:func:`base_entries`)."""
+    adjustments, of the value the units enter the receiver's base at (:func:`base_entries`) and of the departures the
+    sender's result covers (:func:`counted_departures`)."""
     return left_after_start(transfer, date_from) and transfer.arrival <= end and transfer.value_at_arrival is not None and transfer.cost_moved is not None
 
 
@@ -76,6 +77,21 @@ def transfer_tract_adjustments(transfers: Iterable[InternalAssetTransfer], date_
         adjustments[(transfer.sender_broker_id, transfer.asset_id)] += transfer_tract(transfer, transfer.sender_broker_id)
         adjustments[(transfer.receiver_broker_id, transfer.asset_id)] += transfer_tract(transfer, transfer.receiver_broker_id)
     return dict(adjustments)
+
+
+def counted_departures(transfers: Iterable[InternalAssetTransfer], date_from: date_type | None, end: date_type) -> Counter[PositionKey]:
+    """How many counted tracts (:func:`counted_tract`) took units each sender ``(broker_id, asset_id)`` owned. Units the sender
+    did not own opened a short there: they are no exit."""
+    return Counter((transfer.sender_broker_id, transfer.asset_id) for transfer in transfers if counted_tract(transfer, date_from, end) and transfer.shorted_share != 1)
+
+
+def exits_covered(exits: int, *, sales: int, departures: int) -> bool:
+    """Whether a position's result in the period counts every unit that left it (MF-A5): its ``exits``
+    (``holding_window.exits_in``) are the ``sales`` and buy-backs counted in Realized and the :func:`counted_departures`.
+
+    A unit that left another way — moved outside the scope, still in transit at the end, sold or moved for a value or a
+    cost nobody knows — took its unrealized gain out of the result, which is then not the whole one."""
+    return exits == sales + departures
 
 
 def shorted_value(transfer: InternalAssetTransfer) -> Decimal:
@@ -224,6 +240,8 @@ def annualization_window(
     end: date_type,
     *,
     is_closed: bool,
+    result_covers_exits: bool = True,
+    held_at_start: bool = True,
     oldest_open_lot: date_type | None = None,
     opened: date_type | None = None,
     closed: date_type | None = None,
@@ -233,11 +251,25 @@ def annualization_window(
     Held at the end: from its oldest open lot to the period's end. Closed in the period: its flight time, from its first
     opening to its last close (``holding_window.closed_position_window``) — never the whole period, which would spread ten days
     held over a year.
+
+    Closed with a result that does not cover every exit (``result_covers_exits``, :func:`exits_covered`): the whole period.
+    The gain of the units not covered is missing from that result, and the days held would multiply what is missing too. A
+    flight too short to annualize keeps its own days, so it has no annualized return whatever way the units left (MF-A3).
+    Opened in the period (not ``held_at_start``; for an asset over several brokers, held by none of them at the start), such
+    a position has no window at all: the whole period would count days before it existed.
     """
-    first, last = (opened, closed) if is_closed else (oldest_open_lot, end)
-    if first is not None and (date_from is None or first > date_from):
-        return first, last
-    return date_from, last
+
+    def from_start(first: date_type | None) -> date_type | None:
+        return first if first is not None and (date_from is None or first > date_from) else date_from
+
+    if is_closed:
+        flight = from_start(opened), closed
+        too_short = opened is not None and closed is not None and not annualizes((closed - flight[0]).days)
+        if result_covers_exits or too_short:
+            return flight
+        if not held_at_start:
+            return None, None
+    return from_start(oldest_open_lot), end
 
 
 def annualized_on_base(period_pnl: Decimal | None, base: Decimal | None, window: tuple[date_type | None, date_type | None]) -> Decimal | None:

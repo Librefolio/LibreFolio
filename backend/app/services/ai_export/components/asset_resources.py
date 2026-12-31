@@ -89,13 +89,6 @@ class AssetMetadataResource:
     provider_last_fetch_date: Date | None
 
 
-@dataclass(frozen=True, slots=True)
-class AssetTotalReturnResource:
-    """The period return of one asset over all the brokers of the scope: None when it has none."""
-
-    period_pnl_percent: Decimal | None
-
-
 def load_asset_metadata(scope: BuildScope):
     """Builds the `db_resource` loader for `ASSET_METADATA_RESOURCE`.
 
@@ -270,33 +263,6 @@ def load_asset_report(scope: BuildScope, reads: PortfolioReads | None = None):
     return _load
 
 
-def load_asset_total_return(scope: BuildScope, reads: PortfolioReads | None = None):
-    """Builds the `db_resource` loader for `ASSET_TOTAL_RETURN_RESOURCE`: the asset's period return over all its brokers.
-
-    The row «Global» shows on the Dashboard: the report of `load_asset_report` with one row per asset, its contribution
-    alone, so the two resolve the same days, shares and engine run. The brokers' rows cannot give it: what one of them sent to another is in the
-    receiver's base, and counts once for the asset (`financial_math.portfolio.asset_groups.group_contributions`).
-    """
-
-    async def _load(session: AsyncSession) -> AssetTotalReturnResource:
-        query = PortfolioReportQuery(
-            broker_ids=scope_broker_ids(scope, reader="asset total return"),
-            date_range=OpenDateRangeModel(start=scope.period_start, end=scope.period_end),
-            target_currency=scope.target_currency,
-            include_summary=False,
-            include_history=False,
-            include_allocation_history=False,
-            include_breakdown=False,
-            include_positions_contribution=True,
-            group_by="asset",
-        )
-        report = await PortfolioService(session, reads).get_report(user_id=scope.user_id, query=query)
-        rows = report.positions_contribution.positions if report.positions_contribution is not None else ()
-        return AssetTotalReturnResource(period_pnl_percent=next((row.period_pnl_percent for row in rows if row.asset_id == scope.asset_id), None))
-
-    return _load
-
-
 def load_asset_market_prices(scope: BuildScope):
     """Build the target-currency price loader for `asset.market_snapshot`."""
 
@@ -381,7 +347,6 @@ def load_asset_profile(scope: BuildScope):
 ASSET_METADATA_RESOURCE = ResourceKey("asset.core.metadata", AssetMetadataResource)
 ASSET_PROFILE_RESOURCE = ResourceKey("asset.core.profile", AssetProfileResource)
 ASSET_REPORT_RESOURCE = ResourceKey("asset.core.report", PortfolioReportResponse)
-ASSET_TOTAL_RETURN_RESOURCE = ResourceKey("asset.core.total_return", AssetTotalReturnResource)
 ASSET_LOTS_RESOURCE = ResourceKey("asset.core.lots", LotsAnalysisMethodsResponse)
 ASSET_MARKET_PRICES_RESOURCE = ResourceKey(
     "asset.core.market_prices",
@@ -423,18 +388,15 @@ __all__ = [
     "ASSET_MARKET_PRICES_RESOURCE",
     "ASSET_METADATA_RESOURCE",
     "ASSET_REPORT_RESOURCE",
-    "ASSET_TOTAL_RETURN_RESOURCE",
     "AssetMarketSnapshotResource",
     "AssetMetadataResource",
     "AssetNotFoundError",
     "AssetPriceObservationData",
-    "AssetTotalReturnResource",
     "all_open_holdings",
     "load_asset_lots",
     "load_asset_market_prices",
     "load_asset_metadata",
     "load_asset_report",
-    "load_asset_total_return",
     "market_snapshot_from_price_result",
     "scoped_contributions",
     "scoped_holdings",

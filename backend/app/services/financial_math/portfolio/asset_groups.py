@@ -226,6 +226,8 @@ class ContributionFacts:
     # What the row adds to the group's base: its own without what a transfer moved in from another broker, whose base
     # already holds it (``contributions.BaseEntry.new_money``); None when unknown
     new_money_base: Decimal | None
+    # Whether the result counts every unit that left the position in the period (``contributions.exits_covered``)
+    result_covers_exits: bool
     is_fully_sold: bool
     # The position's flight time (``holding_window.closed_position_window``)
     opened: date_type | None
@@ -272,8 +274,8 @@ def group_contributions(members: Sequence[ContributionFacts], *, date_from: date
     internal transfer between two members splits its result between their rows (P22), and the split cancels in the sum.
     The return, its components and the annualized return stand on one base, the sum of the members' without what a transfer
     moved between them: a move inside the group is not new money. The group is closed only when every member is; then it
-    annualizes over its flight time, the first opening to the last close, else from its oldest open lot
-    (:func:`contributions.annualization_window`).
+    annualizes over its flight time, the first opening to the last close, unless units left a member in a way its result
+    does not cover; else from its oldest open lot (:func:`contributions.annualization_window`).
     """
     if not members:
         raise ValueError("a group needs at least one contribution")
@@ -297,6 +299,8 @@ def group_contributions(members: Sequence[ContributionFacts], *, date_from: date
         date_from,
         end,
         is_closed=is_fully_sold,
+        result_covers_exits=all(member.result_covers_exits for member in members),
+        held_at_start=any(member.held_at_start for member in members),
         oldest_open_lot=_earliest(member.oldest_open_lot for member in members if member.held_at_end),
         opened=_earliest(member.opened for member in members),
         closed=_latest(member.closed for member in members),

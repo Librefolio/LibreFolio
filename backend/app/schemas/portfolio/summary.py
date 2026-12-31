@@ -138,7 +138,13 @@ class AssetPeriodContribution(BaseModel):
     )
     annualized_return: Optional[SafeDecimal] = Field(
         None,
-        description="Net annualized return (CAGR): (1 + period_pnl_percent)^(365/days) - 1, a fraction, on the same base. The days are those the position was held in the period: from its oldest open lot, or the period's start, to the period's end; to its last close for a closed position. None under 30 days, or without a period_pnl_percent.",
+        description="Net annualized return (CAGR): (1 + period_pnl_percent)^(365/days) - 1, a fraction, on the same base. The days are those the position was held in the period: from its oldest open lot, or the period's start, to the period's end; to its last close for a closed position — or the whole period, when units left it in a way period_pnl does not cover (moved outside the brokers asked for, still in transit at the end, of a value nobody knows); None then, for a position not held at the period's start. None under 30 days, or without a period_pnl_percent.",
+    )
+    # For the backend and the AI Export; no client reads it, so the answers leave it out.
+    new_money_base: Optional[SafeDecimal] = Field(
+        None,
+        description="What the row adds to the base of its asset over several brokers: its own base without what an internal transfer brought in, which the sender's already holds. None when a part of it is unknown",
+        exclude=True,
     )
     start_value: Optional[SafeDecimal] = Field(
         None,

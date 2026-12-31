@@ -79,7 +79,6 @@ from backend.app.services.ai_export.components.asset_resources import (
     ASSET_METADATA_RESOURCE,
     ASSET_PROFILE_RESOURCE,
     ASSET_REPORT_RESOURCE,
-    ASSET_TOTAL_RETURN_RESOURCE,
     AssetMetadataResource,
     all_open_holdings,
     load_asset_lots,
@@ -87,7 +86,6 @@ from backend.app.services.ai_export.components.asset_resources import (
     load_asset_metadata,
     load_asset_profile,
     load_asset_report,
-    load_asset_total_return,
     market_snapshot_from_price_result,
     scoped_contributions,
     scoped_holdings,
@@ -113,7 +111,9 @@ from backend.app.services.ai_export.dependencies import BuildContext
 from backend.app.services.assets.profile.catalogue import CATALOGUE
 from backend.app.services.assets.profile.store import ProfileStep
 from backend.app.services.financial_math.fifo.models import LotMatchingMethod
+from backend.app.services.financial_math.portfolio.contributions import return_on_base
 from backend.app.services.financial_math.valuation import compute_holding_value
+from backend.app.services.financial_math.weights import sum_or_none
 
 logger = get_logger(__name__)
 
@@ -580,12 +580,8 @@ async def _build_performance(context: BuildContext, dependencies: Mapping[str, S
     total_start_value = sum(valued_start, start=Decimal("0")) if has_valued_rows else None
     total_period_pnl = sum(valued_pnl, start=Decimal("0")) if has_valued_rows else None
     # A percentage of a part would read as the asset's: none while a broker's figures are missing.
-    total_period_pnl_percent = None
-    if coverage.is_complete and len(contributions) == 1:
-        total_period_pnl_percent = contributions[0].period_pnl_percent
-    elif coverage.is_complete and contributions:
-        # Of several brokers the engine gives it: what moved between them entered the asset once, not at each broker.
-        total_period_pnl_percent = (await context.db_resource(ASSET_TOTAL_RETURN_RESOURCE, load_asset_total_return(scope, context.portfolio_reads))).period_pnl_percent
+    # Its base is the rows' own (`new_money_base`): what moved between two brokers entered the asset once.
+    total_period_pnl_percent = return_on_base(total_period_pnl, sum_or_none(c.new_money_base for c in contributions)) if coverage.is_complete else None
 
     return AssetPerformancePayload(
         asset_id=scope.asset_id,  # type: ignore[arg-type]

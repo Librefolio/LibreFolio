@@ -522,12 +522,13 @@ class AssetPerformancePayload(AssetComponentModel):
     beyond simple aggregation over the "valued" subset - rows carrying
     `start_value`, `end_value` AND `period_pnl` together, so the totals are of
     the same rows (see `coverage`). `total_start_value` keeps its sign.
-    `total_period_pnl_percent` is the engine's own return of the asset over the
-    scope's brokers (4 decimals), the one «Global» shows on the Dashboard: on the
-    sizes of the brokers' start values plus what entered the asset in the period,
-    where a transfer between two of them counts nothing. It is `None` while
-    `coverage.is_complete` is false: a percentage of a part would read as the
-    asset's. When no broker row is fully valued, totals (and the percent)
+    `total_period_pnl_percent` is the asset's return over the scope's brokers
+    (4 decimals), the one «Global» shows on the Dashboard: on the sum of the bases the
+    engine gives the rows (`new_money_base`), the sizes of the brokers' start values
+    plus what entered the asset in the period, where a transfer between two of them
+    counts nothing. It is never on `total_start_value`, and `None` while
+    `coverage.is_complete` is false (a percentage of a part would read as the asset's)
+    or one row's base is unknown. When no broker row is fully valued, totals (and the percent)
     are `None` rather than a misleading `0`.
     """
 
