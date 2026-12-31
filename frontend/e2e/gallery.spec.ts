@@ -2257,9 +2257,10 @@ test.describe('Gallery Screenshots', () => {
             // Registered after the all-ok route of the outer beforeEach, so tried first.
             if (findings) await serveGallerySecurityFindings(page);
             await signInAsDemo(page);
-            if (findings) await showAsAdministrator(page);
             await keepTempDataHiddenUnder(page, lan, lane);
             await signInThroughFormUnder(page, lan, TEST_DEMO);
+            // Only now: before, the answer would pass for a session under the LAN name, and its login form would not show.
+            if (findings) await showAsAdministrator(page);
             await expectGuardHoldsOnPage(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
