@@ -161,7 +161,7 @@ rendement annualisé (`—`).
 
 Quand des unités sont sorties d'une manière que le résultat ne compte pas, la fenêtre est la période entière : unités
 déplacées vers un courtier hors du périmètre, encore en transit à $t_{\mathrm{end}}$, ou sorties à une valeur que personne
-ne connaît. Leur gain manque au résultat, et une fenêtre plus courte grossirait ce qui manque. Une position ouverte dans la période
+ne connaît ; ou une position courte rachetée avec des unités reçues de l'extérieur du périmètre. Leur gain manque au résultat, et une fenêtre plus courte grossirait ce qui manque. Une position ouverte dans la période
 n'a alors pas de rendement annualisé : la période entière compterait des jours où elle n'existait pas encore.
 
 ??? example "Exemple : une position vendue 90 jours après le début d'une période d'un an"

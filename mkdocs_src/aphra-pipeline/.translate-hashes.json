@@ -9181,7 +9181,7 @@
     }
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/net-annualized-return.en.md": {
-    "md5": "bc74c38c239d554060482645b69bfd05",
+    "md5": "498f32e1a3e04f251123c9f525d07517",
     "langs_done": [
       "es",
       "fr",
@@ -9201,7 +9201,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1021.3,
-        "stamped_at": "2026-12-31T12:30:20.093695+00:00",
+        "stamped_at": "2026-12-31T12:51:47.835462+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -9214,7 +9214,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1308.1,
-        "stamped_at": "2026-12-31T12:30:20.093695+00:00",
+        "stamped_at": "2026-12-31T12:51:47.835462+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -9227,7 +9227,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1134.3,
-        "stamped_at": "2026-12-31T12:30:20.093695+00:00",
+        "stamped_at": "2026-12-31T12:51:47.835462+00:00",
         "stamped_by": "translate-stamp"
       }
     }

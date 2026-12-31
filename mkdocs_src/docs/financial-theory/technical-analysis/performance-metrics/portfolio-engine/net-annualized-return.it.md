@@ -160,7 +160,8 @@ giorni a zero tra due chiusure all'interno del periodo restano nella finestra. S
 ha un rendimento annualizzato (`—`).
 
 Quando delle unità sono uscite in un modo che il risultato non conta, la finestra è l'intero periodo: unità spostate su un
-broker fuori dall'ambito, ancora in viaggio a $t_{\mathrm{end}}$, o uscite a un valore che nessuno conosce. Il loro guadagno
+broker fuori dall'ambito, ancora in viaggio a $t_{\mathrm{end}}$, o uscite a un valore che nessuno conosce; oppure uno
+short ricomprato con unità ricevute da fuori dell'ambito. Il loro guadagno
 manca dal risultato, e una finestra più corta ingrandirebbe ciò che manca. Una posizione aperta dentro il periodo in questo
 caso non ha un rendimento annualizzato: l'intero periodo conterebbe giorni in cui non esisteva ancora.
 

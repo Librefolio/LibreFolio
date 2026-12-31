@@ -159,7 +159,8 @@ $t_{\mathrm{first\ opening}}$ es la primera adquisición de la posición en ese 
 dos cierres dentro del periodo permanecen en la ventana. Si se mantuvo menos de 30 días, no tiene rentabilidad anualizada (`—`).
 
 Cuando salieron unidades de una forma que el resultado no cuenta, la ventana es el periodo completo: unidades trasladadas a un
-bróker fuera del ámbito, aún en tránsito en $t_{\mathrm{end}}$, o salidas a un valor que nadie conoce. Su ganancia falta en el
+bróker fuera del ámbito, aún en tránsito en $t_{\mathrm{end}}$, o salidas a un valor que nadie conoce; o un corto
+recomprado con unidades recibidas de fuera del ámbito. Su ganancia falta en el
 resultado, y una ventana más corta agrandaría lo que falta. Una posición abierta dentro del periodo no tiene entonces
 rendimiento anualizado: el periodo completo contaría días en los que aún no existía.
 
