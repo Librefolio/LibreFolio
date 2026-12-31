@@ -224,3 +224,17 @@ async def test_post_writes_the_day_and_a_refused_one_fails_its_item_and_creates_
     assert created is not None and [(row["read_on"], row["source"], row["user_id"]) for row in await _rows(engine, created)] == [(since, "user", author)]
     for item in items[1:]:
         assert await _asset_named(engine, item["display_name"]) is None, f"a refused item creates no asset: {item['display_name']}"
+
+
+async def test_post_refuses_a_day_without_a_value_also_when_no_item_has_a_profile(engine: AsyncEngine) -> None:
+    today, author = await _today(engine), await _user(engine)
+    tag = uuid.uuid4().hex[:8]
+    alone = {"display_name": f"Since POST alone {tag}", "currency": "EUR", "asset_type": "ETF", "profile_since": {"ter": (today - timedelta(days=10)).isoformat()}}
+    plain = {"display_name": f"Since POST plain {tag}", "currency": "EUR", "asset_type": "ETF"}
+
+    body = await _create(engine, [alone, plain], user_id=author)
+
+    assert [result.success for result in body.results] == [False, True], body.results
+    assert body.results[0].asset_id is None and "since.ter: no_value" in body.results[0].message, body.results[0]
+    assert await _asset_named(engine, alone["display_name"]) is None, "a refused item creates no asset"
+    assert await _asset_named(engine, plain["display_name"]) == body.results[1].asset_id, "the other item of the request is created"
