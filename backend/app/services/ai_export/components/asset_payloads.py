@@ -520,14 +520,14 @@ class AssetPerformancePayload(AssetComponentModel):
     Every per-broker row is always retained (see
     `coverage.total_broker_count`). No return formula is recomputed here
     beyond simple aggregation over the "valued" subset - rows carrying
-    `start_value`, `end_value` AND `period_pnl` together, so the aggregate
-    percent's numerator (`total_period_pnl`) and denominator (the sizes of the
-    start values summed: an asset owned at one broker and short at another is
-    measured on both) subsets always match exactly by construction (see
-    `coverage`). `total_start_value` keeps its sign. `total_period_pnl_percent`
-    is the house ratio (`contributions.period_return_on_start`, 4 decimals), `None`
-    while `coverage.is_complete` is false: a percentage of a part would read as
-    the asset's. When no broker row is fully valued, totals (and the percent)
+    `start_value`, `end_value` AND `period_pnl` together, so the totals are of
+    the same rows (see `coverage`). `total_start_value` keeps its sign.
+    `total_period_pnl_percent` is the engine's own return of the asset over the
+    scope's brokers (4 decimals), the one «Global» shows on the Dashboard: on the
+    sizes of the brokers' start values plus what entered the asset in the period,
+    where a transfer between two of them counts nothing. It is `None` while
+    `coverage.is_complete` is false: a percentage of a part would read as the
+    asset's. When no broker row is fully valued, totals (and the percent)
     are `None` rather than a misleading `0`.
     """
 

@@ -3,8 +3,14 @@
 The boundary values themselves are the engine's (``DailyPositionState`` at the end of the period's start day and at its
 end): the same valuation as the portfolio — trade marks, split adjustment, estimate at cost, the boundary day's rate —
 so the rows' unrealized changes add up to the period's ``ugl_delta``. This module holds the rules that turn them into a
-row: the return on the start value, the annualized return over the position's window, the annualized return of a
-position closed in the period, and how an internal transfer splits the result between the two brokers (P22).
+row: the period's result, the base its return stands on, the annualized return, and how an internal transfer splits the
+result between the two brokers (P22).
+
+**One base** (developer, 31/12/2026): the size of the value at the start + everything that entered the position in the
+period (:func:`base_entries`, :func:`period_base`). Sales are never taken off, so money put in late or taken out never
+shrinks what the result is measured on. The period's percentage, each of its parts and the annualized return stand on it,
+and so do the asset summed over its brokers (``asset_groups``) and the daily chart (``position_series``). Two limits come
+with it: money counts alike on the first day and on the last, and money sold and invested again counts twice.
 
 A position sold short is the mirror of one owned: its base is what its sale brought in instead of what a purchase cost,
 always as a size. It can lose more than that base; the annualized return of such a loss does not exist
@@ -14,22 +20,27 @@ always as a size. It can lose more than that base; the annualized return of such
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date as date_type
 from decimal import Decimal
 
+from backend.app.services.financial_math.average_cost import AverageCost, CostEffect, CostMovementKind
 from backend.app.services.financial_math.portfolio.models import InternalAssetTransfer
-from backend.app.services.financial_math.returns import annualizes, cumulative_to_annualized
+from backend.app.services.financial_math.returns import cumulative_to_annualized
+from backend.app.services.financial_math.weights import sum_or_none
 
 _RATIO_QUANTUM = Decimal("0.0001")
 _ZERO = Decimal("0")
+
+#: ``(broker_id, asset_id)``: a position at one broker.
+PositionKey = tuple[int, int]
 
 
 def left_after_start(transfer: InternalAssetTransfer, date_from: date_type | None) -> bool:
     """Whether ``transfer`` leaves its sender after the period's start (or the period has none): the sender then holds the units
     on the start day. One that left on or before it is in transit at the start, and no broker's start value holds its units.
-    The one place of the rule: :func:`counted_tract` and the base of the asset summed over its brokers (``position_series``)
+    The one place of the rule: :func:`counted_tract` and the base of the asset summed over its brokers (:func:`base_entries`)
     both read it."""
     return date_from is None or transfer.departure > date_from
 
@@ -37,7 +48,7 @@ def left_after_start(transfer: InternalAssetTransfer, date_from: date_type | Non
 def counted_tract(transfer: InternalAssetTransfer, date_from: date_type | None, end: date_type) -> bool:
     """Whether the period's rows split ``transfer``'s result between its two brokers (P22): it leaves after the period's
     start and arrives by its end, its value on arrival and the cost moved both known. The one rule of the tract
-    adjustments and of the moved cost a closed position's base counts (MF-A5)."""
+    adjustments and of the value the units enter the receiver's base at (:func:`base_entries`)."""
     return left_after_start(transfer, date_from) and transfer.arrival <= end and transfer.value_at_arrival is not None and transfer.cost_moved is not None
 
 
@@ -67,30 +78,6 @@ def transfer_tract_adjustments(transfers: Iterable[InternalAssetTransfer], date_
     return dict(adjustments)
 
 
-def transfer_costs_moved_out(transfers: Iterable[InternalAssetTransfer], date_from: date_type | None, end: date_type) -> dict[tuple[int, int], tuple[Decimal, int]]:
-    """For each sender ``(broker_id, asset_id)``, the cost its counted tracts moved out of it and how many (MF-A5). Units the
-    sender did not own are not among them: they opened a short there (:func:`short_tract_gains`)."""
-    moved: dict[tuple[int, int], tuple[Decimal, int]] = {}
-    for transfer in transfers:
-        if counted_tract(transfer, date_from, end) and transfer.shorted_share != 1:
-            key = (transfer.sender_broker_id, transfer.asset_id)
-            cost, count = moved.get(key, (_ZERO, 0))
-            moved[key] = (cost + transfer.cost_moved - transfer.shorted_cost, count + 1)
-    return moved
-
-
-def short_tract_gains(transfers: Iterable[InternalAssetTransfer], date_from: date_type | None, end: date_type) -> dict[tuple[int, int], Decimal]:
-    """For each sender ``(broker_id, asset_id)`` whose counted tracts opened a short, Σ(value on arrival − the short's basis) of
-    those units: the mirror of :func:`transfer_tracts_moved_in`. The row's result measures the short from the value on
-    arrival, and this puts its base at that value too."""
-    gains: dict[tuple[int, int], Decimal] = {}
-    for transfer in transfers:
-        if transfer.shorted_share and counted_tract(transfer, date_from, end):
-            key = (transfer.sender_broker_id, transfer.asset_id)
-            gains[key] = gains.get(key, _ZERO) + shorted_value(transfer) - transfer.shorted_cost
-    return gains
-
-
 def shorted_value(transfer: InternalAssetTransfer) -> Decimal:
     """The value on arrival of the units of a counted tract the sender did not own."""
     return transfer.value_at_arrival if transfer.shorted_share == 1 else transfer.value_at_arrival * transfer.shorted_share
@@ -101,41 +88,91 @@ def kept_by_receiver(transfer: InternalAssetTransfer, amount: Decimal) -> Decima
     return amount if not transfer.covering_share else amount * (1 - transfer.covering_share)
 
 
-def transfer_tracts_moved_in(transfers: Iterable[InternalAssetTransfer], date_from: date_type | None, end: date_type) -> dict[tuple[int, int], Decimal]:
-    """For each receiver ``(broker_id, asset_id)``, what its counted tracts' units gained before they arrived: Σ(value on
-    arrival − cost moved), the amount its row's result leaves out (MF-A8). Units that buy back a short of the receiver
-    are not among them: the base of a short bought back is what its sale brought in."""
-    moved_in: dict[tuple[int, int], Decimal] = {}
-    for transfer in transfers:
-        if counted_tract(transfer, date_from, end) and transfer.covering_share != 1:
-            key = (transfer.receiver_broker_id, transfer.asset_id)
-            moved_in[key] = moved_in.get(key, _ZERO) + kept_by_receiver(transfer, transfer.value_at_arrival - transfer.cost_moved)
-    return moved_in
+@dataclass(frozen=True, slots=True)
+class BaseEntry:
+    """What entered a position's base on a day; None when it is not known.
 
-
-def closed_position_base(cost_sold: Decimal, sales: int, moved_out: tuple[Decimal, int] | None, exits: int, moved_in: Decimal | None = None) -> Decimal | None:
-    """The base of a closed position's annualized return: the cost of every unit that left it in the period (MF-A5).
-
-    The row's result carries what the units it sold realized and what the units it moved to another broker of the scope
-    did while there (the tract adjustment), so the base is the cost of both: ``cost_sold`` over its ``sales`` disposals
-    counted in Realized, plus the cost its counted tracts moved out. When a unit left any other way — ``exits``, the
-    position's outgoing quantity moves of the period, outnumber those disposals and tracts: a transfer outside the scope
-    or still in transit at the end, a tract or a sale whose value or cost is unknown —
-    the row's result is not covered by a base, and None leaves the general rule standing.
-
-    ``moved_in``, the mirror (MF-A8): the units the row received by counted tracts enter its result at their value on
-    arrival (the tract adjustment takes back what they gained before), while its sales' and moves' costs are their
-    historical cost; adding what they gained before arriving puts them in the base at that value too. A unit bought
-    for 500, moved when worth 600, sold for 660: +60 on 600, not on 500. None for a base that is not positive.
-
-    Short units bought back count like units sold: ``cost_sold`` holds what their sale had brought in, ``sales`` one for
-    each buy-back, and ``moved_in`` the :func:`short_tract_gains` of a short a transfer opened.
+    ``new_money`` is the part of it no other broker's base holds: all of it, unless an internal transfer brought it in.
     """
-    moved_cost, moved_count = moved_out or (_ZERO, 0)
-    if exits != sales + moved_count:
-        return None
-    base = cost_sold + moved_cost + (moved_in or _ZERO)
-    return base if base > 0 else None
+
+    day: date_type
+    amount: Decimal | None
+    new_money: Decimal | None
+
+
+def acquisitions_from_average_costs(average_costs: Mapping[tuple[int, int], AverageCost], transfers: Iterable[InternalAssetTransfer]) -> dict[PositionKey, list[tuple[date_type, Decimal | None]]]:
+    """What entered each ``(broker_id, asset_id)`` over its whole life, internal transfers aside: ``(day, amount in the report currency)``.
+
+    A purchase enters at its cost, a reward at its value on receipt, units received from outside the scope at the cost they
+    carry: the cost the position's result is measured from. Units known to be free bring nothing in. A sale that opens a short
+    enters at what it brought in; what buys a short back, a sale and a split bring nothing in. None where the cost, or its
+    rate, is not known. The costs are the engine's: at the owner's share, each converted at its own date.
+
+    The arrival of an internal transfer is not here (a TRANSFER step on a day one arrives at that broker is left out):
+    :func:`base_entries` reads it from ``transfers``.
+    """
+    arrivals = {(transfer.receiver_broker_id, transfer.asset_id, transfer.arrival) for transfer in transfers}
+    entered: dict[PositionKey, list[tuple[date_type, Decimal | None]]] = {}
+    for (asset_id, broker_id), average_cost in average_costs.items():
+        for step in average_cost.steps:
+            movement = step.movement
+            amounts: list[Decimal | None] = []
+            if step.short_opened is not None:
+                amounts.append(step.short_opened.proceeds_report)
+            arrives = movement.transaction_type == "TRANSFER" and (broker_id, asset_id, movement.date) in arrivals
+            if movement.kind is CostMovementKind.ACQUISITION and not arrives:
+                covered = step.short_covered.quantity if step.short_covered is not None else _ZERO
+                unknown = step.effect in (CostEffect.ADD_UNKNOWN_COST, CostEffect.ADD_MISSING_FX) and movement.quantity > covered
+                amounts.append(None if unknown else step.cost_report_change)
+            for amount in amounts:
+                if amount != _ZERO:
+                    entered.setdefault((broker_id, asset_id), []).append((movement.date, amount))
+    return entered
+
+
+def base_entries(
+    key: PositionKey,
+    *,
+    acquisitions: Iterable[tuple[date_type, Decimal | None]],
+    transfers: Iterable[InternalAssetTransfer],
+    date_from: date_type | None,
+    end: date_type,
+) -> list[BaseEntry]:
+    """What entered the position ``key`` in ``(date_from, end]``, in date order: ``acquisitions``
+    (:func:`acquisitions_from_average_costs`) and what the internal transfers brought in.
+
+    What entered up to the end of ``date_from`` is in the start value already. An internal transfer enters the receiver's
+    base on arrival: at the units' value that day when the period splits its result (:func:`counted_tract`), else at the cost
+    moved, as the receiver's result measures them (MF-A8). Units that buy back a short of the receiver bring nothing in.
+    Units the sender did not own opened a short there at what they had cost; on arrival its result starts from their value,
+    and so does its base.
+
+    An arrival is new money only for the part the sender did not own, or when the units left on or before ``date_from``: they
+    were in transit at the start, in no broker's start value. Otherwise the sender's base holds them, whatever they are worth.
+    """
+    broker_id, asset_id = key
+    entries = [BaseEntry(day, amount, amount) for day, amount in acquisitions]
+    for transfer in transfers:
+        if transfer.asset_id != asset_id:
+            continue
+        counted = counted_tract(transfer, date_from, end)
+        if transfer.receiver_broker_id == broker_id and transfer.covering_share != 1:
+            moved = transfer.value_at_arrival if counted else transfer.cost_moved
+            amount = None if moved is None else kept_by_receiver(transfer, moved)
+            new_money = amount
+            if left_after_start(transfer, date_from):
+                new_money = _ZERO if not transfer.shorted_share else None if amount is None else amount * transfer.shorted_share
+            entries.append(BaseEntry(transfer.arrival, amount, new_money))
+        if transfer.sender_broker_id == broker_id and transfer.shorted_share and counted:
+            gain = shorted_value(transfer) - transfer.shorted_cost
+            entries.append(BaseEntry(transfer.arrival, gain, gain))
+    return sorted((entry for entry in entries if (date_from is None or entry.day > date_from) and entry.day <= end), key=lambda entry: entry.day)
+
+
+def period_base(start_value: Decimal | None, entered: Iterable[Decimal | None]) -> Decimal | None:
+    """The base of a position's return in a period: the size of its value at the start + what ``entered`` it since
+    (:func:`base_entries`). None when a part of it is not known: never a base that hides the missing part."""
+    return sum_or_none([None if start_value is None else abs(start_value), *entered])
 
 
 @dataclass(frozen=True, slots=True)
@@ -174,81 +211,40 @@ def position_period_pnl(
     return PositionPeriodPnl(unrealized_delta=unrealized_delta, period_pnl=sum(known, _ZERO) if known else None)
 
 
-def period_return_on_start(period_pnl: Decimal | None, start_value: Decimal | None) -> Decimal | None:
-    """The period's P&L — or one of its components — as a fraction of the size of the start value, to 4 decimals; None without a start value."""
-    if period_pnl is None or start_value is None or start_value == 0:
+def return_on_base(amount: Decimal | None, base: Decimal | None) -> Decimal | None:
+    """The period's P&L — or one of its components — as a fraction of the period's base (:func:`period_base`), to 4
+    decimals; None without a base."""
+    if amount is None or not base:
         return None
-    return (period_pnl / abs(start_value)).quantize(_RATIO_QUANTUM)
+    return (amount / base).quantize(_RATIO_QUANTUM)
 
 
-def window_start(date_from: date_type | None, oldest_open_lot: date_type | None) -> date_type | None:
-    """Where a position's annualization window starts: the later of the period's start and its oldest open lot."""
-    if oldest_open_lot is not None and (date_from is None or oldest_open_lot > date_from):
-        return oldest_open_lot
-    return date_from
-
-
-def annualized_period_return(
-    period_pnl: Decimal | None,
-    start_value: Decimal | None,
-    end_cost: Decimal | None,
-    *,
-    window_from: date_type | None,
-    end: date_type,
-    moved_in: Decimal | None = None,
-) -> Decimal | None:
-    """The period's return annualized over the position's window (``window_from`` → ``end``).
-
-    The base is the size of the start value; a position opened inside the period (no start value) falls back to the size of
-    its cost at the end, what the sale brought in for a short. None without a base, a window, or the days :func:`returns.cumulative_to_annualized` needs.
-
-    ``moved_in`` (MF-A9), for a position opened inside the period that received units by counted tracts and from which
-    no unit left in the period: what they gained before arriving (:func:`transfer_tracts_moved_in`). Its result counts
-    them from their value on arrival, its end cost at their historical cost; the fallback base adds the same amount, as a
-    closed position's does (MF-A8), and must then be positive. Not passed when units left the position in the period —
-    before the arrival or after it: a transfer carries no quantity, so the part of the tract that left with them cannot
-    be told apart, and the end cost stays the base.
-
-    """
-    ratio = period_return_on_start(period_pnl, start_value)
-    if ratio is None and period_pnl is not None and end_cost is not None:
-        if moved_in is None:
-            base = abs(end_cost) if end_cost != 0 else None
-        else:
-            base = abs(end_cost) + moved_in
-            base = base if base > 0 else None
-        if base is not None:
-            ratio = (period_pnl / base).quantize(_RATIO_QUANTUM)
-    if ratio is None or window_from is None:
-        return None
-    return cumulative_to_annualized(ratio, (end - window_from).days)
-
-
-def closed_flight_too_short(opened: date_type | None, closed: date_type | None, date_from: date_type | None) -> bool:
-    """Whether a position closed in the period was held in it too few days to annualize (MF-A3): its flight time, from
-    its first opening clamped to the period's start to its last close, is under the floor of
-    :func:`returns.cumulative_to_annualized`. Its row then shows no annualized return — never the period's general
-    rule, which would spread ten days held over the whole year."""
-    if opened is None or closed is None:
-        return False
-    start = opened if date_from is None or opened > date_from else date_from
-    return not annualizes((closed - start).days)
-
-
-def closed_position_annualized(
-    period_pnl: Decimal | None,
-    deployed_cost: Decimal | None,
-    opened: date_type | None,
-    closed: date_type | None,
+def annualization_window(
     date_from: date_type | None,
-) -> Decimal | None:
-    """The annualized return of a position closed in the period, over its flight time inside it.
+    end: date_type,
+    *,
+    is_closed: bool,
+    oldest_open_lot: date_type | None = None,
+    opened: date_type | None = None,
+    closed: date_type | None = None,
+) -> tuple[date_type | None, date_type | None]:
+    """The days a position's return is annualized over, never before the period's start.
 
-    Base: the cost of the units that left it, sold or moved to another broker of the scope
-    (:func:`closed_position_base`). Window: from its first opening, clamped to the period's start, to the day its last
-    lot closed (``holding_window.closed_position_window``). None without a base, either date, or enough days.
+    Held at the end: from its oldest open lot to the period's end. Closed in the period: its flight time, from its first
+    opening to its last close (``holding_window.closed_position_window``) — never the whole period, which would spread ten days
+    held over a year.
     """
-    if period_pnl is None or not deployed_cost or opened is None or closed is None:
+    first, last = (opened, closed) if is_closed else (oldest_open_lot, end)
+    if first is not None and (date_from is None or first > date_from):
+        return first, last
+    return date_from, last
+
+
+def annualized_on_base(period_pnl: Decimal | None, base: Decimal | None, window: tuple[date_type | None, date_type | None]) -> Decimal | None:
+    """The period's return on its base, annualized over ``window`` (:func:`annualization_window`). None without a base, a
+    window, or the days :func:`returns.cumulative_to_annualized` needs."""
+    first, last = window
+    ratio = return_on_base(period_pnl, base)
+    if ratio is None or first is None or last is None:
         return None
-    start = opened if date_from is None or opened > date_from else date_from
-    return cumulative_to_annualized((period_pnl / deployed_cost).quantize(_RATIO_QUANTUM), (closed - start).days)
+    return cumulative_to_annualized(ratio, (last - first).days)

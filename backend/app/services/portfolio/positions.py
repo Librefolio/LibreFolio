@@ -16,25 +16,22 @@ from backend.app.schemas.common import DateSpan
 from backend.app.schemas.portfolio.positions_series import PositionSeries, PositionSeriesPoint, PositionsSeriesQuery, PositionsSeriesResponse
 from backend.app.schemas.portfolio.summary import AssetPeriodContribution, OtherPeriodEffect, OtherPeriodEffectCode, PositionsContribution, UnallocatedContribution
 from backend.app.services.accounts.settings_service import get_effective_base_currency
-from backend.app.services.financial_math.holding_window import closed_position_window, exits_in, oldest_open_lot_date, quantity_moves
+from backend.app.services.financial_math.holding_window import closed_position_window, oldest_open_lot_date, quantity_moves
 from backend.app.services.financial_math.native_cash import CONVERSION_DUST
 from backend.app.services.financial_math.portfolio import period as period_math
 from backend.app.services.financial_math.portfolio.asset_groups import ContributionFacts, group_by_asset, group_contributions, merge_by_kind
 from backend.app.services.financial_math.portfolio.contributions import (
-    annualized_period_return,
-    closed_flight_too_short,
-    closed_position_annualized,
-    closed_position_base,
-    period_return_on_start,
+    acquisitions_from_average_costs,
+    annualization_window,
+    annualized_on_base,
+    base_entries,
+    period_base,
     position_period_pnl,
-    short_tract_gains,
-    transfer_costs_moved_out,
+    return_on_base,
     transfer_tract_adjustments,
-    transfer_tracts_moved_in,
-    window_start,
 )
 from backend.app.services.financial_math.portfolio.held_spans import positions_held_on
-from backend.app.services.financial_math.portfolio.position_series import acquisitions_from_average_costs, build_position_series
+from backend.app.services.financial_math.portfolio.position_series import build_position_series
 from backend.app.services.financial_math.portfolio.short_positions import direction_of, is_open
 from backend.app.services.financial_math.returns import (
     base_100_of_return,
@@ -104,8 +101,6 @@ class PortfolioPositionsMixin:
 
         # Per-position accumulators
         per_realized: dict[tuple[int, int], Decimal] = defaultdict(Decimal)
-        per_cost_sold: dict[tuple[int, int], Decimal] = defaultdict(Decimal)
-        per_sales: dict[tuple[int, int], int] = defaultdict(int)
 
         # ── Income / Fees with asset_id attribution: the period's cash flows of the native
         # cash (financial_math.native_cash), the same the summary's period income and fees
@@ -152,11 +147,7 @@ class PortfolioPositionsMixin:
             gain = realized_gain(sale.proceeds, sale.cost)
             if gain is None:
                 continue
-            pos_key = (sale.broker_id, sale.asset_id)
-            per_realized[pos_key] += gain
-            # The base of a closed row's return: the cost of the units that left it, or what those of a short had brought in
-            per_cost_sold[pos_key] += sale.proceeds if sale.buy_back else sale.cost
-            per_sales[pos_key] += 1
+            per_realized[(sale.broker_id, sale.asset_id)] += gain
 
         # ── Unrealized change per position, from the engine's values at the period's boundaries ──
         # The positions held at the end of the period's start day and at its end, valued as the portfolio values them
@@ -167,11 +158,9 @@ class PortfolioPositionsMixin:
         contribution_facts: list[ContributionFacts] = []
         start_states = positions_held_on(engine_result, date_from) if date_from is not None else {}
         end_states = {(ps.broker_id, ps.asset_id): ps for ps in engine_result.position_states_end}
-        tract_adjustments = transfer_tract_adjustments(engine_result.internal_asset_transfers, date_from, effective_end)
-        moved_out = transfer_costs_moved_out(engine_result.internal_asset_transfers, date_from, effective_end)
-        moved_in = transfer_tracts_moved_in(engine_result.internal_asset_transfers, date_from, effective_end)
-        for pos_key, gain in short_tract_gains(engine_result.internal_asset_transfers, date_from, effective_end).items():
-            moved_in[pos_key] = moved_in.get(pos_key, Decimal("0")) + gain
+        transfers = engine_result.internal_asset_transfers
+        tract_adjustments = transfer_tract_adjustments(transfers, date_from, effective_end)
+        acquisitions = acquisitions_from_average_costs(engine_result.average_costs, transfers)
 
         lot_split_ids = await split_linked_ids(self.db, [tx for txns in lot_txns_by_key.values() for tx in txns])
         # MF-A10: the moves at the run's share (the owner's, or the whole broker: MF6-3), as the engine's quantities the rows
@@ -193,7 +182,6 @@ class PortfolioPositionsMixin:
             # A dust residual counts as not held: no value, no unrealized of its own.
             ug_start: Decimal | None = None
             ug_end: Decimal | None = None
-            cb_end: Decimal | None = None
             start_value: Decimal | None = Decimal("0") if date_from is None or not is_open(qty_at_start) else None
             end_value: Decimal | None = Decimal("0") if not is_open(qty_at_end) else None
             if start_state is not None and is_open(qty_at_start):
@@ -202,7 +190,6 @@ class PortfolioPositionsMixin:
             if end_state is not None and is_open(qty_at_end):
                 end_value = end_state.market_value
                 ug_end = end_state.unrealized_pnl
-                cb_end = end_state.cost_basis if end_state.cost_complete else None
 
             # The period P&L of the row (financial_math.portfolio.contributions, the one home of the formula)
             realized = per_realized.get(pos_key)
@@ -225,42 +212,14 @@ class PortfolioPositionsMixin:
             if not has_period_activity and not has_boundary_position and period_pnl is None:
                 continue
 
-            # R4 (financial_math.portfolio.contributions): the return on the start value; the annualized return over
-            # the position's window, on the end cost for a position opened inside the period; for a position closed in
-            # it, the annualized return on the cost it sold over its flight time.
-            period_pnl_pct = period_return_on_start(period_pnl, start_value)
-            # MF-A9: a position opened in the period that received units by a counted tract, and from which no unit left in
-            # the period, counts them, in its fallback base, from their value on arrival, as its result does
-            row_moves = lot_moves.get(pos_key, [])
-            row_exits = exits_in(row_moves, date_from, effective_end)
-            # MF-A5: the cost of every unit that left, sold or moved by a counted tract; a unit that left another way
-            # leaves no base. MF-A8: units received by a counted tract enter it at their value on arrival, as they enter
-            # the row's result
-            exits_base = closed_position_base(
-                per_cost_sold.get(pos_key, Decimal("0")),
-                per_sales.get(pos_key, 0),
-                moved_out.get(pos_key),
-                row_exits,
-                moved_in.get(pos_key),
-            )
-            period_annualized = annualized_period_return(
-                period_pnl,
-                start_value,
-                cb_end,
-                window_from=window_start(date_from, oldest_open_lot_dates.get(pos_key)),
-                end=effective_end,
-                moved_in=moved_in.get(pos_key) if row_exits == 0 else None,
-            )
-            opened, closed = closed_position_window(row_moves)
+            # The one base of the row's percentages and of its annualized return (financial_math.portfolio.contributions):
+            # the value at the start and everything that entered the position in the period
+            entries = base_entries(pos_key, acquisitions=acquisitions.get(pos_key, ()), transfers=transfers, date_from=date_from, end=effective_end)
+            base = period_base(start_value, [entry.amount for entry in entries])
+            opened, closed = closed_position_window(lot_moves.get(pos_key, []))
+            window = annualization_window(date_from, effective_end, is_closed=is_fully_sold, oldest_open_lot=oldest_open_lot_dates.get(pos_key), opened=opened, closed=closed)
             closing = closings.get(pos_key) if is_fully_sold else None
             direction = closing.direction if closing is not None else direction_of(qty_at_end)
-            if is_fully_sold:
-                closed_annualized = closed_position_annualized(period_pnl, exits_base, opened, closed, date_from)
-                if closed_annualized is not None:
-                    period_annualized = closed_annualized
-                elif closed_flight_too_short(opened, closed, date_from):
-                    # MF-A3: held too few days in the period to annualize, «—», never the general rule over the period
-                    period_annualized = None
 
             contributions.append(
                 AssetPeriodContribution(
@@ -276,13 +235,13 @@ class PortfolioPositionsMixin:
                     period_income=income if income else None,
                     period_fees_taxes=fees if fees else None,
                     period_pnl=period_pnl,
-                    period_pnl_percent=period_pnl_pct,
+                    period_pnl_percent=return_on_base(period_pnl, base),
                     # Each component on the same base as the row's return (P4, the Performance tooltip).
-                    period_unrealized_delta_percent=period_return_on_start(unrealized_delta, start_value),
-                    period_realized_gain_loss_percent=period_return_on_start(realized if realized else None, start_value),
-                    period_income_percent=period_return_on_start(income if income else None, start_value),
-                    period_fees_taxes_percent=period_return_on_start(fees if fees else None, start_value),
-                    annualized_return=period_annualized,
+                    period_unrealized_delta_percent=return_on_base(unrealized_delta, base),
+                    period_realized_gain_loss_percent=return_on_base(realized if realized else None, base),
+                    period_income_percent=return_on_base(income if income else None, base),
+                    period_fees_taxes_percent=return_on_base(fees if fees else None, base),
+                    annualized_return=annualized_on_base(period_pnl, base, window),
                     start_value=start_value,
                     end_value=end_value,
                     is_fully_sold=is_fully_sold,
@@ -299,16 +258,12 @@ class PortfolioPositionsMixin:
                     held_at_end=is_open(qty_at_end),
                     start_value=start_value,
                     end_value=end_value,
-                    end_cost=cb_end,
                     unrealized_delta=unrealized_delta,
                     realized=realized if realized else None,
                     income=income if income else None,
                     fees=fees if fees else None,
                     period_pnl=period_pnl,
-                    cost_sold=per_cost_sold.get(pos_key, Decimal("0")),
-                    sales=per_sales.get(pos_key, 0),
-                    exits=row_exits,
-                    moved_out_count=moved_out[pos_key][1] if pos_key in moved_out else 0,
+                    new_money_base=period_base(start_value, [entry.new_money for entry in entries]),
                     is_fully_sold=is_fully_sold,
                     opened=opened,
                     closed=closed,
@@ -358,16 +313,12 @@ class PortfolioPositionsMixin:
                         held_at_end=False,
                         start_value=Decimal("0"),
                         end_value=Decimal("0"),
-                        end_cost=None,
                         unrealized_delta=None,
                         realized=None,
                         income=income if income else None,
                         fees=fees if fees > 0 else None,
                         period_pnl=pnl,
-                        cost_sold=Decimal("0"),
-                        sales=0,
-                        exits=0,
-                        moved_out_count=0,
+                        new_money_base=Decimal("0"),
                         is_fully_sold=True,
                         opened=None,
                         closed=None,

@@ -79,6 +79,7 @@ from backend.app.services.ai_export.components.asset_resources import (
     ASSET_METADATA_RESOURCE,
     ASSET_PROFILE_RESOURCE,
     ASSET_REPORT_RESOURCE,
+    ASSET_TOTAL_RETURN_RESOURCE,
     AssetMetadataResource,
     all_open_holdings,
     load_asset_lots,
@@ -86,6 +87,7 @@ from backend.app.services.ai_export.components.asset_resources import (
     load_asset_metadata,
     load_asset_profile,
     load_asset_report,
+    load_asset_total_return,
     market_snapshot_from_price_result,
     scoped_contributions,
     scoped_holdings,
@@ -111,9 +113,7 @@ from backend.app.services.ai_export.dependencies import BuildContext
 from backend.app.services.assets.profile.catalogue import CATALOGUE
 from backend.app.services.assets.profile.store import ProfileStep
 from backend.app.services.financial_math.fifo.models import LotMatchingMethod
-from backend.app.services.financial_math.portfolio.contributions import period_return_on_start
 from backend.app.services.financial_math.valuation import compute_holding_value
-from backend.app.services.financial_math.weights import sum_of_sizes
 
 logger = get_logger(__name__)
 
@@ -554,10 +554,9 @@ async def _build_performance(context: BuildContext, dependencies: Mapping[str, S
     )
 
     # A broker row only joins the aggregate "valued" subset when start_value,
-    # end_value AND period_pnl are all present together, so the aggregate
-    # percent's numerator (total_period_pnl) and denominator (the sizes of
-    # the start values) subsets are guaranteed to match exactly - never an
-    # independent per-field sum that could silently mix incoherent rows.
+    # end_value AND period_pnl are all present together, so the three totals
+    # are of the same rows - never an independent per-field sum that could
+    # silently mix incoherent rows.
     omitted: list[AssetCoverageOmission] = []
     valued_start: list[Decimal] = []
     valued_end: list[Decimal] = []
@@ -581,7 +580,12 @@ async def _build_performance(context: BuildContext, dependencies: Mapping[str, S
     total_start_value = sum(valued_start, start=Decimal("0")) if has_valued_rows else None
     total_period_pnl = sum(valued_pnl, start=Decimal("0")) if has_valued_rows else None
     # A percentage of a part would read as the asset's: none while a broker's figures are missing.
-    total_period_pnl_percent = period_return_on_start(total_period_pnl, sum_of_sizes(valued_start)) if coverage.is_complete else None
+    total_period_pnl_percent = None
+    if coverage.is_complete and len(contributions) == 1:
+        total_period_pnl_percent = contributions[0].period_pnl_percent
+    elif coverage.is_complete and contributions:
+        # Of several brokers the engine gives it: what moved between them entered the asset once, not at each broker.
+        total_period_pnl_percent = (await context.db_resource(ASSET_TOTAL_RETURN_RESOURCE, load_asset_total_return(scope, context.portfolio_reads))).period_pnl_percent
 
     return AssetPerformancePayload(
         asset_id=scope.asset_id,  # type: ignore[arg-type]
@@ -779,7 +783,7 @@ ASSET_COST_VALUE_PL_SPEC = ComponentSpec(
 
 ASSET_PERFORMANCE_SPEC = ComponentSpec(
     component_id="asset.performance",
-    version=2,  # v2 (SH-6 among others): direction, the return on the sizes of the start values
+    version=2,  # v2 (SH-6 and PB-1 among others): direction, every return on the start value plus what entered in the period
     domains=frozenset({Domain.ASSET}),
     output_model=AssetPerformancePayload,
     builder=_build_performance,

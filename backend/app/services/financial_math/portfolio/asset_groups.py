@@ -26,12 +26,9 @@ from decimal import Decimal
 from backend.app.schemas.common import Currency
 from backend.app.schemas.portfolio.yield_on_cost import YieldOnCostResult, YieldOnCostStatus
 from backend.app.services.financial_math.portfolio.contributions import (
-    annualized_period_return,
-    closed_flight_too_short,
-    closed_position_annualized,
-    closed_position_base,
-    period_return_on_start,
-    window_start,
+    annualization_window,
+    annualized_on_base,
+    return_on_base,
 )
 from backend.app.services.financial_math.portfolio.short_positions import Direction, direction_of
 from backend.app.services.financial_math.returns import change_ratio, cumulative_to_annualized, holding_day_change_percent, net_holding_return
@@ -221,19 +218,14 @@ class ContributionFacts:
     held_at_end: bool
     start_value: Decimal | None
     end_value: Decimal | None
-    # The cost of the quantity held at the end; None when incomplete or not held
-    end_cost: Decimal | None
     unrealized_delta: Decimal | None
     realized: Decimal | None
     income: Decimal | None
     fees: Decimal | None
     period_pnl: Decimal | None
-    # The cost the period's sales gave up and what the shorts bought back had brought in, and how many there were
-    cost_sold: Decimal
-    sales: int
-    # Every time open units left the position in the period, and how many of those were counted internal transfers
-    exits: int
-    moved_out_count: int
+    # What the row adds to the group's base: its own without what a transfer moved in from another broker, whose base
+    # already holds it (``contributions.BaseEntry.new_money``); None when unknown
+    new_money_base: Decimal | None
     is_fully_sold: bool
     # The position's flight time (``holding_window.closed_position_window``)
     opened: date_type | None
@@ -254,12 +246,13 @@ class GroupedContribution:
     direction: Direction
     start_value: Decimal | None
     end_value: Decimal | None
-    end_cost: Decimal | None
     unrealized_delta: Decimal | None
     realized: Decimal | None
     income: Decimal | None
     fees: Decimal | None
     period_pnl: Decimal | None
+    # The base of the percentages and of the annualized return (``contributions.period_base``)
+    base: Decimal | None
     period_pnl_percent: Decimal | None
     unrealized_delta_percent: Decimal | None
     realized_percent: Decimal | None
@@ -277,17 +270,15 @@ def group_contributions(members: Sequence[ContributionFacts], *, date_from: date
 
     Values at the boundaries, the unrealized change, realized result, income, fees and the period's P&L are summed; an
     internal transfer between two members splits its result between their rows (P22), and the split cancels in the sum.
-    The return and its components are on the size of each member's start value (:func:`contributions.period_return_on_start`). The
-    group is closed only when every member is; then its annualized return is on the cost of the units that left the
-    group — its sales, never a move between its members (:func:`contributions.closed_position_base`) — over its flight
-    time, the first opening to the last close. An open group annualizes on its summed start value, or its end cost,
-    from its oldest open lot (:func:`contributions.annualized_period_return`); a move between members brings no new
-    capital in, so no ``moved_in``.
+    The return, its components and the annualized return stand on one base, the sum of the members' without what a transfer
+    moved between them: a move inside the group is not new money. The group is closed only when every member is; then it
+    annualizes over its flight time, the first opening to the last close, else from its oldest open lot
+    (:func:`contributions.annualization_window`).
     """
     if not members:
         raise ValueError("a group needs at least one contribution")
     start_value = sum_or_none(member.start_value for member in members)
-    start_base = sum_of_sizes(member.start_value for member in members)
+    base = sum_or_none(member.new_money_base for member in members)
     end_value = sum_or_none(member.end_value for member in members)
     unrealized_delta = sum_or_none(member.unrealized_delta for member in members)
     period_pnl = sum_or_none(member.period_pnl for member in members)
@@ -295,49 +286,39 @@ def group_contributions(members: Sequence[ContributionFacts], *, date_from: date
     realized = sum_absent_as_zero(member.realized for member in members)
     income = sum_absent_as_zero(member.income for member in members)
     fees = sum_absent_as_zero(member.fees for member in members)
-    held_at_end = [member for member in members if member.held_at_end]
-    end_cost = sum_or_none(member.end_cost for member in held_at_end) if held_at_end else None
-    end_base = sum_of_sizes(member.end_cost for member in held_at_end) if held_at_end else None
     is_fully_sold = all(member.is_fully_sold for member in members)
-
-    # The general rule, as a row's: on the start value (or the end cost), from the oldest lot still open
-    oldest = _earliest(member.oldest_open_lot for member in held_at_end)
-    annualized = annualized_period_return(period_pnl, start_base, end_base, window_from=window_start(date_from, oldest), end=end)
     closed_by: str | None = None
     closed_to: int | None = None
     direction = direction_of(sum((member.quantity_at_end for member in members), _ZERO))
     if is_fully_sold:
         last = max(members, key=lambda member: member.closed or date_type.min)
         closed_by, closed_to, direction = last.closed_by, last.closed_to_broker_id, last.direction
-        sales = sum(member.sales for member in members)
-        exits = sum(member.exits - member.moved_out_count for member in members)
-        base = closed_position_base(sum((member.cost_sold for member in members), _ZERO), sales, None, exits)
-        opened = _earliest(member.opened for member in members)
-        closed = _latest(member.closed for member in members)
-        closed_annualized = closed_position_annualized(period_pnl, base, opened, closed, date_from)
-        if closed_annualized is not None:
-            annualized = closed_annualized
-        elif closed_flight_too_short(opened, closed, date_from):
-            # MF-A3, as a row's: held too few days to annualize, «—», never the general rule over the period
-            annualized = None
+    window = annualization_window(
+        date_from,
+        end,
+        is_closed=is_fully_sold,
+        oldest_open_lot=_earliest(member.oldest_open_lot for member in members if member.held_at_end),
+        opened=_earliest(member.opened for member in members),
+        closed=_latest(member.closed for member in members),
+    )
 
     return GroupedContribution(
         broker_ids=[member.broker_id for member in members],
         direction=direction,
         start_value=start_value,
         end_value=end_value,
-        end_cost=end_cost,
         unrealized_delta=unrealized_delta,
         realized=realized,
         income=income,
         fees=fees,
         period_pnl=period_pnl,
-        period_pnl_percent=period_return_on_start(period_pnl, start_base),
-        unrealized_delta_percent=period_return_on_start(unrealized_delta, start_base),
-        realized_percent=period_return_on_start(realized, start_base),
-        income_percent=period_return_on_start(income, start_base),
-        fees_percent=period_return_on_start(fees, start_base),
-        annualized_return=annualized,
+        base=base,
+        period_pnl_percent=return_on_base(period_pnl, base),
+        unrealized_delta_percent=return_on_base(unrealized_delta, base),
+        realized_percent=return_on_base(realized, base),
+        income_percent=return_on_base(income, base),
+        fees_percent=return_on_base(fees, base),
+        annualized_return=annualized_on_base(period_pnl, base, window),
         is_fully_sold=is_fully_sold,
         closed_by=closed_by,
         closed_to_broker_id=closed_to,
