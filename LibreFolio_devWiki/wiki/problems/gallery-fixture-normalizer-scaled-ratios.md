@@ -3,6 +3,7 @@ title: "The gallery's fixture normalizer chose what to scale by key name, and sc
 category: problem
 status: resolved
 date: 2026-10-14
+updated: 2026-12-31
 tags: [gallery, fixtures, normalization, privacy, allocation, yield-on-cost, screenshots, workstream-i, release-1.2]
 related:
   - decisions/gallery-is-a-release-gate-with-real-data
@@ -10,6 +11,8 @@ related:
 ---
 
 # Problem: a scale applied to numbers that are not amounts
+
+> History: the script and the file it rescaled no longer exist (2026-12-30). The lesson of «Prevention» stays.
 
 ## Symptom
 
@@ -23,23 +26,23 @@ plan 54.
 The dashboard shots read `frontend/e2e/dashboard-report.json`, a real capture normalized by
 `scripts/normalize_dashboard_fixture.py` ([[concepts/ci-release-pipeline]]). The script chose what to scale by the
 key's name. Amounts and per-unit prices are meant to be scaled; the same rule also caught the allocation **shares**,
-Yield on Cost and `price_change_1d`, which are ratios and must keep their value. The script came with `cf31c12d8`
-(2026-09-04) and the first normalized fixture with `cad0de7dc`, both in v1.1.0: the 1.1 gallery was already wrong.
+Yield on Cost and `price_change_1d`, which are ratios and must keep their value. The script came with `56309e1c7`
+(2026-09-04) and the first normalized fixture with `445279df4`, both in v1.1.0: the 1.1 gallery was already wrong.
 
 ## Solution
 
-- `03dae36b5`: the committed fixture's shares, Yield on Cost and one-day changes are recomputed, deterministically,
+- `27b787a92`: the committed fixture's shares, Yield on Cost and one-day changes are recomputed, deterministically,
   from data already in the fixture; its Vitest guard follows.
-- `68e57a15c`: the script never scales those keys, whatever their name. Before writing, it checks invariants — the
+- `f1bbfeeea`: the script never scales those keys, whatever their name. Before writing, it checks invariants — the
   shares sum to 100, Yield on Cost and the one-day change agree with their inputs — and on a failure it exits with an
   error and writes nothing; its messages carry no values. A test file and a runner entry,
   `utils normalize-dashboard-fixture`, come with it.
 
-## The privacy question
+## What came after
 
-A uniform scale leaves recoverable ratios. The developer decided on 2026-10-14 — option (a) — that the fixture is
-published as it is. M's shots of the allocation and positions groups, taken again after the cure, show the stacks at
-100 % (2026-10-14, 10 of 10); the journal and the backlog carry no figure of the fixture.
+M's shots of the allocation and positions groups, taken again after the cure, show the stacks at 100 % (2026-10-14, 10 of
+10). On 2026-12-30 (release 1.5) the stored capture, its script, its tests and its guard were removed: the dashboard shots
+come from the invented portfolio of the test user «Demo» — [[decisions/gallery-is-a-release-gate-with-real-data]].
 
 ## Prevention
 
@@ -50,8 +53,5 @@ writes: a rule on key names turns a ratio into a wrong figure without a sound.
 
 | Role | Path |
 |------|------|
-| The normalizer | `scripts/normalize_dashboard_fixture.py` |
-| Its tests | `backend/test_scripts/test_utilities/test_normalize_dashboard_fixture.py` |
-| Runner entry | `scripts/test_runner/_backend_utils.py` |
-| The fixture and its guard | `frontend/e2e/dashboard-report.json`, `frontend/src/lib/api/dashboardReportFixture.test.ts` |
+| What replaced it | `backend/test_scripts/test_db/demo_year.py`, `frontend/e2e/fixtures/galleryDemoReport.ts` |
 | Plan 54 | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/54_galleryFixtureShares/plan-phase00GalleryFixtureShares.prompt.md` |
