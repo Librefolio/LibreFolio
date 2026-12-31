@@ -78,6 +78,9 @@ Les lignes de la période ont un fond teinté, le même que la période dans le 
     **Attendu, brut 100,00 EUR**. Quand le coupon arrive avec 26,00 EUR d'impôt lié, **Encaissé** indique 100,00 EUR et,
     en dessous, *net 74,00 EUR*.
 
+Un impôt dans une autre devise est converti dans celle du coupon au taux de change du jour où le coupon est arrivé :
+100,00 USD avec 12,50 EUR d'impôt, à 1,10, donnent *net 86,25 USD*. Sans ce taux, la ligne indique le brut et pas de net.
+
 Les montants d'une ligne sont dans la devise de l'obligation. Les chiffres du haut et les barres sont dans la devise du
 Tableau de bord. Le remboursement du capital n'est pas un coupon : il n'est dans aucune ligne ni dans aucun total.
 
@@ -133,7 +136,7 @@ Les lignes sous le tableau nomment chaque obligation que le calendrier ne peut p
 | *prime de fidélité non comptée dans les montants attendus : la date de jouissance manque* | Les coupons sont comptés, pas la prime. Cliquez sur **Ouvrir le profil** et ajoutez la [**Date de jouissance**](../assets/detail/profile/index.md#coupons-missing). |
 | *manquent : la quantité en nominal* | Le prix de l'obligation n'est pas pour 100 (**Unités par prix unitaire** dans le [formulaire de l'actif](../assets/create-edit/index.md)), sa quantité ne peut donc pas se lire comme un nominal. Si son prix est pour 100, corrigez ce champ. |
 | *… n'a trouvé aucun coupon* | Un intérêt de la période est trop loin de tout jour de paiement. Renseignez son **Événement Lié**, comme ci-dessus. |
-| *Taux de change manquants pour …* | Les coupons qui ont besoin de ces taux sont exclus des totaux. [Synchronisez la paire](../fx/sync.md). |
+| *Taux de change manquants pour …* | Les coupons qui ont besoin de ces taux sont exclus des totaux. S'il ne manque que le taux d'un impôt, c'est le net qui manque. [Synchronisez la paire](../fx/sync.md). |
 
 ---
 
