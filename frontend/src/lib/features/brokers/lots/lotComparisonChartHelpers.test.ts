@@ -62,6 +62,8 @@ import {
     comprehensiveValue,
     aggregateValuePoints,
     aggregateReturnPoints,
+    aggregateNetPoints,
+    type AggregateNetPoint,
     type AggregateReturnPoint,
     type AggregatedValuePoint,
     type BucketInfo,
@@ -626,8 +628,8 @@ describe('logicalRangeFromBuckets', () => {
  * here instead of silently corrupting the next test's fixture. In the component,
  * the same per-lot arrays also feed the tooltips and the per-lot lines.
  */
-function lotSeries(points: LotValueSeriesPoint[]): readonly LotValueSeriesPoint[] {
-    return Object.freeze(points.map((point) => Object.freeze({...point})));
+function lotSeries(points: Array<Omit<LotValueSeriesPoint, 'fees' | 'taxes'> & {fees?: number | null; taxes?: number | null}>): readonly LotValueSeriesPoint[] {
+    return Object.freeze(points.map((point) => Object.freeze({fees: 0, taxes: 0, ...point})));
 }
 
 function seriesByLot(byLotId: Record<number, readonly LotValueSeriesPoint[]>): ReadonlyMap<number, readonly LotValueSeriesPoint[]> {
@@ -704,6 +706,8 @@ describe('parseValueSeriesPoint', () => {
             originalCost: 100,
             pnl: 45.75,
             income: 5.5,
+            fees: null,
+            taxes: null,
         });
     });
 
@@ -720,6 +724,8 @@ describe('parseValueSeriesPoint', () => {
             originalCost: 300,
             pnl: -20,
             income: null,
+            fees: null,
+            taxes: null,
         });
     });
 
@@ -751,6 +757,8 @@ describe('parseValueSeriesPoint', () => {
             originalCost: 100,
             pnl: -100,
             income: 5,
+            fees: null,
+            taxes: null,
         });
     });
 
@@ -762,7 +770,21 @@ describe('parseValueSeriesPoint', () => {
             originalCost: null,
             pnl: null,
             income: 0,
+            fees: null,
+            taxes: null,
         });
+    });
+
+    it('reads the fees and the taxes the lot bears, and an unknown one as null, never 0', () => {
+        const point = {date: '2024-01-03', proceeds: '0', open_value: '280', original_cost: '300', pnl: '-20', income: '0'};
+        const read = (allocated_fees: unknown, allocated_taxes: unknown) => {
+            const {fees, taxes} = parseValueSeriesPoint({...point, allocated_fees, allocated_taxes});
+            return [fees, taxes];
+        };
+
+        expect(read('2.5', '0')).toEqual([2.5, 0]);
+        expect(read(null, '7')).toEqual([null, 7]);
+        expect(read('2.5', [null])).toEqual([2.5, null]);
     });
 });
 
@@ -961,6 +983,59 @@ describe('aggregateReturnPoints', () => {
             {date: '2024-01-03', totalReturn: 0.25, pnlWithIncome: 25, freeRewardGain: null},
             {date: '2024-01-04', totalReturn: 0.5, pnlWithIncome: 50, freeRewardGain: null},
         ]);
+    });
+});
+
+describe('aggregateNetPoints — what is left of the lots after their fees and taxes', () => {
+    /** Lot 1 with a fee from its purchase and a tax from the sale of 2024-01-04. */
+    const COSTS_1 = lotSeries([
+        {...LOT_1[0], fees: 10, taxes: 0},
+        {...LOT_1[1], fees: 10, taxes: 0},
+        {...LOT_1[2], fees: 15, taxes: 10},
+    ]);
+    /** Lot 2 whose fee cannot be valued on 2024-01-03 only. */
+    const COSTS_2 = lotSeries([
+        {...LOT_2_KNOWN[0], fees: 5, taxes: 0},
+        {...LOT_2_KNOWN[1], fees: null, taxes: 0},
+        {...LOT_2_KNOWN[2], fees: 25, taxes: 0},
+    ]);
+
+    it('of one lot, is its value, its gain and its return less its own costs', () => {
+        // The backend's `net_total_return` of a lot: (P&L + income − fees − taxes) ÷ original cost.
+        expect(aggregateNetPoints([1], bases(), seriesByLot({1: COSTS_1}))).toEqual([
+            {date: '2024-01-02', fees: 10, taxes: 0, netValue: 90, netPnl: -10, netReturn: -0.1},
+            {date: '2024-01-03', fees: 10, taxes: 0, netValue: 115, netPnl: 15, netReturn: 0.15},
+            {date: '2024-01-04', fees: 15, taxes: 10, netValue: 125, netPnl: 25, netReturn: 0.25},
+        ]);
+    });
+
+    it('of several lots, sums the gains over the summed cost, never the lots’ own returns; a cost that cannot be valued makes its own day unknown', () => {
+        expect(aggregateNetPoints([1, 2], bases(), seriesByLot({1: COSTS_1, 2: COSTS_2}))).toEqual([
+            {date: '2024-01-02', fees: 15, taxes: 0, netValue: 410, netPnl: 10, netReturn: 0.025},
+            {date: '2024-01-03', fees: null, taxes: 0, netValue: null, netPnl: null, netReturn: null},
+            {date: '2024-01-04', fees: 40, taxes: 10, netValue: 500, netPnl: 100, netReturn: 0.25},
+        ]);
+    });
+
+    it('does not let a known cost listed after an unknown one bring the day back', () => {
+        const series = seriesByLot({1: COSTS_1, 2: COSTS_2});
+        expect(aggregateNetPoints([2, 1], bases(), series)).toEqual(aggregateNetPoints([1, 2], bases(), series));
+    });
+
+    it('keeps a free reward out of the ratio and its costs in the money, as the table does', () => {
+        const [first] = aggregateNetPoints([1, 2], bases({2: 'FREE_REWARD'}), seriesByLot({1: COSTS_1, 2: COSTS_2}));
+        expect(first).toEqual({date: '2024-01-02', fees: 15, taxes: 0, netValue: 410, netPnl: 10, netReturn: -0.1});
+    });
+
+    it('with a lot whose cost is not known has a net value, and no net gain or return', () => {
+        const [first] = aggregateNetPoints([5], bases({5: 'UNKNOWN'}), seriesByLot({5: lotSeries([{...LOT_5_COST_UNKNOWN[0], fees: 5}])}));
+        expect(first).toEqual({date: '2024-01-02', fees: 5, taxes: 0, netValue: 50, netPnl: null, netReturn: null} satisfies AggregateNetPoint);
+    });
+
+    it('is the gross without costs, and has no points for no lots', () => {
+        const net = aggregateNetPoints([1], bases(), seriesByLot({1: LOT_1}));
+        expect(net.map((point) => [point.netPnl, point.netReturn])).toEqual(LOT_1_RETURN_ALONE.map((point) => [point.pnlWithIncome, point.totalReturn]));
+        expect(aggregateNetPoints([], bases(), seriesByLot({1: LOT_1}))).toEqual([]);
     });
 });
 

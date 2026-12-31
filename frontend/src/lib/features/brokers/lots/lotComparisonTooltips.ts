@@ -13,11 +13,11 @@ import {formatAxisDate, formatDayWithWeekday} from '$lib/utils/core/formatAxisDa
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {dayOfAxisValue} from '$lib/utils/stepSeries';
-import {findPointAtOrBefore, lotColor as sharedLotColor, lotIdFromSeriesId, parseTimeMs, pointKey, seriesValue, tooltipBucketInfo, tooltipRawDate, tooltipTimestamp, tooltipXValue} from './lotComparisonChartHelpers';
-import {returnValueForLotAt, type LotComparisonView} from './lotComparisonData';
+import {findPointAtOrBefore, lotColor as sharedLotColor, lotIdFromSeriesId, parseTimeMs, pointKey, seriesValue, tooltipBucketInfo, tooltipRawDate, tooltipTimestamp, tooltipXValue, type AggregateNetPoint} from './lotComparisonChartHelpers';
+import {drawnNetPoints, netLineValue, returnValueForLotAt, type LotComparisonView} from './lotComparisonData';
 import {buildIncomeEventTooltip as buildSharedIncomeEventTooltip, LOT_INCOME_MARKER_SERIES_ID, type LotIncomeEvent} from './lotIncomeMarkers';
 import type {LotTranslate} from './lotChartShared';
-import {aggregateReturnColor, AXIS_TRIGGER_ANCHOR_ID, PER_LOT_HOVER_DOTS_ID, returnSeriesName} from './lotComparisonSeries';
+import {AGGREGATE_NET_VALUE_SERIES_ID, aggregateReturnColor, AXIS_TRIGGER_ANCHOR_ID, PER_LOT_HOVER_DOTS_ID, returnSeriesName} from './lotComparisonSeries';
 
 function returnTooltipLotId(param: any, view: LotComparisonView): number | null {
     const {visibleLots} = view;
@@ -92,6 +92,17 @@ function buildReturnIndividualTooltipRows(timestampMs: number, excludedLotIds: R
     return rows;
 }
 
+/** The fees and the taxes of a net point, taken off so with their sign, and never in percent; a cost there is not has no row. */
+function buildCostTooltipRows(point: AggregateNetPoint, view: LotComparisonView): string[] {
+    const {labels: modeLabels, currency} = view;
+    return [
+        {label: modeLabels.allocatedFees, amount: point.fees},
+        {label: modeLabels.allocatedTaxes, amount: point.taxes},
+    ]
+        .filter(({amount}) => amount !== 0)
+        .map(({label, amount}) => buildTooltipRow(escapeHtml(label), escapeHtml(amount == null ? '—' : formatCurrencyAmountPlain(-amount, currency, {showSign: true}))));
+}
+
 function buildAggregateReturnTooltipRows(timestampMs: number, view: LotComparisonView): string[] {
     const {labels: modeLabels, isDark, returnUnit, showAggregateReturn, aggregateReturnPoints} = view;
     if (!showAggregateReturn) return [];
@@ -105,7 +116,21 @@ function buildAggregateReturnTooltipRows(timestampMs: number, view: LotCompariso
     if (returnUnit === 'pct' && point.freeRewardGain != null) {
         rows.push(buildTooltipRow(escapeHtml(modeLabels.freeRewardGain), escapeHtml(formatCurrencyAmountPlain(point.freeRewardGain, view.currency, {showSign: true})), aggregateReturnColor(isDark)));
     }
+    const netPoint = findPointAtOrBefore(drawnNetPoints(view), timestampMs);
+    if (netPoint) {
+        const net = netLineValue(netPoint, view);
+        rows.push(...buildCostTooltipRows(netPoint, view), buildTooltipRow(escapeHtml(modeLabels.aggregateNetReturn), escapeHtml(net == null ? '—' : returnDisplayValue(net, view)), aggregateReturnColor(isDark)));
+    }
     return rows;
+}
+
+/** The rows of the net line on values: what its day costs, then the net value in full; «—» on a day it is unknown. */
+function buildNetValueTooltipRows(param: any, view: LotComparisonView): string[] {
+    const day = parseTimeMs(Array.isArray(param?.value) ? param.value[0] : null);
+    const point = day == null ? null : findPointAtOrBefore(drawnNetPoints(view), day);
+    if (!point) return [];
+    const net = point.netValue == null ? '—' : formatCurrencyAmountPlain(point.netValue, view.currency);
+    return [...buildCostTooltipRows(point, view), buildTooltipRow(escapeHtml(view.labels.aggregateNetValue), escapeHtml(net), typeof param.color === 'string' ? param.color : undefined)];
 }
 
 export function buildValueTooltip(params: any[], view: LotComparisonView): string {
@@ -114,13 +139,12 @@ export function buildValueTooltip(params: any[], view: LotComparisonView): strin
     const theme = buildTooltipTheme(isDark);
     const rawDate = tooltipRawDate(params);
     const realParams = params.filter((param) => !isInternalTooltipSeries(param));
-    const axisRows = realParams
-        .map((param) => {
-            const value = seriesValue(param);
-            if (value == null) return null;
-            return buildTooltipRow(escapeHtml(String(param.seriesName ?? '')), escapeHtml(formatCurrencyAmountPlain(value, currency)), typeof param.color === 'string' ? param.color : undefined);
-        })
-        .filter((row): row is string => row != null);
+    const axisRows = realParams.flatMap((param) => {
+        if (param.seriesId === AGGREGATE_NET_VALUE_SERIES_ID) return buildNetValueTooltipRows(param, view);
+        const value = seriesValue(param);
+        if (value == null) return [];
+        return buildTooltipRow(escapeHtml(String(param.seriesName ?? '')), escapeHtml(formatCurrencyAmountPlain(value, currency)), typeof param.color === 'string' ? param.color : undefined);
+    });
 
     if (axisRows.length === 0) return '';
     return `<div style="font-size:11px;color:${theme.textColor}">${buildTooltipBucketHeader(params, rawDate, theme, t)}${buildTooltipDivider(theme.border)}${axisRows.join('')}</div>`;
