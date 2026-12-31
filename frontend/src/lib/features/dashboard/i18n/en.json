@@ -104,7 +104,7 @@
     "otherReconciliationResidual": "Other / reconciliation residual",
     "annualizedReturn": "Annualized",
     "annualizedReturnTooltip": "Net annualized return (CAGR) of all still-open lots of this position, from the first transaction to today — including income minus fees; valued at cost when no market price. For comparison across positions held for different durations.",
-    "annualizedReturnPeriodTooltip": "Net annualized return (CAGR) over the position's holding window within the selected period, for comparison across periods of different durations.",
+    "annualizedReturnPeriodTooltip": "Net annualized return (CAGR): the period's result on the value at the start plus everything that entered the position during the period, as a yearly rate over the days it was held in the period. A sale takes nothing off. For comparing positions held for different durations.",
     "netWorthTooltip": "Securities at market value + cash (+ value in transit). Includes liquidity — not comparable to the securities-only figure in a bank statement.",
     "yieldOnCost": "YOC",
     "yieldOnCostDisplayName": "Yield on Cost (YOC)",
@@ -144,7 +144,7 @@
     "unrealizedUnsplit": "{currency}, not split",
     "fxOnCash": "FX on cash",
     "allocationNegativeCash": "Negative cash: {amount}",
-    "startValueTooltip": "The position's value at the start of the period, worked out as the Value column of the Portfolio; 0 if the position did not exist yet. It is the base of the period's percentages.",
+    "startValueTooltip": "The position's value at the start of the period, worked out as the Value column of the Portfolio; 0 if the position did not exist yet. The period's percentages are on this value plus everything that entered the position during the period.",
     "endValueTooltip": "The position's value at the end of the period, worked out as the Value column of the Portfolio; 0 if the position was already closed.",
     "transfersAtMarketValue": "Transfers at market value",
     "positionsChart": {

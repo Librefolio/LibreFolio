@@ -34,7 +34,7 @@ never at module level, so the file collects on HEAD and every test fails there o
 - ``TestQuantityMoves`` — replay order, the split flag, a quantity of None.
 
 MF-A5 adds ``exits_in(moves, date_from, end)``: how many outgoing quantity moves the position had in
-``(date_from, end]``, a split's aside — what a closed position's base must cover (``contributions.closed_position_base``).
+``(date_from, end]``, a split's aside — what a closed position's result must cover (``contributions.exits_covered``).
 ``TestExitsIn``, red on HEAD by absence (AttributeError): the window's bounds (``date_from`` exclusive, ``end``
 inclusive, no ``date_from`` = from the beginning), each outgoing move counted once even on the same day, splits and
 incoming or zero moves never counted.
@@ -588,7 +588,7 @@ class TestExitsIn:
 
     def test_every_outgoing_move_counts_once(self):
         """A SELL, a TRANSFER out and an ADJUSTMENT out on the same day: three exits — the quantity stream cannot tell
-        them apart, and each must be covered by the base."""
+        them apart, and the result must cover each."""
         txns = [_tx(D1, 1, "10"), _tx(D2, 2, "-3"), _tx(D2, 3, "-3"), _tx(D2, 4, "-4")]
 
         assert _exits(txns, D1, D2) == 3

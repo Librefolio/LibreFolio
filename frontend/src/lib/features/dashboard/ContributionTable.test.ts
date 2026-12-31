@@ -89,8 +89,8 @@ describe('ContributionTable — analyzedAssetId row highlight (F9)', () => {
  * The two columns are hidden by default and had no tooltip, so nobody could tell what a «0» in them meant. The contract: each
  * has a header tooltip, from the catalogue (`dashboard.startValueTooltip`, `dashboard.endValueTooltip`), that says — as the
  * answer given in the discussion does — that it is the position's value at the start (end) of the period, as the Value column
- * of the Portfolio, 0 when the position was not there (was closed), and, for the start, that it is the base of the period's
- * percentages. The text is read from the catalogue, in the interface language (never typed here, so the file passes in any
+ * of the Portfolio, 0 when the position was not there (was closed), and, for the start, what the period's percentages are
+ * on. The text is read from the catalogue, in the interface language (never typed here, so the file passes in any
  * language); the cases pin that the columns have a tooltip, that it is the catalogue's, and that the columns stay hidden by default.
  *
  * Red today: the two columns have no header tooltip.

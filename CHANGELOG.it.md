@@ -162,6 +162,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - La mappa del mondo dell'allocazione geografica ora passa gradualmente ai nuovi colori quando i valori cambiano, invece di saltare.
 - Nella tabella «Altri effetti del periodo», il badge di un ricavo o di un costo ora è un contorno del colore del guadagno o della perdita: il badge pieno è solo per uno stato.
 - Cambiare periodo sulla Dashboard e sulla pagina di un broker è più rapido: il portafoglio non viene più ricalcolato per ogni nuova data d'inizio.
+- **Una sola base per il rendimento di una posizione nel periodo**: in «Le tue posizioni», Periodo, la percentuale di una posizione, le sue parti e il suo «Annualizzato» sono ora sulla stessa base: il valore iniziale più tutto ciò che vi è entrato durante il periodo; una vendita non toglie nulla. Così un acquisto nel periodo non fa più sembrare un risultato più grande del denaro investito (100 all'inizio, 900 comprati dieci giorni dopo, 200 persi: −20 % invece di −200 %), e una posizione aperta nel periodo ha ora la sua percentuale. La vista «%» di «Rendimento delle posizioni» e l'AI Export leggono la stessa base. Gli importi non cambiano.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -359,6 +360,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **«Le tue posizioni», Periodo, vista a barre, sul telefono**: i nomi degli asset, le parole «Aperte» e «Chiuse» e il titolo degli altri effetti erano neri in tutti e due i temi, illeggibili in quello scuro. Ora prendono i colori del tema, e gli importi non finiscono più sotto «Aperte» e «Chiuse».
 - «Altri effetti del periodo» non elenca più un residuo di riconciliazione che si arrotonda a zero, come -0,002 €.
 - Quando le transazioni della Dashboard o di un broker non si possono aggiornare, il messaggio nomina il pulsante che c'è davvero, «Aggiorna».
+- «Rendimento delle posizioni», vista «%»: gli acquisti fatti prima del periodo erano contati due volte nella base, una nel valore iniziale e una da soli, quindi le percentuali sembravano più piccole del vero (100 guadagnati su 1.000, comprati per 500 l'anno prima: +6,7 % invece di +10 %).
+- Quando l'aggiornamento dei dati della Dashboard o di un broker non riesce, il messaggio si apre ora con il nome del pulsante premuto, «Aggiorna», invece di «Ricarica».
 
 #### 📦 Asset: elenco, ricerca e modifica
 

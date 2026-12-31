@@ -66,76 +66,50 @@ TestInvariant — the rows add up to the engine: Σ rows' ``period_unrealized_de
 other scenario (the transfers move result between rows, not out of them). Not on ``missing-fx``: the engine counts a
 holding it cannot value at zero against its cost, the rows leave it out, and both sums are 0 by coincidence.
 
-MF-P4b — TestComponentPercents: each component of a row's period P&L also as a fraction of the row's |start_value|
-(``period_unrealized_delta_percent``, ``period_realized_gain_loss_percent``, ``period_income_percent``,
-``period_fees_taxes_percent``), to 4 decimals like ``period_pnl_percent``, the costs positive like
-``period_fees_taxes``; None without a start value or without the component. One ledger (period 05-09 → 05-30, every
-amount EUR): DEPOSIT 1000, BUY 10 X for 1000, close 100 on ``date_from``; inside the period SELL 5 for 550 (realized
-550 − 5 × 100 = 50), a DIVIDEND of 12.34 and a FEE of 2.57 both on X, close 107.458 on ``date_to`` (end 5 × 107.458 =
-537.29 against a cost of 500: unrealized 37.29). Red on HEAD (the four fields do not exist: AttributeError), green
-after:
+TestComponentPercents (MF-P4b): each component of a row's period P&L as a fraction of the period's base
+(``contributions.period_base``: |start value| + what entered the position in the period), to 4 decimals like
+``period_pnl_percent``, the costs positive like ``period_fees_taxes``; None without a base or without the component. One
+ledger (period 05-09 → 05-30, every amount EUR): DEPOSIT 1000, BUY 10 X for 1000, close 100 on ``date_from``; inside the
+period SELL 5 for 550 (realized 550 − 5 × 100 = 50), a DIVIDEND of 12.34 and a FEE of 2.57 both on X, close 107.458 on
+``date_to`` (end 5 × 107.458 = 537.29 against a cost of 500: unrealized 37.29):
 
 - held at the start (BUY on 05-02, start 1000): 37.29 / 1000 = 0.03729 → 0.0373, 50 / 1000 → 0.0500,
-  12.34 / 1000 = 0.01234 → 0.0123, 2.57 / 1000 = 0.00257 → 0.0026 (positive); the row's return, 97.06 / 1000 →
-  0.0971, is unchanged;
-- opened inside the period (the same ledger with the BUY on 05-12, start 0): every component present, every fraction
-  None (no base), like ``period_pnl_percent``;
+  12.34 / 1000 = 0.01234 → 0.0123, 2.57 / 1000 = 0.00257 → 0.0026 (positive); the row's return 97.06 / 1000 → 0.0971;
+- opened inside the period (the same ledger with the BUY on 05-12, start 0): the same fractions, on the 1000 paid;
 - income only (a DIVIDEND of 12.34 and a FEE of 2.57 on an asset Z the broker never traded: a row with start 0 and no
   position): every fraction None.
 
-MF-A5 — TestClosedPositionBase: a position fully sold in the period annualizes its P&L on the cost of every unit that
-left it — sold, or moved by a counted P22 tract to a broker of the scope (``contributions.closed_position_base``) — over
-its flight time; when a unit left another way, the general rule (P&L on |start value| over the period). One ledger
-(period 01-15 → 04-30, every amount EUR): A: DEPOSIT 1000, BUY 10 X for 1000 on 01-06; closes 110 on ``date_from``,
-115 on 03-17, 120 on 03-19, 130 on ``date_to``; SELL 5 for 625 on 02-17 (realized 125); on 03-17 the last 5 leave A
-for B (a linked TRANSFER, arriving 03-19, worth 600 there: tract 100). The flight time is 01-15 → 03-17, 61 days; the
-period 105. Expected / HEAD (953a34944):
+TestClosedPositionBase: a position closed in the period annualizes the same return over the days it was held in it. One
+ledger (period 01-15 → 04-30, every amount EUR): A: DEPOSIT 1000, BUY 10 X for 1000 on 01-06; closes 110 on ``date_from``
+(start value 1100), 115 on 03-17, 120 on 03-19, 130 on ``date_to``; SELL 5 for 625 on 02-17 (realized 125); on 03-17 the
+last 5 leave A for B (a linked TRANSFER, arriving 03-19, worth 600 there: tract 100). A is held 61 days, 01-15 → 03-17:
 
-- in the scope (J's example): A's P&L 125 (ΔUGL −100 + tract 100, realized 125) on 500 + 500: 0.1250 → 1.023376;
-  HEAD on the 500 sold: 0.2500 → 2.800768. Red on HEAD;
-- the scope is A alone (B outside it: the departure is in-kind capital, no tract), or the arrival on 05-12, after the
-  period (in transit at its end): A's P&L 25 (ΔUGL −100, realized 125); two exits, one sale counted, no base — the
-  general rule, 25 / 1100 → 0.0227 → 0.081152 over 105 days; HEAD: 25 / 500 → 0.339024 over 61. Red on HEAD;
-- the last 5 sold for 650 instead (no transfer, the guard): P&L 175 on the 1000 sold → 1.624696, as on HEAD;
-- nothing sold, all 10 moved (worth 1200 on arrival): A's P&L 100 (ΔUGL −100 + tract 200) on the 1000 moved, 0.1000 →
-  0.768795 over 61 days; HEAD had no cost sold, so no closed return: the general rule, 100 / 1100 → 0.0909 → 0.353155
-  over 105. Red on HEAD (a change the decision brings: a transfer-only exit now has the closed return).
+- in the scope: P&L 125 (ΔUGL −100 + tract 100, realized 125), 125 / 1100;
+- the scope is A alone (B outside it), or the arrival on 05-12, after the period: P&L 25, 25 / 1100. Two exits, one sale
+  counted: the result does not cover the 5 that left, so the days are the period's 105 (MF-A5);
+- the last 5 sold for 650 instead (no transfer): 175 / 1100;
+- nothing sold, all 10 moved (worth 1200 on arrival): 100 / 1100.
 
-MF-A8 (J's review of MF-A5, the receiving side) — the same class: a row that received units by a counted tract and
-closed in the period adds what they gained before arriving, Σ(V − C), to its base
-(``contributions.transfer_tracts_moved_in``): its result counts them from their value on arrival, so its base does too.
-One ledger (the CB period, every amount EUR): A: DEPOSIT 500, BUY 5 X for 500 on 01-06; closes 110 on ``date_from``,
-115 on 02-17, 120 on 02-19, 129 on 04-02, 130 on ``date_to``; the 5 leave A on 02-17 and reach B on 02-19 (V₁ = 600,
-C₁ = 500); on 03-31 B sells them for 660, or passes them on to C, reaching it on 04-02 (V₂ = 645). B's flight time is
-02-19 → 03-31, 40 days; A's 01-15 → 02-17, 33 days (A, the sender: 50 on the 500 moved, 0.1000 → 1.869645, as on
-HEAD). Expected / HEAD (5f525dbd6):
+The receiving side, in the same period: A: DEPOSIT 500, BUY 5 X for 500 on 01-06 (550 at the start); closes 110 on
+``date_from``, 115 on 02-17, 120 on 02-19, 129 on 04-02, 130 on ``date_to``; the 5 leave A on 02-17 and reach B on 02-19
+(V₁ = 600, C₁ = 500); on 03-31 B sells them for 660, or passes them on to C, reaching it on 04-02 (V₂ = 645). B is held 40
+days, A 33 (50 / 550). B's result counts the units from their value on arrival, so they enter its base at it:
 
-- received then sold (J's example): B's P&L 60 (ΔUGL −100, the tract; realized 160) on 500 + 100 = 600: 0.1000 →
-  1.386208; HEAD on the 500 sold: 0.1200 → 1.812642. Red on HEAD;
-- passed through, A → B → C: B's P&L V₂ − V₁ = 45 on C₁ + (V₁ − C₁) = V₁ = 600: 0.0750 → 0.934649; HEAD on C₁ = 500:
-  0.0900 → 1.195416. Red on HEAD;
-- received in transit at the start (A's departure on 01-13, the guard): no tract — B's P&L is its realized 160, on the
-  500 sold, 0.3200 → 11.596130, as on HEAD.
+- received then sold: 60 / 600;
+- passed through, A → B → C: V₂ − V₁ = 45 on 600;
+- received in transit at the start (A's departure on 01-13): no tract, B's P&L is its realized 160, on the 500 moved.
 
-Each proven first through the engine's period figures in the summary and A's row (start, end, ΔUGL, P&L, realized,
-fully sold), all green on HEAD. A scenario may read a subset of the user's brokers (``_Scenario.scope``): the report's
-``broker_ids`` and the standalone calls'.
+Each proven first through the engine's period figures in the summary and A's row (start, end, ΔUGL, P&L, realized, fully
+sold). A scenario may read a subset of the user's brokers (``_Scenario.scope``): the report's ``broker_ids`` and the
+standalone calls'.
 
-MF-A9 (the same mirror, for a position still open) — TestOpenPositionMovedInBase: a row opened in the period has no
-start value, so its annualized return falls back on its end cost over its oldest open lot → the end
-(``contributions.annualized_period_return``). Opened by counted tracts and still holding every unit they brought, its
-result counts them from their value on arrival, so its base adds Σ(V − C) too (``moved_in``); with an exit in the
-period nothing is added — a transfer carries no quantity (the declared limitation). Expected / HEAD (968b7242c):
+TestOpenPositionMovedInBase: a row opened in the period and still held, over its oldest open lot → the end:
 
-- the A8 chain read to A9_TO (05-16; X closes 130 there too — to CB_TO C's window, 04-02 → 04-30, is 28 days, too
-  short to annualize: None before and after): C holds the 5, worth V₂ = 645 on arrival (C₂ = 500), 650 at the end:
-  P&L 5 on 645, 0.0078 → 0.066576 over 44 days; HEAD on the end cost 500, 0.0100 → 0.086045. Red on HEAD. A's and
-  B's rows as in MF-A8;
-- bought in the period (the guard, no transfer): BUY 5 for 645 on 04-02, read to A9_TO: 5 on the end cost 645,
-  0.0078 → 0.066576, as on HEAD;
-- received then partly sold (the guard, the declared limitation; the CB period): the 5 reach B on 02-19 (V₁ = 600,
-  C₁ = 500), B sells 2 for 264 on 03-31 and keeps 3: P&L −10 + 64 = 54 on the end cost 300, 0.1800 → 1.370355 over
-  02-19 → 04-30 (70 days), as on HEAD (on 300 + 100: 0.1350 → 0.935371).
+- the chain read to A9_TO (05-16; X closes 130 there too — to CB_TO C's window, 04-02 → 04-30, is 28 days, too short to
+  annualize): C holds the 5, worth 645 on arrival, 650 at the end: 5 / 645 over 44 days;
+- bought in the period (no transfer): BUY 5 for 645 on 04-02, read to A9_TO: 5 / 645, the same;
+- received then partly sold (to CB_TO): the 5 reach B on 02-19 worth 600, B sells 2 for 264 on 03-31 and keeps 3: P&L
+  −10 + 64 = 54, on 600 — the sale takes nothing off the base.
 
 Isolation: every test owns its user, brokers and assets (unique names) and writes only through a session that is
 rolled back: nothing is committed. EUR amounts are read in EUR (``target_currency_override`` / the report's
@@ -147,8 +121,8 @@ each test. Rows are found by the test's own broker and asset ids; the user owns 
 Reference: backend/app/services/portfolio/portfolio_service.py (get_positions_contribution, get_report),
 backend/app/services/financial_math/portfolio/daily_state.py (_build_position_state, _value_held_position,
 _market_value_for, _internal_pair_value), backend/app/services/financial_math/portfolio/period.py (period_pnl),
-backend/app/services/financial_math/portfolio/contributions.py (closed_position_base, transfer_costs_moved_out,
-annualized_period_return).
+backend/app/services/financial_math/portfolio/contributions.py (period_base, base_entries,
+annualization_window).
 """
 
 import sys
@@ -258,7 +232,7 @@ CP_DIVIDEND = date(2025, 5, 20)
 CP_FEE = date(2025, 5, 21)
 CP_TO = date(2025, 5, 30)
 
-# closed-position base (MF-A5): the window FROM → DEPARTURE is 61 days, FROM → TO 105, both annualizable (≥ 30)
+# a closed position: the window FROM → DEPARTURE is 61 days, FROM → TO 105, both annualizable (≥ 30)
 CB_OPEN = date(2025, 1, 6)
 CB_FROM = date(2025, 1, 15)
 CB_SELL = date(2025, 2, 17)
@@ -267,7 +241,7 @@ CB_ARRIVAL = date(2025, 3, 19)
 CB_TO = date(2025, 4, 30)
 CB_LATE_ARRIVAL = date(2025, 5, 12)  # after the period
 
-# moved-in base (MF-A8), in the CB period: A's flight time CB_FROM → MI_DEPARTURE is 33 days, B's MI_ARRIVAL →
+# the receiving side, in the CB period: A's flight time CB_FROM → MI_DEPARTURE is 33 days, B's MI_ARRIVAL →
 # MI_ONWARD 40, both annualizable (≥ 30)
 MI_EARLY_DEPARTURE = date(2025, 1, 13)  # before the period: in transit at its start
 MI_DEPARTURE = date(2025, 2, 17)
@@ -275,7 +249,7 @@ MI_ARRIVAL = date(2025, 2, 19)  # the units reach B
 MI_ONWARD = date(2025, 3, 31)  # the last leave B: sold, or passed on to C
 MI_ONWARD_ARRIVAL = date(2025, 4, 2)
 
-# open position, moved-in base (MF-A9): the A8 chain read to A9_TO, where C's window MI_ONWARD_ARRIVAL → A9_TO is 44 days
+# an open position: the chain read to A9_TO, where C's window MI_ONWARD_ARRIVAL → A9_TO is 44 days
 # (to CB_TO it is 28: too short to annualize, None whatever the base)
 A9_TO = date(2025, 5, 16)
 # The annualized return's rounding of the period return before annualizing (financial_math.portfolio.contributions).
@@ -589,7 +563,7 @@ async def _components_income_only(session: AsyncSession, keep_alive: list[object
 
 
 async def _closed_base_ledger(session: AsyncSession, keep_alive: list[object], label: str, *, sold: str, moved: str, arrival_day: date) -> _Book:
-    """MF-A5. A: DEPOSIT 1000 and BUY 10 X for 1000 on CB_OPEN (100 a unit). Inside the period: SELL 5 for ``sold`` on
+    """A: DEPOSIT 1000 and BUY 10 X for 1000 on CB_OPEN (100 a unit). Inside the period: SELL 5 for ``sold`` on
     CB_SELL when ``sold`` is not empty; on CB_DEPARTURE the ``moved`` units left leave A for B, reaching it on
     ``arrival_day`` (a linked TRANSFER pair, the arrival carrying the cost, 100 a unit, as the auto cost writes it) —
     or, when ``moved`` is empty, the last 5 are sold for 650 instead. X closes 110 on CB_FROM, 115 on CB_DEPARTURE, 120
@@ -679,7 +653,7 @@ def _transfer_pair(book: _Book, sender: str, receiver: str, departure_day: date,
 
 
 async def _moved_in_ledger(session: AsyncSession, keep_alive: list[object], label: str, *, departure_day: date, pass_on: bool) -> _Book:
-    """MF-A8. A: DEPOSIT 500 and BUY 5 X for 500 on CB_OPEN (100 a unit); the 5 leave A on ``departure_day`` and reach B
+    """A: DEPOSIT 500 and BUY 5 X for 500 on CB_OPEN (100 a unit); the 5 leave A on ``departure_day`` and reach B
     on MI_ARRIVAL. On MI_ONWARD B sells them for 660 — or, ``pass_on``, they leave B for C, reaching it on
     MI_ONWARD_ARRIVAL. X closes 110 on CB_FROM, 115 on MI_DEPARTURE, 120 on MI_ARRIVAL (V₁ = 5 × 120 = 600), 129 on
     MI_ONWARD_ARRIVAL (V₂ = 645), 130 on CB_TO; no quote on MI_ONWARD, where B's SELL is the only observation."""
@@ -705,7 +679,7 @@ async def _moved_in_ledger(session: AsyncSession, keep_alive: list[object], labe
 
 
 async def _received_then_sold(session: AsyncSession, keep_alive: list[object]) -> _Scenario:
-    """J's example (MF-A8): the 5 reach B worth 600 and are sold there for 660, both brokers read."""
+    """The 5 reach B worth 600 and are sold there for 660, both brokers read."""
     book = await _moved_in_ledger(session, keep_alive, "a8sold", departure_day=MI_DEPARTURE, pass_on=False)
     # Start: A holds 5 × 110 against 500; end: nothing held. NAV 550 → B's cash 660, no flow.
     return _Scenario(book=book, date_from=CB_FROM, date_to=CB_TO, engine=_EngineFigures("550", "0", "50", "0", "110"))
@@ -726,7 +700,7 @@ async def _passed_through(session: AsyncSession, keep_alive: list[object]) -> _S
 
 
 async def _passed_through_held_longer(session: AsyncSession, keep_alive: list[object]) -> _Scenario:
-    """MF-A9. The A8 chain A → B → C, read to A9_TO (X closes 130 there too): C, opened by the tract on
+    """The chain A → B → C, read to A9_TO (X closes 130 there too): C, opened by the tract on
     MI_ONWARD_ARRIVAL, still holds the 5 units."""
     book = await _moved_in_ledger(session, keep_alive, "a9chain", departure_day=MI_DEPARTURE, pass_on=True)
     await _persist(session, keep_alive, _close(book, "X", A9_TO, "130"))
@@ -735,7 +709,7 @@ async def _passed_through_held_longer(session: AsyncSession, keep_alive: list[ob
 
 
 async def _bought_in_period(session: AsyncSession, keep_alive: list[object]) -> _Scenario:
-    """MF-A9's guard, no transfer. A: DEPOSIT 645 on CB_OPEN, BUY 5 X for 645 on MI_ONWARD_ARRIVAL — what C's units
+    """No transfer. A: DEPOSIT 645 on CB_OPEN, BUY 5 X for 645 on MI_ONWARD_ARRIVAL — what C's units
     were worth on reaching it in the chain; X closes 129 that day, 130 on A9_TO."""
     book = await _book(session, keep_alive, "a9buy", ("A",), {"X": EUR})
     await _persist(
@@ -751,7 +725,7 @@ async def _bought_in_period(session: AsyncSession, keep_alive: list[object]) -> 
 
 
 async def _received_then_partly_sold(session: AsyncSession, keep_alive: list[object]) -> _Scenario:
-    """MF-A9's declared limitation. A: DEPOSIT 500, BUY 5 X for 500 on CB_OPEN; the 5 leave A on MI_DEPARTURE and reach
+    """A: DEPOSIT 500, BUY 5 X for 500 on CB_OPEN; the 5 leave A on MI_DEPARTURE and reach
     B on MI_ARRIVAL (V₁ = 600, C₁ = 500); on MI_ONWARD B sells 2 of them for 264 and keeps 3. X closes 110 on CB_FROM,
     115 on MI_DEPARTURE, 120 on MI_ARRIVAL, 130 on CB_TO; no quote on MI_ONWARD, where B's SELL is the only
     observation."""
@@ -911,7 +885,7 @@ def _components(row: AssetPeriodContribution) -> dict[str, Decimal | None]:
 
 
 def _component_percents(row: AssetPeriodContribution) -> dict[str, Decimal | None]:
-    """The four components as fractions of |start_value| (MF-P4b); plain attribute reads, so HEAD fails naming the field."""
+    """The four components as fractions of the period's base."""
     return {
         "period_unrealized_delta_percent": row.period_unrealized_delta_percent,
         "period_realized_gain_loss_percent": row.period_realized_gain_loss_percent,
@@ -1224,13 +1198,13 @@ class TestInvariant:
 
 
 # =============================================================================
-# MF-P4b — each component of the period P&L on the row's start value (red on HEAD: the fields do not exist)
+# Each component of the period P&L on the period's base
 # =============================================================================
 
 
 class TestComponentPercents:
-    """The Performance tooltip's percentages: each component / |start_value|, to 4 decimals like ``period_pnl_percent``,
-    the costs positive; None without a start value or without the component."""
+    """The Performance tooltip's percentages: each component on the period's base (|start value| + what entered), to 4
+    decimals like ``period_pnl_percent``, the costs positive; None without a base or without the component."""
 
     @pytest.mark.asyncio
     async def test_each_component_is_a_fraction_of_the_start_value(self, session, keep_alive, path):
@@ -1260,9 +1234,8 @@ class TestComponentPercents:
         print_success("0.0373 + 0.0500 + 0.0123 − 0.0026 on a start of 1000")
 
     @pytest.mark.asyncio
-    async def test_a_position_opened_in_the_period_has_no_fraction(self, session, keep_alive, path):
-        """The same ledger with the BUY inside the period: start 0, every component present, every fraction None (no
-        base), like ``period_pnl_percent``."""
+    async def test_a_position_opened_in_the_period_has_the_same_fractions(self, session, keep_alive, path):
+        """The same ledger with the BUY inside the period: the 1000 paid are the base the 1000 of the start were."""
         print_section(f"MF-P4b component percents, opened in the period ({path})")
         scenario = await _components_opened_in_period(session, keep_alive)
 
@@ -1276,9 +1249,14 @@ class TestComponentPercents:
             "period_income": Decimal("12.34"),
             "period_fees_taxes": Decimal("2.57"),
         }, "precondition: every component present, nothing held at the start"
-        assert row.period_pnl_percent is None, "precondition: no return on a start of 0"
-        assert _component_percents(row) == _NO_COMPONENT_PERCENTS
-        print_success("start 0, no fraction")
+        assert row.period_pnl_percent == Decimal("0.0971")
+        assert _component_percents(row) == {
+            "period_unrealized_delta_percent": Decimal("0.0373"),
+            "period_realized_gain_loss_percent": Decimal("0.0500"),
+            "period_income_percent": Decimal("0.0123"),
+            "period_fees_taxes_percent": Decimal("0.0026"),
+        }
+        print_success("the same four fractions on 1000 paid in the period")
 
     @pytest.mark.asyncio
     async def test_an_income_only_row_has_no_fraction(self, session, keep_alive, path):
@@ -1303,7 +1281,7 @@ class TestComponentPercents:
 
 
 # =============================================================================
-# MF-A5 — a closed position's annualized return: on the cost of every unit that left it, or the general rule
+# A closed position's annualized return: its result on the period's one base (PB-1), over the days it was held
 # =============================================================================
 
 
@@ -1321,7 +1299,7 @@ def _closed_row(contribution: PositionsContribution, book: _Book, *, delta: str,
 
 
 def _sold_out_row(contribution: PositionsContribution, book: _Book, broker: str, *, start: str, delta: str | None, pnl: str, realized: str | None) -> AssetPeriodContribution:
-    """``broker``'s row of X (MF-A8), once proven to be the position intended: ``start`` at the period's start, nothing at
+    """``broker``'s row of X, once proven to be the position intended: ``start`` at the period's start, nothing at
     its end, fully sold, its result."""
     row = _row(contribution, book, broker, "X")
     assert _view(row) == _expected(start, "0", delta, pnl), f"precondition: {broker}'s boundaries and result"
@@ -1330,27 +1308,24 @@ def _sold_out_row(contribution: PositionsContribution, book: _Book, broker: str,
 
 
 class TestClosedPositionBase:
-    """A position fully sold in the period annualizes its P&L on a base over its flight time, CB_FROM → CB_DEPARTURE
-    (61 days), when its exits are all covered; otherwise the general rule: the P&L on |start value| over CB_FROM →
-    CB_TO (105 days). Since MF-A5 the base is the cost of the units sold **and** of those a counted tract moved to a
-    broker of the scope; until then (HEAD 953a34944) the cost sold alone. Since MF-A8 it also adds what the units a
-    counted tract brought in gained before arriving; until then (HEAD 5f525dbd6) a receiving row's base was their
-    historical cost."""
+    """A position closed in the period annualizes its P&L over the days it was held in it, CB_FROM → CB_DEPARTURE (61
+    days) for A — over the whole period when a unit left in a way its result does not cover (MF-A5) — on the base of
+    every other percentage of its row: |start value| + what entered in the period. Units that leave take nothing off
+    it, and units an internal transfer brings in enter at their value on arrival, from which the row's result measures
+    them."""
 
     @pytest.mark.asyncio
-    async def test_sold_and_moved_in_scope_the_base_is_both_costs(self, session, keep_alive, path):
-        """J's example. A: ΔUGL 0 − 100 + the tract (600 − 500) = 0, realized 625 − 500 = 125: P&L 125 on 500 sold +
-        500 moved = 1000, 0.1250 → 1.023376 over 61 days. HEAD: on the 500 sold, 0.2500 → 2.800768. Red on HEAD."""
-        print_section(f"MF-A5 closed position, sold and moved in the scope ({path})")
+    async def test_sold_and_moved_in_scope(self, session, keep_alive, path):
+        """A: ΔUGL 0 − 100 + the tract (600 − 500) = 0, realized 625 − 500 = 125: P&L 125 on the 1100 of the start,
+        0.1136 over 61 days."""
+        print_section(f"closed position, sold and moved in the scope ({path})")
         scenario = await _sold_and_moved_in_scope(session, keep_alive)
-        expected, head = _annualized("125", "1000", CB_FROM, CB_DEPARTURE), _annualized("125", "500", CB_FROM, CB_DEPARTURE)
-        assert expected is not None and head is not None and expected != head, "precondition: two annualizable returns"
 
         contribution, _summary = await _read(session, scenario, path)
         row = _closed_row(contribution, scenario.book, delta="0", pnl="125", realized="125")
 
-        assert row.annualized_return == expected, f"expected {expected} (125 / 1000); HEAD gave {head} (125 / 500)"
-        print_success(f"125 / 1000 over 61 days: {row.annualized_return}")
+        assert row.annualized_return == _annualized("125", "1100", CB_FROM, CB_DEPARTURE)
+        print_success(f"125 / 1100 over 61 days: {row.annualized_return}")
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
@@ -1363,78 +1338,66 @@ class TestClosedPositionBase:
         ],
     )
     async def test_a_unit_that_left_another_way_leaves_the_general_rule(self, session, keep_alive, path, builder):
-        """Two exits, one sale counted: no base. A: ΔUGL 0 − 100, realized 125, P&L 25 on the start value 1100,
-        0.0227 → 0.081152 over 105 days. HEAD: on the 500 sold over the flight time, 0.0500 → 0.339024. Red on HEAD."""
-        print_section(f"MF-A5 closed position, a unit left another way: {builder.__name__} ({path})")
+        """Two exits, one sale counted: the result does not cover what left. A: ΔUGL 0 − 100, realized 125, P&L 25 on the
+        1100 of the start, 0.0227 over the period's 105 days, never over the 61 held."""
+        print_section(f"closed position, a unit left another way: {builder.__name__} ({path})")
         scenario = await builder(session, keep_alive)
-        expected, head = _annualized("25", "1100", CB_FROM, CB_TO), _annualized("25", "500", CB_FROM, CB_DEPARTURE)
-        assert expected is not None and head is not None and expected != head, "precondition: two annualizable returns"
 
         contribution, _summary = await _read(session, scenario, path)
         row = _closed_row(contribution, scenario.book, delta="-100", pnl="25", realized="125")
 
-        assert row.annualized_return == expected, f"expected {expected} (25 / 1100 over 105 days); HEAD gave {head} (25 / 500 over 61)"
-        print_success(f"the general rule, 25 / 1100 over 105 days: {row.annualized_return}")
+        assert row.annualized_return == _annualized("25", "1100", CB_FROM, CB_TO)
+        print_success(f"25 / 1100 over 105 days: {row.annualized_return}")
 
     @pytest.mark.asyncio
-    async def test_sold_only_is_unchanged(self, session, keep_alive, path):
-        """Guard. No transfer, two sales: realized 125 + 150 = 275, ΔUGL −100, P&L 175 on the 1000 sold, 0.1750 →
-        1.624696 over 61 days. The same on HEAD."""
-        print_section(f"MF-A5 closed position, sold only ({path})")
+    async def test_sold_only(self, session, keep_alive, path):
+        """No transfer, two sales: realized 125 + 150 = 275, ΔUGL −100, P&L 175 on the 1100 of the start, 0.1591."""
+        print_section(f"closed position, sold only ({path})")
         scenario = await _sold_twice(session, keep_alive)
-        expected = _annualized("175", "1000", CB_FROM, CB_DEPARTURE)
-        assert expected is not None
 
         contribution, _summary = await _read(session, scenario, path)
         row = _closed_row(contribution, scenario.book, delta="-100", pnl="175", realized="275")
 
-        assert row.annualized_return == expected
-        print_success(f"175 / 1000 over 61 days: {row.annualized_return}")
+        assert row.annualized_return == _annualized("175", "1100", CB_FROM, CB_DEPARTURE)
+        print_success(f"175 / 1100 over 61 days: {row.annualized_return}")
 
     @pytest.mark.asyncio
-    async def test_moved_only_the_base_is_the_cost_moved(self, session, keep_alive, path):
+    async def test_moved_only(self, session, keep_alive, path):
         """Every unit moved to B, nothing sold. A: ΔUGL 0 − 100 + the tract (1200 − 1000) = 100, no realized: P&L 100
-        on the 1000 moved, 0.1000 → 0.768795 over 61 days. HEAD: no cost sold, no closed return — the general rule,
-        100 / 1100 → 0.0909 → 0.353155 over 105 days. Red on HEAD."""
-        print_section(f"MF-A5 closed position, moved only ({path})")
+        on the 1100 of the start, 0.0909 over 61 days."""
+        print_section(f"closed position, moved only ({path})")
         scenario = await _moved_whole(session, keep_alive)
-        expected, head = _annualized("100", "1000", CB_FROM, CB_DEPARTURE), _annualized("100", "1100", CB_FROM, CB_TO)
-        assert expected is not None and head is not None and expected != head, "precondition: two annualizable returns"
 
         contribution, _summary = await _read(session, scenario, path)
         row = _closed_row(contribution, scenario.book, delta="100", pnl="100", realized=None)
 
-        assert row.annualized_return == expected, f"expected {expected} (100 / 1000 over 61 days); HEAD gave {head} (100 / 1100 over 105)"
-        print_success(f"100 / 1000 over 61 days: {row.annualized_return}")
+        assert row.annualized_return == _annualized("100", "1100", CB_FROM, CB_DEPARTURE)
+        print_success(f"100 / 1100 over 61 days: {row.annualized_return}")
 
-    # MF-A8 — the receiving side: B's row closes over MI_ARRIVAL → MI_ONWARD (40 days); A's, the sender, over CB_FROM →
-    # MI_DEPARTURE (33 days), on MF-A5's base: ΔUGL 0 − 50 + the tract (600 − 500) = 50 on the 500 moved, 0.1000 →
-    # 1.869645, the same on HEAD.
+    # The receiving side: B's row closes over MI_ARRIVAL → MI_ONWARD (40 days); A's, the sender, over CB_FROM →
+    # MI_DEPARTURE (33 days): ΔUGL 0 − 50 + the tract (600 − 500) = 50 on the 550 of its start, 0.0909.
 
     @pytest.mark.asyncio
     async def test_received_then_sold_the_base_is_the_value_on_arrival(self, session, keep_alive, path):
-        """J's example. B: ΔUGL 0 − 0 − the tract (600 − 500) = −100, realized 660 − 500 = 160: P&L 60 on the 500 sold +
-        the 100 the units gained before reaching B = 600, 0.1000 → 1.386208. HEAD (5f525dbd6): on the 500 sold, 0.1200 →
-        1.812642. Red on HEAD."""
-        print_section(f"MF-A8 closed position, received then sold ({path})")
+        """B: ΔUGL 0 − 0 − the tract (600 − 500) = −100, realized 660 − 500 = 160: P&L 60 on the 600 the units were worth
+        on arrival, 0.1000."""
+        print_section(f"closed position, received then sold ({path})")
         scenario = await _received_then_sold(session, keep_alive)
-        expected, head = _annualized("60", "600", MI_ARRIVAL, MI_ONWARD), _annualized("60", "500", MI_ARRIVAL, MI_ONWARD)
-        assert expected is not None and head is not None and expected != head, "precondition: two annualizable returns"
 
         contribution, _summary = await _read(session, scenario, path)
         sender = _sold_out_row(contribution, scenario.book, "A", start="550", delta="50", pnl="50", realized=None)
         receiver = _sold_out_row(contribution, scenario.book, "B", start="0", delta="-100", pnl="60", realized="160")
 
-        assert sender.annualized_return == _annualized("50", "500", CB_FROM, MI_DEPARTURE), "the sender's row: MF-A5's base"
-        assert receiver.annualized_return == expected, f"expected {expected} (60 / 600); HEAD gave {head} (60 / 500)"
+        assert sender.annualized_return == _annualized("50", "550", CB_FROM, MI_DEPARTURE)
+        assert (receiver.period_pnl_percent, receiver.annualized_return) == (Decimal("0.1000"), _annualized("60", "600", MI_ARRIVAL, MI_ONWARD))
         print_success(f"60 / 600 over 40 days: {receiver.annualized_return}")
 
     @pytest.mark.asyncio
-    async def test_received_in_transit_at_the_start_the_base_is_the_cost_sold(self, session, keep_alive, path):
-        """Guard. The 5 left A before the period: no tract, so B's result keeps what they gained before arriving — no
-        ΔUGL (nothing held at either boundary, no adjustment), realized 160 = P&L — and its base is the 500 sold:
-        0.3200 → 11.596130. The same on HEAD."""
-        print_section(f"MF-A8 closed position, received in transit at the start ({path})")
+    async def test_received_in_transit_at_the_start_the_base_is_the_cost_moved(self, session, keep_alive, path):
+        """The 5 left A before the period: no tract, so B's result keeps what they gained before arriving — no ΔUGL
+        (nothing held at either boundary, no adjustment), realized 160 = P&L — and they enter at the 500 they cost:
+        0.3200 → 11.596130."""
+        print_section(f"closed position, received in transit at the start ({path})")
         scenario = await _received_in_transit_at_start_then_sold(session, keep_alive)
         expected = _annualized("160", "500", MI_ARRIVAL, MI_ONWARD)
         assert expected is not None
@@ -1448,70 +1411,61 @@ class TestClosedPositionBase:
     @pytest.mark.asyncio
     async def test_passed_through_the_base_is_the_value_on_arrival(self, session, keep_alive, path):
         """A → B → C, B fully passed through. B: ΔUGL 0 − 0 − (V₁ − C₁) + (V₂ − C₁) = V₂ − V₁ = 645 − 600 = 45, no
-        realized: P&L 45 on the cost moved out + what the units gained before reaching B, C₁ + (V₁ − C₁) = V₁ = 600,
-        0.0750 → 0.934649. HEAD: on the cost moved out, C₁ = 500, 0.0900 → 1.195416. Red on HEAD. C, still holding,
-        proves V₂: ΔUGL (650 − 500) − (645 − 500) = 5."""
-        print_section(f"MF-A8 closed position, passed through ({path})")
+        realized: P&L 45 on V₁ = 600, 0.0750. C, still holding, proves V₂: ΔUGL (650 − 500) − (645 − 500) = 5."""
+        print_section(f"closed position, passed through ({path})")
         scenario = await _passed_through(session, keep_alive)
-        expected, head = _annualized("45", "600", MI_ARRIVAL, MI_ONWARD), _annualized("45", "500", MI_ARRIVAL, MI_ONWARD)
-        assert expected is not None and head is not None and expected != head, "precondition: two annualizable returns"
 
         contribution, _summary = await _read(session, scenario, path)
         assert _view(_row(contribution, scenario.book, "C", "X")) == _expected("0", "650", "5", "5"), "precondition: C's row, V₂ = 645"
         sender = _sold_out_row(contribution, scenario.book, "A", start="550", delta="50", pnl="50", realized=None)
         passer = _sold_out_row(contribution, scenario.book, "B", start="0", delta="45", pnl="45", realized=None)
 
-        assert sender.annualized_return == _annualized("50", "500", CB_FROM, MI_DEPARTURE), "the sender's row: MF-A5's base"
-        assert passer.annualized_return == expected, f"expected {expected} (45 / 600, V₁); HEAD gave {head} (45 / 500, C₁)"
+        assert sender.annualized_return == _annualized("50", "550", CB_FROM, MI_DEPARTURE)
+        assert passer.annualized_return == _annualized("45", "600", MI_ARRIVAL, MI_ONWARD)
         print_success(f"45 / 600 over 40 days: {passer.annualized_return}")
 
 
 # =============================================================================
-# MF-A9 — an open position opened in the period by counted tracts: its fallback base at their value on arrival
+# An open position opened in the period: on what entered it, at the value on arrival what a transfer brought in
 # =============================================================================
 
 
 def _opened_row(contribution: PositionsContribution, book: _Book, broker: str, *, end: str, delta: str, pnl: str, realized: str | None) -> AssetPeriodContribution:
-    """``broker``'s row of X (MF-A9), once proven to be the position intended: nothing at the period's start, so no
-    return on it, ``end`` at its end, still held, its result."""
+    """``broker``'s row of X, once proven to be the position intended: nothing at the period's start, ``end`` at its end,
+    still held, its result."""
     row = _row(contribution, book, broker, "X")
     assert _view(row) == _expected("0", end, delta, pnl), f"precondition: {broker}'s boundaries and result"
-    assert (row.period_realized_gain_loss, row.is_fully_sold, row.period_pnl_percent) == (None if realized is None else Decimal(realized), False, None), f"precondition: {broker} opened in the period and holding"
+    assert (row.period_realized_gain_loss, row.is_fully_sold) == (None if realized is None else Decimal(realized), False), f"precondition: {broker} opened in the period and holding"
     return row
 
 
 class TestOpenPositionMovedInBase:
-    """A position opened inside the period has no start value: its annualized return falls back on its end cost, over
-    its oldest open lot → the end. Since MF-A9, when counted tracts brought units into it and it still holds them all,
-    the base adds what they gained before arriving, Σ(V − C), as its result counts them from their value on arrival
-    (the tract adjustment) — as a closed position's base does since MF-A8. Until then (HEAD 968b7242c) the base was their
-    historical cost. When units left the row in the period, nothing is added (a transfer carries no quantity)."""
+    """A position opened inside the period has no start value: its base is what entered it, over its oldest open lot → the
+    end. Units an internal transfer brought in enter at their value on arrival, from which the row's result counts them;
+    units that leave later take nothing off it."""
 
     @pytest.mark.asyncio
     async def test_still_holding_the_base_is_the_value_on_arrival(self, session, keep_alive, path):
-        """The A8 chain read to A9_TO. C: ΔUGL (650 − 500) − 0 − (V₂ − C₂) = 150 − 145 = 5, nothing realized: P&L 5 on its
-        end cost 500 + 145 = V₂ = 645, 0.0078 → 0.066576 over MI_ONWARD_ARRIVAL → A9_TO (44 days). HEAD: on the end cost,
-        0.0100 → 0.086045. Red on HEAD. A and B, closed in the period, as in MF-A8."""
-        print_section(f"MF-A9 open position, opened by a tract and still holding ({path})")
+        """The A → B → C chain read to A9_TO. C: ΔUGL (650 − 500) − 0 − (V₂ − C₂) = 150 − 145 = 5, nothing realized: P&L 5
+        on V₂ = 645, 0.0078 → 0.066576 over MI_ONWARD_ARRIVAL → A9_TO (44 days)."""
+        print_section(f"open position, opened by a tract and still holding ({path})")
         scenario = await _passed_through_held_longer(session, keep_alive)
-        expected, head = _annualized("5", "645", MI_ONWARD_ARRIVAL, A9_TO), _annualized("5", "500", MI_ONWARD_ARRIVAL, A9_TO)
-        assert expected is not None and head is not None and expected != head, "precondition: two annualizable returns"
 
         contribution, _summary = await _read(session, scenario, path)
         holder = _opened_row(contribution, scenario.book, "C", end="650", delta="5", pnl="5", realized=None)
         sender = _sold_out_row(contribution, scenario.book, "A", start="550", delta="50", pnl="50", realized=None)
         passer = _sold_out_row(contribution, scenario.book, "B", start="0", delta="45", pnl="45", realized=None)
 
-        assert sender.annualized_return == _annualized("50", "500", CB_FROM, MI_DEPARTURE), "the sender's row: MF-A5's base"
-        assert passer.annualized_return == _annualized("45", "600", MI_ARRIVAL, MI_ONWARD), "the passer's row: MF-A8's base"
-        assert holder.annualized_return == expected, f"expected {expected} (5 / 645, V₂); HEAD gave {head} (5 / 500, the end cost)"
+        assert sender.annualized_return == _annualized("50", "550", CB_FROM, MI_DEPARTURE)
+        assert passer.annualized_return == _annualized("45", "600", MI_ARRIVAL, MI_ONWARD)
+        assert (holder.period_pnl_percent, holder.annualized_return) == (Decimal("0.0078"), _annualized("5", "645", MI_ONWARD_ARRIVAL, A9_TO))
         print_success(f"5 / 645 over 44 days: {holder.annualized_return}")
 
     @pytest.mark.asyncio
-    async def test_bought_in_the_period_the_base_is_the_end_cost(self, session, keep_alive, path):
-        """Guard, no transfer. A bought the 5 for 645 on MI_ONWARD_ARRIVAL and holds them: P&L 5 on its end cost 645,
-        0.0078 → 0.066576 over 44 days. The same on HEAD — and C's figure in the chain since MF-A9."""
-        print_section(f"MF-A9 open position, bought in the period ({path})")
+    async def test_bought_in_the_period_the_base_is_what_was_paid(self, session, keep_alive, path):
+        """No transfer: A bought the 5 for 645 on MI_ONWARD_ARRIVAL and holds them: P&L 5 on 645, 0.0078 → 0.066576 over
+        44 days, C's figure in the chain."""
+        print_section(f"open position, bought in the period ({path})")
         scenario = await _bought_in_period(session, keep_alive)
         expected = _annualized("5", "645", MI_ONWARD_ARRIVAL, A9_TO)
         assert expected is not None
@@ -1523,20 +1477,16 @@ class TestOpenPositionMovedInBase:
         print_success(f"5 / 645 over 44 days: {row.annualized_return}")
 
     @pytest.mark.asyncio
-    async def test_received_then_partly_sold_the_base_stays_the_end_cost(self, session, keep_alive, path):
-        """Guard, the declared limitation. B received the 5 (V₁ = 600, C₁ = 500) and sold 2 for 264: ΔUGL (390 − 300) −
-        0 − 100 = −10, realized 264 − 200 = 64, P&L 54. A unit left B in the period: which part of the 100 left with it
-        cannot be told, so nothing is added — the base stays the end cost 300, 0.1800 → 1.370355 over MI_ARRIVAL →
-        CB_TO (70 days), as on HEAD (with the 100: 400, 0.1350 → 0.935371)."""
-        print_section(f"MF-A9 open position, received then partly sold ({path})")
+    async def test_received_then_partly_sold_the_sale_takes_nothing_off(self, session, keep_alive, path):
+        """B received the 5 (V₁ = 600, C₁ = 500) and sold 2 for 264: ΔUGL (390 − 300) − 0 − 100 = −10, realized 264 − 200
+        = 64, P&L 54 on the 600 that entered, 0.0900 over MI_ARRIVAL → CB_TO (70 days)."""
+        print_section(f"open position, received then partly sold ({path})")
         scenario = await _received_then_partly_sold(session, keep_alive)
-        expected, with_moved_in = _annualized("54", "300", MI_ARRIVAL, CB_TO), _annualized("54", "400", MI_ARRIVAL, CB_TO)
-        assert expected is not None and with_moved_in is not None and expected != with_moved_in, "precondition: two annualizable returns"
 
         contribution, _summary = await _read(session, scenario, path)
         row = _opened_row(contribution, scenario.book, "B", end="390", delta="-10", pnl="54", realized="64")
         sender = _sold_out_row(contribution, scenario.book, "A", start="550", delta="50", pnl="50", realized=None)
 
-        assert sender.annualized_return == _annualized("50", "500", CB_FROM, MI_DEPARTURE), "the sender's row: MF-A5's base"
-        assert row.annualized_return == expected, f"expected {expected} (54 / 300, the end cost); the moved-in base would give {with_moved_in} (54 / 400)"
-        print_success(f"54 / 300 over 70 days: {row.annualized_return}")
+        assert sender.annualized_return == _annualized("50", "550", CB_FROM, MI_DEPARTURE)
+        assert (row.period_pnl_percent, row.annualized_return) == (Decimal("0.0900"), _annualized("54", "600", MI_ARRIVAL, CB_TO))
+        print_success(f"54 / 600 over 70 days: {row.annualized_return}")

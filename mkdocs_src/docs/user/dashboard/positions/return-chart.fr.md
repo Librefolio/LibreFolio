@@ -20,7 +20,7 @@ Lesquelles de vos positions ont fait mieux que le portefeuille, et lesquelles on
 | Vue | Ce que montre une ligne |
 |---|---|
 | **Abs** | Le gain ou la perte de la position en montant, depuis le début de la période |
-| **%** | Son rendement en *base 100* : chaque ligne démarre à 100 le premier jour, donc 112 signifie +12 % |
+| **%** | Son rendement en *base 100* : chaque ligne démarre à 100 le premier jour, donc 112 signifie +12 % sur la même base que [Période](period.md#how-to-read-it) |
 | **Glissant** | L'évolution du prix de l'actif sur une fenêtre glissante (ci-dessous) |
 
 ## 👁️ Lire les lignes

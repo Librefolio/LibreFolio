@@ -25,7 +25,7 @@ Beside the chart sits the allocation by asset, today's pie and its history; its 
 | View | What a line shows |
 |---|---|
 | **Abs** | The position's profit or loss in money, from the start of the period |
-| **%** | Its return in *base 100*: every line starts at 100 on the first day, so 112 means +12 % |
+| **%** | Its return in *base 100*: every line starts at 100 on the first day, so 112 means +12 % on the same base as [Period](period.md#how-to-read-it) |
 | **Rolling** | The move of the asset's price over a rolling window (below) |
 
 ## 👁️ Read the lines

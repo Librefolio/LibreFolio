@@ -162,6 +162,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El mapa del mundo de la distribución geográfica ahora pasa suavemente a los nuevos colores cuando cambian los valores, en lugar de saltar.
 - En la tabla «Otros efectos del período», la insignia de un ingreso o de un coste es ahora un contorno del color de la ganancia o de la pérdida: la insignia rellena es solo para un estado.
 - Cambiar de periodo en el panel y en la página de un bróker es más rápido: la cartera ya no se calcula de nuevo para cada nueva fecha de inicio.
+- **Una sola base para el rendimiento de una posición en el periodo**: en «Tus posiciones», Periodo, el porcentaje de una posición, sus partes y su «Anualizado» se calculan ahora sobre la misma base: su valor inicial más todo lo que entró en ella durante el periodo; una venta no resta nada. Así, una compra durante el periodo ya no hace que un resultado parezca mayor que el dinero invertido (100 al inicio, 900 comprados diez días después, 200 perdidos: −20 % en vez de −200 %), y una posición abierta durante el periodo tiene ahora su porcentaje. La vista «%» de «Rendimiento de las posiciones» y la Exportación IA leen la misma base. Los importes no cambian.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -359,6 +360,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **«Tus posiciones», Periodo, vista de barras, en el teléfono**: los nombres de los activos, las palabras «Abiertas» y «Cerradas» y el título de los otros efectos estaban en negro en los dos temas, ilegibles en el oscuro. Ahora toman los colores del tema, y los importes ya no quedan debajo de «Abiertas» y «Cerradas».
 - «Otros efectos del período» ya no muestra un residuo de conciliación que se redondea a cero, como -0,002 €.
 - Cuando las transacciones del panel o de un bróker no se pueden actualizar, el mensaje nombra el botón que hay de verdad, «Actualizar».
+- «Rendimiento de las posiciones», vista «%»: las compras hechas antes del periodo se contaban dos veces en la base, una en el valor inicial y otra por su cuenta, así que los porcentajes parecían menores de lo que eran (100 ganados sobre 1.000, comprados por 500 el año anterior: +6,7 % en vez de +10 %).
+- Cuando falla la actualización de los datos del Panel o de un bróker, el mensaje empieza ahora con el nombre del botón pulsado, «Actualizar», en vez de «Recargar».
 
 #### 📦 Activos: lista, búsqueda y edición
 

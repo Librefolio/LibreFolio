@@ -9181,7 +9181,7 @@
     }
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/net-annualized-return.en.md": {
-    "md5": "ff41aa3f48c709eae088dddfffc16031",
+    "md5": "498f32e1a3e04f251123c9f525d07517",
     "langs_done": [
       "es",
       "fr",
@@ -9201,7 +9201,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1021.3,
-        "stamped_at": "2026-12-11T12:01:20.344325+00:00",
+        "stamped_at": "2026-12-31T12:51:47.835462+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -9214,7 +9214,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1308.1,
-        "stamped_at": "2026-12-11T12:01:20.344325+00:00",
+        "stamped_at": "2026-12-31T12:51:47.835462+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -9227,7 +9227,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1134.3,
-        "stamped_at": "2026-12-11T12:01:20.344325+00:00",
+        "stamped_at": "2026-12-31T12:51:47.835462+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -20124,7 +20124,7 @@
     }
   },
   "user/dashboard/positions/return-chart.en.md": {
-    "md5": "7e3ac7b114fd09d0aa42c1c529b710ca",
+    "md5": "9ee38ee82a715e277ed19459a8d054f2",
     "langs_done": [
       "es",
       "fr",
@@ -20144,7 +20144,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 276.7,
-        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
+        "stamped_at": "2026-12-31T11:40:34.733574+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -20157,7 +20157,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 339.2,
-        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
+        "stamped_at": "2026-12-31T11:40:34.733574+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -20170,7 +20170,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 466.3,
-        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
+        "stamped_at": "2026-12-31T11:40:34.733574+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -20752,7 +20752,7 @@
     }
   },
   "user/dashboard/positions/period.en.md": {
-    "md5": "a85093ff18fc1efd52948733d2909c38",
+    "md5": "72d01b51c6e6efd4806a7829dd261241",
     "langs_done": [
       "es",
       "fr",
@@ -20772,7 +20772,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 3190.3,
-        "stamped_at": "2026-12-31T10:19:53.962180+00:00",
+        "stamped_at": "2026-12-31T11:40:29.683878+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -20785,7 +20785,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 231.2,
-        "stamped_at": "2026-12-31T10:19:53.962180+00:00",
+        "stamped_at": "2026-12-31T11:40:29.683878+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -20798,7 +20798,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 230.9,
-        "stamped_at": "2026-12-31T10:19:53.962180+00:00",
+        "stamped_at": "2026-12-31T11:40:29.683878+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -23286,11 +23286,11 @@
     }
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/per-position.en.md": {
-    "md5": "f6da021b6b084b3f511f51cb945965f4",
+    "md5": "55bd14e9f24690357f3d13ca6a53900a",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:09:40.717569+00:00",
     "analysis": "[{\"name\": \"Per-Position Contribution\", \"keywords\": [\"per-position contribution; P&amp;L attribution; portfolio performance; dashboard\"]}, {\"name\": \"Period view\", \"keywords\": [\"period view; table view; portfolio dashboard; accounting period\"]}, {\"name\": \"position\", \"keywords\": [\"portfolio position; asset at broker; financial holding; not location\"]}, {\"name\": \"asset\", \"keywords\": [\"financial asset; security; instrument; portfolio\"]}, {\"name\": \"broker\", \"keywords\": [\"broker; brokerage account; custodian; portfolio position\"]}, {\"name\": \"share of the period's P&amp;L\", \"keywords\": [\"share of period P&amp;L; per-position attribution; profit and loss share\"]}, {\"name\": \"P&amp;L / PnL\", \"keywords\": [\"P&amp;L; PnL; profit and loss; portfolio performance; formula component\"]}, {\"name\": \"UGL\", \"keywords\": [\"unrealized gain loss; UGL; portfolio valuation; mark-to-market\"]}, {\"name\": \"Realized\", \"keywords\": [\"realized gain; realized P&amp;L; sale; portfolio\"]}, {\"name\": \"Income\", \"keywords\": [\"investment income; dividend; interest; portfolio\"]}, {\"name\": \"FeesTaxes\", \"keywords\": [\"fees and taxes; transaction fees; taxes; P&amp;L formula; code identifier\"]}, {\"name\": \"BUY/SELL/ADJUSTMENT/TRANSFER/REWARD\", \"keywords\": [\"portfolio transaction types; BUY SELL ADJUSTMENT TRANSFER REWARD; activity filter; UI labels\"]}, {\"name\": \"boundary quantity\", \"keywords\": [\"boundary quantity; quantity at period start; quantity at period end; position activity\"]}, {\"name\": \"mark\", \"keywords\": [\"mark price; mark-to-market; valuation price; not grade\"]}, {\"name\": \"market quote\", \"keywords\": [\"market quote; price quote; mark; asset valuation\"]}, {\"name\": \"cost basis\", \"keywords\": [\"cost basis; accounting basis; tax lot; portfolio valuation\"]}, {\"name\": \"ESTIMATED_AT_COST\", \"keywords\": [\"ESTIMATED_AT_COST; valuation at cost; fallback; code identifier\"]}, {\"name\": \"exchange rate\", \"keywords\": [\"exchange rate; FX rate; currency conversion; boundary day\"]}, {\"name\": \"boundary day\", \"keywords\": [\"boundary day; period start; period end; FX rate\"]}, {\"name\": \"unallocated income and costs\", \"keywords\": [\"unallocated income; unallocated costs; period P&amp;L; attribution\"]}, {\"name\": \"FX on cash\", \"keywords\": [\"FX on cash; foreign exchange effect; cash balance; portfolio P&amp;L\"]}, {\"name\": \"transfers at market value\", \"keywords\": [\"transfer at market value; in-kind transfer; valuation; portfolio\"]}, {\"name\": \"residual\", \"keywords\": [\"residual; unexplained P&amp;L; decomposition; accounting identity\"]}, {\"name\": \"Other\", \"keywords\": [\"Other bucket; residual category; P&amp;L decomposition; dashboard row\"]}, {\"name\": \"Dust\", \"keywords\": [\"dust; tiny residual position; portfolio cleanup; crypto dust\"]}, {\"name\": \"Internal transfer\", \"keywords\": [\"internal transfer; between own brokers; in-kind transfer; portfolio\"]}, {\"name\": \"security\", \"keywords\": [\"security; financial instrument; stock; ETF; portfolio asset\"]}, {\"name\": \"in transit\", \"keywords\": [\"in transit; pending transfer; settlement; boundary\"]}, {\"name\": \"sending broker / receiving broker\", \"keywords\": [\"sending broker; receiving broker; internal transfer; brokerage account\"]}, {\"name\": \"unrealized gain/loss\", \"keywords\": [\"unrealized gain loss; UGL; mark-to-market; portfolio\"]}, {\"name\": \"Annualized Period Return\", \"keywords\": [\"annualized period return; performance metric; time-weighted return; annualization\"]}, {\"name\": \"clamps its window start\", \"keywords\": [\"clamp; window start; date range; annualized return; software\"]}, {\"name\": \"oldest open lot date\", \"keywords\": [\"oldest open lot; tax lot; open lot date; annualized return window\"]}, {\"name\": \"annualization base\", \"keywords\": [\"annualization base; denominator; start value; return calculation\"]}, {\"name\": \"end cost basis\", \"keywords\": [\"end cost basis; cost basis at period end; annualization base\"]}, {\"name\": \"positions opened mid-period\", \"keywords\": [\"position opened mid-period; annualization; cost basis fallback\"]}, {\"name\": \"closed in the period\", \"keywords\": [\"closed position; fully sold; annualized return; period return\"]}, {\"name\": \"historical cost\", \"keywords\": [\"historical cost; accounting cost; closed position; annualized return\"]}, {\"name\": \"scope\", \"keywords\": [\"scope; included brokers; portfolio filter; analysis universe\"]}, {\"name\": \"Net Annualized Return\", \"keywords\": [\"net annualized return; performance metric; closed positions; annualization\"]}, {\"name\": \"period percentage\", \"keywords\": [\"period percentage; percentage return; StartValue base; performance\"]}, {\"name\": \"missing exchange rate\", \"keywords\": [\"missing exchange rate; missing FX; data quality; unknown UGL\"]}, {\"name\": \"incomplete cost\", \"keywords\": [\"incomplete cost; incomplete cost basis; data quality; unknown UGL\"]}, {\"name\": \"known side minus zero\", \"keywords\": [\"known side minus zero; unknown side; UGL calculation; data quality\"]}, {\"name\": \"valuation difference\", \"keywords\": [\"valuation difference; unrealized gain loss; residual; P&amp;L identity\"]}, {\"name\": \"answers for\", \"keywords\": [\"answers for; accounts for; row responsibility; internal transfer\"]}, {\"name\": \"falling back to\", \"keywords\": [\"fallback; default; annualization base; cost basis\"]}, {\"name\": \"plain boundary values\", \"keywords\": [\"plain boundary values; standard boundary valuation; transfer in transit; period boundary\"]}, {\"name\": \"holds no valuation difference\", \"keywords\": [\"holds no valuation difference; Other bucket; residual; valuation identity\"]}]",
@@ -23305,7 +23305,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Glossary violation — `split`**: “attraverso ogni successivo frazionamento” must use the mandatory term “split”, not “frazionamento”. Correct to: “in seguito a ogni split successivo” (or “attraverso ogni split successivo”).\n- **Glossary violation — `FX on cash`**: “FX sulla liquidità” must be “effetto cambio sulla liquidità”. Correct the sentence to: “proventi e costi non allocati, effetto cambio sulla liquidità, trasferimenti a valore di mercato, il residuo”.\n- **Glossary violation — `unrealized P&L`**: “il cui guadagno/perdita non realizzato è lì sconosciuto” should use “P&L latente” and avoid the awkward “lì”. Correct to: “il cui P&L latente è sconosciuto in quel punto” or “il cui P&L latente non è noto in corrispondenza di tale estremo”.\n- **Glossary violation — buy/sell/adjustment**: In the prose, “un BUY, SELL, ADJUSTMENT, TRANSFER o REWARD” leaves mandatory glossary terms untranslated. Use: “un acquisto, una vendita, una rettifica, un trasferimento o un premio”. Likewise, “un prezzo BUY/SELL” should be “un prezzo di acquisto/vendita”.\n- **Glossary violation — `fallback`**: “ricadendo sul costo di carico finale” does not use the mandatory term “fallback” and is unnatural. Correct to: “con fallback sul costo di carico finale”.\n- **Grammar/incomplete phrase**: “dal più tardo tra $t_0$ e la sua prima apertura” lacks a noun and is ungrammatical. Correct to: “dal momento più tardo tra $t_0$ e la data della sua prima apertura”.\n- **Semantic accuracy — “plain boundary values”**: “mantiene i semplici valori agli estremi” translates “plain” too literally. Here “plain” means unadjusted/ordinary. Better: “mantiene i valori agli estremi non rettificati” or “mantiene i valori di confine ordinari”.\n- **Naturalness — “activity”**: “ogni posizione con attività” is ambiguous in Italian. In this context it means transaction activity. Better: “ogni posizione con movimenti nel periodo” or “ogni posizione con operazioni nel periodo”.\n- **Untranslated UI/category term — “Other”**: “e Other non contiene alcuna differenza di valorizzazione” leaves an English category label in Italian prose. If “Other” is the displayed category, use: “e la voce Altro non contiene alcuna differenza di valorizzazione”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 393.7
+        "elapsed_s": 393.7,
+        "stamped_at": "2026-12-31T12:30:20.093695+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:09:40.717551+00:00",
@@ -23316,7 +23318,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Terminologie obligatoire — « cost basis »** : le glossaire impose « cost basis » → « coût de base », mais la traduction utilise « coût de revient » à deux endroits. Corriger :\n  - « son coût de revient, pour une position détenue dont l’actif… » → « son coût de base, pour une position dont l’actif… »\n  - « le coût de revient final » → « le coût de base final »\n  « Coût de revient » renvoie à une autre notion comptable et crée une incohérence terminologique.\n\n- **Terminologie obligatoire — « split »** : « tout fractionnement ultérieur » doit devenir « toute division ultérieure », conformément au glossaire pour « split (corporate action) → division ». La phrase complète peut être : « un prix de transaction étant retraité pour tenir compte de toute division ultérieure. »\n\n- **Terminologie obligatoire — « FX on cash »** : « FX sur les liquidités » doit être remplacé par « effet de change sur les liquidités », conformément au glossaire.\n\n- **Grammaire / naturel** : « chaque position avec de l’activité » n’est pas idiomatique en français. Remplacer par « chaque position ayant une activité » ou « chaque position comportant une activité ».\n\n- **Accord grammatical** : « converti au taux de change… » devrait s’accorder avec « les valeurs de début et de fin » : « converties au taux de change du jour même de la borne ». Sinon, reformuler la puce pour éviter l’ambiguïté.\n\n- **Clarté syntaxique** : « depuis la plus tardive de $t_0$ et de sa première ouverture » est lourd et légèrement ambigu. Préférer : « depuis la plus tardive entre $t_0$ et sa première ouverture ».\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 454.7
+        "elapsed_s": 454.7,
+        "stamped_at": "2026-12-31T12:30:20.093695+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:09:40.717569+00:00",
@@ -23327,7 +23331,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Glossary violation — “split” → “desdoblamiento”**: In “reexpresándose un precio de operación a través de cualquier split posterior”, replace “split” with the mandated term and improve the syntax: “un precio de operación que se reexpresa mediante cualquier desdoblamiento posterior”.\n\n2. **Glossary violation — “cost basis” → “coste base”**: Two occurrences need correction: “su base de coste” → “su coste base”; “recurriendo a la base de coste final” → “recurriendo al coste base final” (or “al coste base al cierre”).\n\n3. **Glossary violation — “holding” → “posición”**: “para una tenencia cuyo activo...” should be “para una posición cuyo activo...”.\n\n4. **Glossary violation — “FX on cash” → “efecto del tipo de cambio sobre el efectivo”**: “FX sobre efectivo” should be replaced with the full mandated term: “efecto del tipo de cambio sobre el efectivo”.\n\n5. **Untranslated human-readable text inside LaTeX**: The equation still contains `\\text{positions with BUY/SELL/ADJUSTMENT/TRANSFER/REWARD activity or boundary quantity}`. The `\\text{}` content is descriptive prose, not a code identifier, so it should be translated while keeping the activity tokens unchanged: `\\text{posiciones con actividad BUY/SELL/ADJUSTMENT/TRANSFER/REWARD o cantidad en alguno de los límites}`.\n\n6. **Grammar/article in the activity list**: “— una BUY, SELL, ADJUSTMENT, TRANSFER o REWARD —” is awkward because a single feminine article precedes a mixed list of English tokens. Rewrite as “—una operación de tipo BUY, SELL, ADJUSTMENT, TRANSFER o REWARD—” or “—de tipo BUY, SELL, ADJUSTMENT, TRANSFER o REWARD—”.\n\n7. **Semantic accuracy — “precio de marca”**: “su precio de marca” is a literal rendering of “mark” and is ambiguous in Spanish. In this context, use “su precio de valoración” (or “su marcación”). Adjust the later phrase accordingly: “no tiene marca alguna” → “no tiene ninguna valoración” / “no tiene ningún precio de valoración”.\n\n8. **Semantic accuracy — “se desconoce allí”**: “allí” is locative, but the boundary is a valuation date/state. More precise: “se desconoce en ese punto” or “se desconoce en esa fecha”.\n\n9. **Naturalness — “la fecha posterior entre”**: This construction appears twice and is not very idiomatic. Prefer “la fecha más tardía entre...”: e.g., “a la fecha más tardía entre el inicio solicitado y la fecha del lote abierto más antiguo”; “desde la fecha más tardía entre $t_0$ y su primera apertura...”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 532.3
+        "elapsed_s": 532.3,
+        "stamped_at": "2026-12-31T12:30:20.093695+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },

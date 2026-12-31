@@ -104,7 +104,7 @@
     "otherReconciliationResidual": "Altro / residuo di riconciliazione",
     "annualizedReturn": "Annualizzato",
     "annualizedReturnTooltip": "Rendimento netto annualizzato (CAGR) di tutti i lotti ancora aperti della posizione, dalla prima transazione a oggi — inclusi proventi meno spese; valorizzato al costo se manca il prezzo. Per confrontare posizioni tenute per periodi diversi.",
-    "annualizedReturnPeriodTooltip": "Rendimento netto annualizzato (CAGR) sulla finestra di detenzione della posizione nel periodo selezionato, per confrontare periodi di durata diversa.",
+    "annualizedReturnPeriodTooltip": "Rendimento netto annualizzato (CAGR): il risultato del periodo sul valore iniziale più tutto ciò che è entrato nella posizione durante il periodo, riportato a un anno sui giorni in cui è stata tenuta nel periodo. Una vendita non toglie nulla. Per confrontare posizioni tenute per durate diverse.",
     "netWorthTooltip": "Titoli al valore di mercato + liquidità (+ valore in transito). Include la liquidità — non confrontabile con il solo controvalore titoli di un estratto conto.",
     "yieldOnCost": "YOC",
     "yieldOnCostDisplayName": "Rendimento sul costo (YOC)",
@@ -144,7 +144,7 @@
     "unrealizedUnsplit": "{currency}, non scomposto",
     "fxOnCash": "Effetto cambio sulla liquidità",
     "allocationNegativeCash": "Liquidità negativa: {amount}",
-    "startValueTooltip": "Valore della posizione a inizio periodo, calcolato come la colonna Valore del Portafoglio; 0 se la posizione non c'era ancora. È la base delle percentuali del periodo.",
+    "startValueTooltip": "Valore della posizione a inizio periodo, calcolato come la colonna Valore del Portafoglio; 0 se la posizione non c'era ancora. Le percentuali del periodo sono su questo valore più tutto ciò che è entrato nella posizione durante il periodo.",
     "endValueTooltip": "Valore della posizione a fine periodo, calcolato come la colonna Valore del Portafoglio; 0 se la posizione era già chiusa.",
     "transfersAtMarketValue": "Trasferimenti al valore di mercato",
     "positionsChart": {

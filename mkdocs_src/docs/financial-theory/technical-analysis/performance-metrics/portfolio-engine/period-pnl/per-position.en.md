@@ -36,8 +36,13 @@ When every row is known, $\sum_{(a,b)} \Delta\mathrm{UGL}(a,b) = \Delta\mathrm{U
 
 ## 📈 Annualized Period Return
 
-The annualized period return clamps its window start to the later of the requested start and the oldest open lot date. It uses $|\mathrm{StartValue}|$ as annualization base, falling back to the end cost basis for positions opened mid-period ([Net Annualized Return](../net-annualized-return.md)).
+The period percentage, its parts and the annualized return stand on one base: the position's start value, as a size, plus
+everything that entered it in the period. A sale takes nothing off. A purchase of 900 on a position worth 100 makes a base
+of 1,000. What counts as an entry, and at which value: [Net Annualized Return — Period View](../net-annualized-return.md#period-view).
 
-A position closed in the period — nothing left at $t_1$ — annualizes on the historical cost of the units that left it in the period, sold or moved to another broker of the scope. The time is the time it was held inside the period, from the later of $t_0$ and its first opening to the day its last units left.
+The annualized return compounds that percentage over the time the position was held inside the period:
 
-Its period percentage keeps $|\mathrm{StartValue}|$ as base ([Net Annualized Return — Positions Closed in the Period](../net-annualized-return.md#closed-in-period)).
+- **held at $t_1$**: from the later of $t_0$ and its oldest open lot, to $t_1$;
+- **closed in the period**: from the later of $t_0$ and its first opening, to the day its last units left; the
+  whole period when some left in a way the result does not count and it was held at $t_0$
+  ([Positions Closed in the Period](../net-annualized-return.md#closed-in-period)).
