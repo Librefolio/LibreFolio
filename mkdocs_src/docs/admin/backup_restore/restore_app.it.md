@@ -50,7 +50,10 @@ Sotto il report: **Scarta questo archivio** scarta il controllo e la sua copia, 
 
 Su un'istanza gestita, **Ripristina e riavvia** apre la finestra **Chi è il titolare di questa istanza?**. Scegli l'account del backup che diventa del proprietario, poi fai clic su **Conferma e ripristina**. L'account prende l'indirizzo email del proprietario; se uno lo ha già, è l'unica scelta.
 
-<!-- [Screenshot Placeholder: restore-owner — la finestra «Chi è il titolare di questa istanza?» con tre account, uno scelto, e il campo della sua password] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="restore-owner" alt="La finestra Chi è il titolare di questa istanza?: tre amministratori del backup con i loro indirizzi email, il primo scelto, il campo della sua password, il link Non ho questa password e la nota su che cosa farà il ripristino"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 | Nella finestra | Dopo il ripristino |
 | --- | --- |

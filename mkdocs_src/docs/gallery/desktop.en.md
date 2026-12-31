@@ -564,6 +564,14 @@ When the safety backup may lack room: the backups the restore may delete, each w
     <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="Restore Report: Backups to Delete (Admin)">
 </div>
 
+### 🗝️ The Owner of a Managed Instance (Admin)
+
+On a managed instance, the last question before the restore: which account of the backup becomes the owner's, and its password.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="restore-owner" alt="The Owner of a Managed Instance (Admin)">
+</div>
+
 ### ⏳ Restore Waiting for Space (Admin)
 
 A confirmed restore the last start left waiting: the backups it may delete to make room, and the box to tick before the restart.
