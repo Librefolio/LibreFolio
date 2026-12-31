@@ -86,21 +86,26 @@ visible lot.
 <div class="lf-screenshot-carousel" data-carousel="carousel-lot-comparison" data-carousel-interval="5000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
   <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="fifo-lots-comparison-chart" data-title="💰 Value" alt="The Value / Return Comparison chart in Value mode: residual value, sale proceeds and cumulative income stacked up to the comprehensive value, against the opening value">
   <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-comparison-chart-return" data-title="📊 Return" alt="The Value / Return Comparison chart in Return mode: each lot's total return in percent since opening">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-net-line" data-title="➖ Net" alt="The Value / Return Comparison chart in Return mode for a loan that pays taxed interest: the aggregate return, and below it the dashed Net line with what is left after the tax">
 </div>
 
 - **Value**: **Residual value**, **Sale proceeds** and **Cumulative income** stacked up to the
   **Comprehensive value**, against the **Opening value**.
 - **Return**: the result since opening, in money (**Abs**) or percent (**%**): an **Aggregate return**, plus a line
   per lot when you compare several.
+- **Net**, a dashed line in both views: what is left after fees and taxes. It shows only when the lots bear some; hover it
+  to read how much they took.
 
 !!! example "Comprehensive value"
 
     A lot opened at 1,000 €. You sold half for 600 €, received 30 € of dividends, and the rest is worth 550 €. Its
     **Comprehensive value** is 1,180 €: the lots gained 180 €.
 
-??? info "Dashed lines and flat starts"
+??? info "Dashed lines, gaps and flat starts"
 
-    - **A dashed line** in **Value** means a lot's current value is estimated at cost: its asset has no price at all.
+    - **A dashed line** in **Value**, besides **Net**, means a lot's current value is estimated at cost: its asset has no
+      price at all. The **Net** line is then dotted.
+    - **A gap in the Net line**: a fee, a tax or an income of those days has no exchange rate, so what is left is not known.
     - **A flat start**: until the asset's first price (market price, purchase or sale, or the cost of a transfer that
       brought it in), a lot is valued at what it cost you. A day whose price has no exchange rate is left out.
 
