@@ -9181,7 +9181,7 @@
     }
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/net-annualized-return.en.md": {
-    "md5": "92d7c61bb4f4dd338ba839cbc6a63622",
+    "md5": "bc74c38c239d554060482645b69bfd05",
     "langs_done": [
       "es",
       "fr",
@@ -9201,7 +9201,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1021.3,
-        "stamped_at": "2026-12-31T11:40:19.093352+00:00",
+        "stamped_at": "2026-12-31T12:30:20.093695+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -9214,7 +9214,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1308.1,
-        "stamped_at": "2026-12-31T11:40:19.093352+00:00",
+        "stamped_at": "2026-12-31T12:30:20.093695+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -9227,7 +9227,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1134.3,
-        "stamped_at": "2026-12-31T11:40:19.093352+00:00",
+        "stamped_at": "2026-12-31T12:30:20.093695+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -23286,7 +23286,7 @@
     }
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/per-position.en.md": {
-    "md5": "db852ce97f1234534854bb8e59737b10",
+    "md5": "55bd14e9f24690357f3d13ca6a53900a",
     "langs_done": [
       "es",
       "fr",
@@ -23306,7 +23306,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 393.7,
-        "stamped_at": "2026-12-31T11:40:24.301152+00:00",
+        "stamped_at": "2026-12-31T12:30:20.093695+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -23319,7 +23319,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 454.7,
-        "stamped_at": "2026-12-31T11:40:24.301152+00:00",
+        "stamped_at": "2026-12-31T12:30:20.093695+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -23332,7 +23332,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 532.3,
-        "stamped_at": "2026-12-31T11:40:24.301152+00:00",
+        "stamped_at": "2026-12-31T12:30:20.093695+00:00",
         "stamped_by": "translate-stamp"
       }
     }

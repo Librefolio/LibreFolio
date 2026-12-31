@@ -43,5 +43,6 @@ of 1,000. What counts as an entry, and at which value: [Net Annualized Return â€
 The annualized return compounds that percentage over the time the position was held inside the period:
 
 - **held at $t_1$**: from the later of $t_0$ and its oldest open lot, to $t_1$;
-- **closed in the period**: from the later of $t_0$ and its first opening, to the day its last units left
+- **closed in the period**: from the later of $t_0$ and its first opening, to the day its last units left; the
+  whole period when some left in a way the result does not count and it was held at $t_0$
   ([Positions Closed in the Period](../net-annualized-return.md#closed-in-period)).

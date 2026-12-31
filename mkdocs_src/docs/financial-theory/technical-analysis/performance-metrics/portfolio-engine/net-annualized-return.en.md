@@ -157,6 +157,11 @@ $$
 $t_{\mathrm{first\ opening}}$ is the position's first acquisition at that broker, not the last lot's: days at zero between
 two closes inside the period stay in the window. Held fewer than 30 days, it has no annualized return (`—`).
 
+When units left in a way the result does not count, the window is the whole period: units moved to a broker outside the
+scope, still in transit at $t_{\mathrm{end}}$, or gone for a value nobody knows. Their gain is missing from the result, and
+a shorter window would magnify what is missing. A position opened inside the period has no annualized return then: the
+whole period would count days before it existed.
+
 ??? example "Example: a position sold 90 days into a one-year period"
 
     At $t_{\mathrm{from}}$ the position is worth 1,100 for a cost of 1,000. All of it is sold 90 days later for 1,250:

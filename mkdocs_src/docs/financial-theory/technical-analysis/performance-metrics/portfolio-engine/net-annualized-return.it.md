@@ -159,6 +159,11 @@ $t_{\mathrm{first\ opening}}$ è la prima acquisizione della posizione presso qu
 giorni a zero tra due chiusure all'interno del periodo restano nella finestra. Se è stata detenuta per meno di 30 giorni, non
 ha un rendimento annualizzato (`—`).
 
+Quando delle unità sono uscite in un modo che il risultato non conta, la finestra è l'intero periodo: unità spostate su un
+broker fuori dall'ambito, ancora in viaggio a $t_{\mathrm{end}}$, o uscite a un valore che nessuno conosce. Il loro guadagno
+manca dal risultato, e una finestra più corta ingrandirebbe ciò che manca. Una posizione aperta dentro il periodo in questo
+caso non ha un rendimento annualizzato: l'intero periodo conterebbe giorni in cui non esisteva ancora.
+
 ??? example "Esempio: una posizione venduta 90 giorni dopo l'inizio di un periodo di un anno"
 
     A $t_{\mathrm{from}}$ la posizione vale 1.100 per un costo di 1.000. Tutto viene venduto 90 giorni dopo per 1.250:

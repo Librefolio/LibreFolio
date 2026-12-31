@@ -45,4 +45,6 @@ La rentabilidad anualizada lleva ese porcentaje a un año sobre el tiempo que la
 
 - **mantenida en $t_1$**: desde la fecha más tardía entre $t_0$ y su lote abierto más antiguo, hasta $t_1$;
 - **cerrada en el período**: desde la fecha más tardía entre $t_0$ y su primera apertura, hasta el día en que salieron sus últimas
-  unidades ([Posiciones cerradas en el periodo](../net-annualized-return.md#closed-in-period)).
+  unidades; el período completo cuando algunas salieron de una forma que el resultado no cuenta y la posición
+  ya se tenía en $t_0$
+  ([Posiciones cerradas en el periodo](../net-annualized-return.md#closed-in-period)).

@@ -45,4 +45,6 @@ Il rendimento annualizzato riporta quella percentuale a un anno sul tempo in cui
 
 - **detenuta a $t_1$**: dal momento più tardo tra $t_0$ e il suo lotto aperto più vecchio, fino a $t_1$;
 - **chiusa nel periodo**: dal momento più tardo tra $t_0$ e la sua prima apertura, fino al giorno in cui sono uscite le sue
-  ultime unità ([Posizioni chiuse nel periodo](../net-annualized-return.md#closed-in-period)).
+  ultime unità; l'intero periodo quando alcune sono uscite in un modo che il risultato non conta e la posizione
+  c'era già a $t_0$
+  ([Posizioni chiuse nel periodo](../net-annualized-return.md#closed-in-period)).

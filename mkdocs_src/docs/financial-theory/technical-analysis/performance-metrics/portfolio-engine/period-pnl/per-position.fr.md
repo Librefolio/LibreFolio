@@ -45,4 +45,6 @@ Le rendement annualisé ramène ce pourcentage à une année sur la durée penda
 
 - **détenue à $t_1$** : de la plus tardive entre $t_0$ et son plus ancien lot ouvert, jusqu'à $t_1$ ;
 - **clôturée dans la période** : de la plus tardive entre $t_0$ et sa première ouverture, jusqu'au jour où ses dernières unités
-  sont sorties ([Positions clôturées dans la période](../net-annualized-return.md#closed-in-period)).
+  sont sorties ; la période entière quand certaines sont sorties d'une manière que le résultat ne compte pas et que la
+  position était détenue à $t_0$
+  ([Positions clôturées dans la période](../net-annualized-return.md#closed-in-period)).

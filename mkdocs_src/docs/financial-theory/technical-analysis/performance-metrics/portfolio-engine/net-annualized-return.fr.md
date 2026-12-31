@@ -159,6 +159,11 @@ $t_{\mathrm{first\ opening}}$ est la première acquisition de la position chez c
 à zéro entre deux clôtures à l'intérieur de la période restent dans la fenêtre. Détenue moins de 30 jours, elle n'a pas de
 rendement annualisé (`—`).
 
+Quand des unités sont sorties d'une manière que le résultat ne compte pas, la fenêtre est la période entière : unités
+déplacées vers un courtier hors du périmètre, encore en transit à $t_{\mathrm{end}}$, ou sorties à une valeur que personne
+ne connaît. Leur gain manque au résultat, et une fenêtre plus courte grossirait ce qui manque. Une position ouverte dans la période
+n'a alors pas de rendement annualisé : la période entière compterait des jours où elle n'existait pas encore.
+
 ??? example "Exemple : une position vendue 90 jours après le début d'une période d'un an"
 
     À $t_{\mathrm{from}}$, la position vaut 1 100 pour un coût de 1 000. Tout est vendu 90 jours plus tard pour 1 250 :
