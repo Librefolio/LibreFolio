@@ -4,7 +4,8 @@
  * administrators of the backup, the word to type. `settings/restore-allow` is the same window when the safety backup lacks
  * room: the yellow box above the word lists two backups of galleryFilesBackups.ts, which the restore may delete.
  * `settings/restore-waiting` is the card of a confirmed restore the last start left waiting for that room: the same box, with
- * the restart off until it is ticked.
+ * the restart off until it is ticked. `settings/restore-owner` is the window the confirmation opens on a managed instance, «Who
+ * is the owner of this instance?»: the report alone says so (`owner_choice`), the lane's server is not a managed one.
  *
  * Nothing is uploaded, checked or restored for real: the lane holds no archive, and a check of its own would take minutes
  * and stay on the server. The card's reads are answered here — `GET /backup/restore/status` (no restore waiting) and the list
@@ -34,9 +35,21 @@ export const GALLERY_RESTORE_ADMINS = ['anna.rossi', 'marco'] as const;
 /** The kept backups the restore may delete (`allow`), the newest first, as the report lists them. */
 export const GALLERY_RESTORE_TO_ALLOW = GALLERY_BACKUP_LIST.items.slice(1, 3).map((item) => item.job_id);
 
-/** What the card is shown: no check waiting (`card`), one finished and restorable (`report`; `allow`: with backups to let go), or
- * a confirmed restore that waits for room (`waiting`). */
-export type GalleryRestoreScene = 'card' | 'report' | 'allow' | 'waiting';
+/** The backup's administrators in the `owner` scene, one of whom becomes the owner: none has the owner's address, so the choice is free. */
+export const GALLERY_RESTORE_OWNERS = [...GALLERY_RESTORE_ADMINS, 'giulia'].map((username, index) => ({
+    user_id: index + 1,
+    username,
+    email: `${username}@example.com`,
+    owner_email: false,
+    administrator: true,
+    is_superuser: true,
+    is_active: true,
+    has_password: true,
+}));
+
+/** What the card is shown: no check waiting (`card`), one finished and restorable (`report`; `allow`: with backups to let go;
+ * `owner`: with the owner to choose, read by the owner of now), or a confirmed restore that waits for room (`waiting`). */
+export type GalleryRestoreScene = 'card' | 'report' | 'allow' | 'owner' | 'waiting';
 
 /** What reached the routes that answer nothing: the test asserts it empty. */
 export interface GalleryRestoreServer {
@@ -93,7 +106,7 @@ export function galleryRestoreBodies(scene: GalleryRestoreScene = 'report') {
                 encrypted: false,
                 secrets_rekeyed: 0,
                 secrets_unreadable: {system: 0, user: 0},
-                administrators: [...GALLERY_RESTORE_ADMINS],
+                administrators: scene === 'owner' ? GALLERY_RESTORE_OWNERS.map((owner) => owner.username) : [...GALLERY_RESTORE_ADMINS],
                 warnings: [],
                 blockers: [],
                 control_totals: 'same',
@@ -102,6 +115,7 @@ export function galleryRestoreBodies(scene: GalleryRestoreScene = 'report') {
                 restorable: true,
                 expires_at: '2026-10-16T09:41:31Z',
                 ...(scene === 'allow' ? {safety_backup_bytes: 48_234_496, backups_to_allow: GALLERY_RESTORE_TO_ALLOW, room_missing: 'certain'} : {}),
+                ...(scene === 'owner' ? {owner_choice: {owner_email: 'owner@example.com', forced_user_id: null, may_use_password: true, candidates: GALLERY_RESTORE_OWNERS}} : {}),
             },
         }),
     };
@@ -125,7 +139,7 @@ export async function serveGalleryRestoreScene(page: Page, scene: GalleryRestore
             const request = route.request();
             const pathname = new URL(request.url()).pathname;
             const call = `${request.method()} ${pathname}`;
-            if ((scene === 'report' || scene === 'allow') && call === `GET ${RESTORE_STAGE}/${GALLERY_RESTORE_CHECK_ID}`) return route.fulfill({json: bodies.check});
+            if (scene !== 'card' && scene !== 'waiting' && call === `GET ${RESTORE_STAGE}/${GALLERY_RESTORE_CHECK_ID}`) return route.fulfill({json: bodies.check});
             // The backup's avatars: none in the archive, so the window draws the initials.
             if (request.method() === 'GET' && pathname.startsWith(`${RESTORE_STAGE}/${GALLERY_RESTORE_CHECK_ID}/avatar/`)) return route.fulfill({status: 404, json: {detail: {code: 'avatar_not_found'}}});
             server.problems.push(`${call}: the gallery never uploads, confirms or drops a restore; refused`);
