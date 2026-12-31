@@ -49,7 +49,7 @@ chiusa nel frattempo, con le variazioni maggiori per prime. LibreFolio lo calcol
 Ciò che non appartiene a nessuna posizione riceve righe proprie:
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="positions-fx-on-cash" alt="La tabella degli Altri effetti del Periodo sotto l'elenco del Periodo: l'effetto cambio sulla liquidità di due broker e il residuo di riconciliazione, ciascuna voce con la propria categoria e il P&L periodo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-fx-on-cash" alt="La tabella degli Altri effetti del Periodo sotto l'elenco del Periodo: l'effetto cambio sulla liquidità di due broker, ciascuna voce con la propria categoria e il P&L periodo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 | Riga | Cosa contiene |
