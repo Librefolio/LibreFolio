@@ -762,6 +762,19 @@ salto. Gli split sono già eventi dell'asset, con data e rapporto.
 
 ---
 
+## 📉 Due casi rari nei rendimenti e nei totali (31/12/2026)
+
+**Status**: ⏳ IN ATTESA · **Priorità**: Bassa
+
+Ci sono da prima della 1.5. Numeri inventati.
+
+- **Rendimento dopo un giorno sotto zero.** Se il valore del portafoglio scende sotto zero per un giorno e poi risale, il rendimento può dire −110 %. Prima di toccarlo va deciso
+  che cosa vale un rendimento calcolato su una base negativa.
+- **Totale e somma dei broker nei giorni senza quotazione.** Due broker hanno lo stesso titolo, comprato a prezzi diversi in un giorno senza quotazione: il totale può differire di
+  poco dalla somma dei due. Prima si conta in quanti giorni succede.
+
+---
+
 ## 💰 Rischio — rendimento totale con cedole e dividendi
 
 **Data aggiunta**: 6 Ottobre 2026 · **Status**: ⏳ IN ATTESA · **Priorità**: Media
