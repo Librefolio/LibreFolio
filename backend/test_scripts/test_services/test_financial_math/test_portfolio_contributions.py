@@ -38,7 +38,7 @@ import pytest
 import backend.app.services.financial_math.average_cost as average_cost
 import backend.app.services.financial_math.portfolio.contributions as contributions
 from backend.app.services.financial_math.average_cost import CostMovement, CostMovementKind, CostPosition, compute_average_costs
-from backend.app.services.financial_math.portfolio.models import InternalAssetTransfer
+from backend.app.services.financial_math.portfolio.models import InternalAssetTransfer, RealizedSale
 
 ZERO = Decimal("0")
 
@@ -199,6 +199,30 @@ TRACT_CORPUS: dict[str, tuple[list[InternalAssetTransfer], date | None, date, di
     "a-tract-of-zero": ([_transfer(value="500")], FROM, TO, {(A, X): ZERO, (B, X): ZERO}),
     "no-start": ([_transfer(departure=BEFORE), _transfer(arrival=AFTER_TO)], None, TO, {(A, X): Decimal("100"), (B, X): Decimal("-100")}),
 }
+
+
+class TestCountedSales:
+    """MF-A5: which realized results measured the units that left at what they were worth."""
+
+    TRANSFER = 7
+
+    def _count(self, *, transaction_id: int = TRANSFER, buy_back: bool = True, transfers: Iterable[InternalAssetTransfer] = ()) -> int:
+        sale = RealizedSale(transaction_id=transaction_id, asset_id=X, broker_id=B, date=MIDDLE, quantity=Decimal("10"), proceeds=Decimal("800"), cost=Decimal("800"), cost_complete=True, buy_back=buy_back)
+        return contributions.counted_sales([sale], carried_cost_ids={self.TRANSFER}, transfers=transfers, date_from=FROM, end=TO)[(B, X)]
+
+    def test_a_sale_and_a_purchase_that_buys_a_short_back_count(self):
+        assert self._count(transaction_id=8, buy_back=False) == 1
+        assert self._count(transaction_id=8) == 1
+
+    def test_a_short_bought_back_with_units_from_outside_the_scope_does_not(self):
+        assert self._count() == 0
+
+    def test_a_short_bought_back_by_a_counted_tract_counts(self):
+        assert self._count(transfers=[_transfer(covering_share=Decimal("1"))]) == 1
+
+    def test_not_by_units_in_transit_at_the_start_nor_by_the_tract_of_another_position(self):
+        assert self._count(transfers=[_transfer(departure=FROM, covering_share=Decimal("1"))]) == 0
+        assert self._count(transfers=[_transfer(asset=Y), _transfer(sender=B, receiver=A)]) == 0
 
 
 class TestTransferTractAdjustmentsUnchanged:

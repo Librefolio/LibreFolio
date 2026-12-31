@@ -182,6 +182,36 @@ CASES: dict[str, Case] = {
         {FROM: "110", TO: "130"},
         {"A": Expected("-100", "1100", 365), None: Expected("-100", "1100", 365)},
     ),
+    "short-bought-back-with-units-from-outside": Case(
+        "Scoperto aperto a 800 €, 1.000 € all'inizio, chiuso con quote arrivate da fuori a costo 800 € quando valgono 1.200 €: il risultato non lo sa, contano i giorni del periodo",
+        (Move("A", SELL, EARLIER, "-10", "800"), Move("A", TRANSFER, date(2024, 3, 1), "10", "0", unit_cost="80")),
+        {FROM: "100", date(2024, 3, 1): "120", TO: "150"},
+        {"A": Expected("200", "1000", 365), None: Expected("200", "1000", 365)},
+    ),
+    "short-bought-back-with-units-in-transit-at-the-start": Case(
+        "Lo stesso, con quote partite da B prima del periodo: anche queste arrivano al costo",
+        (Move("A", SELL, EARLIER, "-10", "800"), Move("B", BUY, EARLIER, "10", "-800"), Move("B", TRANSFER, date(2023, 12, 30), "-10", unit_cost="80", to="A", arrives=date(2024, 3, 1))),
+        {FROM: "100", date(2024, 3, 1): "120", TO: "150"},
+        {"A": Expected("200", "1000", 365), None: Expected("200", "1000", 365)},
+    ),
+    "short-bought-back-by-an-internal-transfer": Case(
+        "Lo stesso scoperto, chiuso con quote di B partite nel periodo: arrivano al loro valore, il risultato di A le conta e restano i suoi 60 giorni",
+        (Move("A", SELL, EARLIER, "-10", "800"), Move("B", BUY, EARLIER, "10", "-800"), Move("B", TRANSFER, date(2024, 3, 1), "-10", unit_cost="80", to="A", arrives=date(2024, 3, 1))),
+        {FROM: "100", date(2024, 3, 1): "120", TO: "150"},
+        {"A": Expected("-200", "1000", 60), "B": Expected("200", "1000", 60)},
+    ),
+    "short-bought-back-with-units-received-at-a-cost": Case(
+        "Lo stesso, con quote registrate come ricevute: portano un costo dichiarato, non il loro valore",
+        (Move("A", SELL, EARLIER, "-10", "800"), Move("A", ADJUSTMENT, date(2024, 3, 1), "10", "0", unit_cost="80")),
+        {FROM: "100", date(2024, 3, 1): "120", TO: "150"},
+        {"A": Expected("200", "1000", 365), None: Expected("200", "1000", 365)},
+    ),
+    "short-bought-back-with-a-reward": Case(
+        "Lo stesso, con un premio: entra al suo valore di 1.200 €, che è anche un provento, e il risultato è completo",
+        (Move("A", SELL, EARLIER, "-10", "800"), Move("A", REWARD, date(2024, 3, 1), "10", unit_cost="120")),
+        {FROM: "100", date(2024, 3, 1): "120", TO: "150"},
+        {"A": Expected("1000", "1000", 60)},
+    ),
     "opened-in-the-period-and-in-transit-at-the-end": Case(
         "Aperta il 4 luglio con 1.000 €, metà venduta a 600 €, metà partita e non ancora arrivata alla fine: nessuna annua",
         (
