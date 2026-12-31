@@ -1,6 +1,6 @@
 # 📋 Link degli account {: #account-links }
 
-Ogni link monouso dell'istanza, e il suo stato: inviti, link di reimpostazione password, verifiche email, il link di configurazione del primo amministratore, il cambio email del proprietario di un'istanza gestita e i cambi di indirizzo richiesti dagli utenti dal loro Profilo. Il link in sé non compare mai qui: viene mostrato solo una volta, quando viene creato.
+Ogni link monouso dell'istanza, e il suo stato: inviti, link di reimpostazione password, verifiche email, il link di configurazione del primo amministratore, il cambio email del titolare di un'istanza gestita e i cambi di indirizzo richiesti dagli utenti dal loro Profilo. Il link in sé non compare mai qui: viene mostrato solo una volta, quando viene creato.
 
 **Dove:** **Utenti**, sezione **Link degli account**, sotto gli account.
 
@@ -37,4 +37,4 @@ Il link smette subito di funzionare e un invito libera il suo posto.
   il suo indirizzo.
 - 👑 Il link di configurazione dell'amministratore in attesa viene annullato dal suo account:
   [Annulla il suo link di configurazione](waiting.md#cancel-setup).
-- 🗝️ Il cambio email del proprietario di un'istanza gestita segue l'indirizzo impostato dall'host: non viene revocato qui.
+- 🗝️ Il cambio email del titolare di un'istanza gestita segue l'indirizzo impostato dall'host: non viene revocato qui.

@@ -17,7 +17,7 @@ L'indirizzo email dell'amministratore. Impostarlo attiva l'amministratore inizia
 
 ### `LIBREFOLIO_ADMIN_USERNAME` {: #librefolio-admin-username }
 
-Il nome utente dell'amministratore: da 3 a 50 caratteri, senza `@`, come alla registrazione. Su un'istanza gestita è anche il nome utente di [un account creato per il proprietario](../cli_backup/pending.md#pending-new-owner) dopo un ripristino.
+Il nome utente dell'amministratore: da 3 a 50 caratteri, senza `@`, come alla registrazione. Su un'istanza gestita è anche il nome utente di [un account creato per il titolare](../cli_backup/pending.md#pending-new-owner) dopo un ripristino.
 
 **Predefinito**: `admin`.
 

@@ -59,7 +59,7 @@ Superato un limite la richiesta è rifiutata (`429`, con l'attesa) e nulla viene
 
 Il rifiuto o il silenzio del server termina la richiesta: il link è revocato e nulla attende (`502`); un limite esaurito è un `429`. **Mai** un fallback al cambio immediato: salterebbe il controllo. Le email che non sono partite non contano per alcun limite.
 
-### 🏢 Il proprietario di un'istanza gestita {: #change-managed-owner }
+### 🏢 Il titolare di un'istanza gestita {: #change-managed-owner }
 
 Invariato: non può cambiare il proprio indirizzo dal Profilo, e il cambio effettuato dall'host viene confermato con un link che riceve al nuovo indirizzo, senza bisogno di sessione ([Cambi di indirizzo email](#email-change-notice)).
 
