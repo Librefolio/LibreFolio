@@ -231,7 +231,7 @@ describe('the links', () => {
         expect(screen.getByTestId('demo-bar-cloud').querySelector('img')?.getAttribute('alt')).toBe('');
     });
 
-    it('has a short sentence for a narrow screen beside the button alone, and under no notice', async () => {
+    it('has a short sentence for a narrow screen beside the button alone; a notice says its own whole, and the two choices stay', async () => {
         await mount();
         await tick();
         expect(screen.queryByTestId('demo-bar-short'), 'no button').toBeNull();
@@ -243,6 +243,7 @@ describe('the links', () => {
         await announce({kind: 'example'});
         expect(screen.queryByTestId('demo-bar-short')).toBeNull();
         expect(screen.getByTestId('demo-bar-body').textContent).toContain('demoBar.notice.example.body');
+        for (const choice of ['demo-bar-install', 'demo-bar-cloud']) expect(screen.getByTestId(choice).className, choice).not.toContain('hidden');
     });
 
     it.each([

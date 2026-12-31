@@ -9,8 +9,8 @@
     keep a notice no longer true, or lack one.
   - The green button is there only when `/demo/links.json`, published beside the demo, gives `{"cloud": "https://…"}`: it
     can be turned on without recording again. Without it the bar is the one of a single link.
-  - With the button, below 1024 px the short sentence takes the place of the one with the day; on a phone the two choices
-    have a row of their own, and under a notice the button leaves its place to the notice.
+  - With the button, on a phone the two choices have a row of their own, at the bottom, under a notice too; and below
+    1024 px the short sentence takes the place of the one with the day.
   - While it is on screen `<html>` carries `lf-demo-bar` and `--lf-demo-bar` (its height), and the style below moves
     what starts at the top of the screen under it. Those rules travel with this file, so no other build has them.
 -->
@@ -112,9 +112,9 @@
     data-state={notice?.kind ?? 'normal'}
 >
     <Info class="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true" />
-    <!-- On a phone the bold sentence and the link share the first line, and the second sentence goes under both; with the button too, one line each. -->
+    <!-- On a phone the bold sentence and the link share the first line, and the second sentence goes under both; with the button too, the two choices go under the words. -->
     <div class="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-wrap sm:items-baseline sm:gap-x-2.5">
-        <strong class="min-w-0 {short ? 'basis-full sm:basis-auto' : 'flex-1'} text-[13px] sm:flex-none sm:text-sm" data-testid="demo-bar-title">{say(text.title)}</strong>
+        <strong class="min-w-0 {cloudUrl ? 'basis-full sm:basis-auto' : 'flex-1'} text-[13px] sm:flex-initial sm:text-sm" data-testid="demo-bar-title">{say(text.title)}</strong>
         {#if sentence}
             <span class="order-2 basis-full sm:basis-auto {short ? 'max-lg:hidden' : ''}" data-testid="demo-bar-body">{sentence}</span>
         {/if}
@@ -122,14 +122,14 @@
             <span class="order-2 basis-full sm:basis-auto lg:hidden" data-testid="demo-bar-short">{short}</span>
         {/if}
     </div>
-    <div class="flex shrink-0 items-center gap-3.5 {short ? 'order-3 basis-full justify-between sm:order-none sm:basis-auto' : ''}">
+    <div class="flex shrink-0 items-center gap-3.5 {cloudUrl ? 'order-3 basis-full justify-between sm:order-none sm:basis-auto' : ''}">
         <a class={LINK} href={installUrl} target="_blank" rel="noopener noreferrer" data-testid="demo-bar-install">
             <BookOpen class="h-3.5 w-3.5" aria-hidden="true" />
             {$_('demoBar.install')}
             <span class="sr-only">({$_('demoBar.newTab')})</span>
         </a>
         {#if cloudUrl}
-            <a class="{buttonClasses({variant: 'primary', size: 'sm'})} {notice ? 'max-sm:hidden' : ''}" href={cloudUrl} target="_blank" rel="noopener noreferrer" data-testid="demo-bar-cloud">
+            <a class={buttonClasses({variant: 'primary', size: 'sm'})} href={cloudUrl} target="_blank" rel="noopener noreferrer" data-testid="demo-bar-cloud">
                 <!-- The logo on its tile, as in the side menu. -->
                 <span class="mr-1 flex h-4.5 w-4.5 items-center justify-center rounded-sm bg-lf-logo p-px"><img src="/logo.png" alt="" class="max-h-full max-w-full object-contain" /></span>
                 {$_('demoBar.cloud')}

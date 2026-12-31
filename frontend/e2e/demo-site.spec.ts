@@ -5,6 +5,7 @@
 import {expect, type BrowserContext, type Locator, type Page, type Request} from '@playwright/test';
 import {CALENDAR_RETURN_PRESETS} from '$lib/components/charts/calendarReturnWindow';
 import {ROLLING_RETURN, ROLLING_WINDOWS} from '$lib/features/demo/demoNearest';
+import {DEMO_NOTICE_EVENT, type DemoNotice} from '$lib/features/demo/demoNotice';
 import {refusalText} from '$lib/features/demo/demoWords';
 import {DEMO_PREFIX} from '../scripts/demo/build.mjs';
 import {CURRENCIES, PERIODS, PORTFOLIO_PERIODS, recordedCurrencies} from '../scripts/demo/parts.mjs';
@@ -1272,7 +1273,7 @@ for (const locale of ['en-GB', 'it-IT', 'fr-FR', 'es-ES']) {
     test.describe(`with an address for the button, in ${locale}`, () => {
         test.use({locale});
 
-        test('the bar has its two choices whole at every width; on a phone a notice takes the place of the button', async ({page}, info) => {
+        test('the bar has its two choices whole at every width, at rest and under each notice', async ({page}, info) => {
             test.skip(info.project.name !== 'desktop', 'it chooses its own widths');
             const wrong = await visit(page, 0);
             const address = 'https://button.example/';
@@ -1289,25 +1290,52 @@ for (const locale of ['en-GB', 'it-IT', 'fr-FR', 'es-ES']) {
                 await expect
                     .poll(() => page.evaluate(() => Math.abs(document.querySelector('[data-testid="app-header"]')!.getBoundingClientRect().top - document.querySelector('[data-testid="demo-bar"]')!.getBoundingClientRect().bottom)), {message: `${where}: the header under the bar`})
                     .toBeLessThanOrEqual(1);
+                await expect(button, where).toBeInViewport({ratio: 1});
+                const [linkBox, buttonBox, wordsBox] = await Promise.all([link, button, page.getByTestId('demo-bar-title')].map(async (one) => (await one.boundingBox())!));
+                expect(Math.abs(linkBox.y + linkBox.height / 2 - buttonBox.y - buttonBox.height / 2), `${where}: the two on one row`).toBeLessThan(4);
+                // No word runs under the link: a long sentence wraps before it.
+                for (const words of [page.getByTestId('demo-bar-title'), whole, short]) {
+                    const box = (await words.count()) ? await words.boundingBox() : null;
+                    if (box) expect(box.x + box.width <= linkBox.x + 1 || box.y + box.height <= linkBox.y + 1, `${where}: «${await words.textContent()}» beside the link`).toBe(true);
+                }
+                if (page.viewportSize()!.width < 640) expect(linkBox.y, `${where}: the two under the words`).toBeGreaterThanOrEqual(wordsBox.y + wordsBox.height);
             };
-            for (const width of [375, 768, 1280]) {
+            for (const width of [360, 375, 640, 768, 1280]) {
                 await page.setViewportSize({width, height: 812});
                 await expect(whole, `${width}: the whole sentence`).toBeVisible({visible: width >= 1024});
                 await expect(short, `${width}: the short one`).toBeVisible({visible: width < 1024});
-                await expect(button).toBeInViewport({ratio: 1});
                 await fits(`${width}, at rest`);
-                const boxes = await Promise.all([link, button].map((one) => one.boundingBox()));
-                const [linkMiddle, buttonMiddle] = boxes.map((box) => box!.y + box!.height / 2);
-                expect(Math.abs(linkMiddle - buttonMiddle), `${width}: the two on one row`).toBeLessThan(4);
             }
             await page.getByTestId('logout-button').click();
             await expect(bar).toHaveAttribute('data-state', 'signed_in');
-            for (const width of [1280, 768, 375]) {
+            // Every other notice, told to the bar as the demo's backend tells it, with the names this recording has.
+            const indexes = await page.evaluate(() => ((globalThis as unknown as {__LF_DEMO_MANIFEST__: {indexes?: Array<{name: string}>}}).__LF_DEMO_MANIFEST__.indexes ?? []).map(({name}) => name));
+            expect(indexes, 'premise: the recording names the indexes it has').not.toEqual([]);
+            const notices: DemoNotice[] = [
+                {kind: 'signed_in'},
+                {kind: 'period', start: '2026-12-11', end: '2027-11-28'},
+                {kind: 'series'},
+                {kind: 'currency', currencies: CURRENCIES},
+                {kind: 'curve', indexes},
+                {kind: 'window', of: 'return'},
+                {kind: 'window', of: 'risk'},
+                {kind: 'filter'},
+                {kind: 'example'},
+                {kind: 'download'},
+                {kind: 'missing'},
+                {kind: 'read_only'},
+            ];
+            for (const width of [1280, 768, 640, 375, 360]) {
                 await page.setViewportSize({width, height: 812});
-                await expect(button, `${width}, under a notice`).toBeVisible({visible: width >= 640});
-                await expect(whole, `${width}, under a notice: its sentence`).toBeVisible();
-                await expect(short).toHaveCount(0);
-                await fits(`${width}, under a notice`);
+                for (const notice of notices) {
+                    await page.evaluate(([name, detail]) => window.dispatchEvent(new CustomEvent(name as string, {detail})), [DEMO_NOTICE_EVENT, notice] as const);
+                    await expect(bar).toHaveAttribute('data-state', notice.kind);
+                    await expect(short).toHaveCount(0);
+                    await expect(whole).toHaveCount(['missing', 'read_only'].includes(notice.kind) ? 0 : 1);
+                    await fits(`${width}, under «${notice.kind}»`);
+                    // What the page is about stays the most of a phone's screen.
+                    expect((await bar.boundingBox())!.height, `${width}, under «${notice.kind}»: the height of the bar`).toBeLessThan(812 / 6);
+                }
             }
             expect([...wrong, ...(await missing(page))]).toEqual([]);
         });
