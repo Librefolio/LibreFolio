@@ -20,8 +20,8 @@ On a `managed` instance the owner receives two links by email only: the one that
 `GET /api/v1/panel/status` gives the state of the link in `owner_link`, or `null` when no link waits.
 
 - **`null` after a restore does not mean the owner is back in.** A **Forgot Password?** request, from anyone who knows the owner's address, cancels the restore's link, expired or not. `owner_link` never shows the link of that request.
-- **A restore that keeps [the password of the backup](../../backup_restore/restore_app.md#restore-owner) sends no link**: `owner_link` is `null`, and this command answers `no_pending_link`.
 - **If the email of that request does not go, its link is cancelled too.** The owner has no link and no password, and this command answers `no_pending_link`. Once the email works, the owner uses **Forgot Password?** again.
+- **A restore that keeps [the password of the backup](../../backup_restore/restore_app.md#restore-owner) sends no link**: `owner_link` is `null`, and this command answers `no_pending_link`.
 
 ??? info "`sent` is `false`, but the email went"
 

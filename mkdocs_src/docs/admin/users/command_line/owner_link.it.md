@@ -20,8 +20,8 @@ Su un'istanza `managed` il proprietario riceve due link solo per email: quello c
 `GET /api/v1/panel/status` dà lo stato del link in `owner_link`, oppure `null` quando nessun link è in attesa.
 
 - **`null` dopo un ripristino non significa che il proprietario sia rientrato.** Una richiesta di **Password dimenticata?**, da parte di chiunque conosca l'indirizzo del proprietario, annulla il link del ripristino, scaduto o no. `owner_link` non mostra mai il link di quella richiesta.
-- **Un ripristino che tiene [la password del backup](../../backup_restore/restore_app.md#restore-owner) non invia nessun link**: `owner_link` è `null`, e questo comando risponde `no_pending_link`.
 - **Se l'email di quella richiesta non parte, anche il suo link viene annullato.** Il proprietario non ha né link né password, e questo comando risponde `no_pending_link`. Quando l'email funziona, il proprietario usa di nuovo **Password dimenticata?**.
+- **Un ripristino che tiene [la password del backup](../../backup_restore/restore_app.md#restore-owner) non invia nessun link**: `owner_link` è `null`, e questo comando risponde `no_pending_link`.
 
 ??? info "`sent` è `false`, ma l'email è partita"
 

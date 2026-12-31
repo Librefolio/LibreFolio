@@ -68,8 +68,8 @@ by one, in the caller's transaction, and does not commit: the caller commits it 
   → the same function; with email links working, the confirmation link of the new address
   (`email_change.confirm_profile_change()`). See [Changing the Email](#email-change).
 - **The link ends all sessions**, because it is spent from the new address, not from a session.
-- **Owner assignment.** The account gets the owner's address and an unusable password until the owner chooses one
-  with the link.
+- **Owner assignment.** The account gets the owner's address. Its password becomes unusable until the owner chooses one
+  with the link; when the owner proved it at the confirmation of the restore, it stays and no link is sent.
 
 ### ➕ One increment in SQL {: #session-version-increment }
 
