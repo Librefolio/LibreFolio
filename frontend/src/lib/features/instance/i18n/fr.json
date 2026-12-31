@@ -82,9 +82,9 @@
       "adminHint": "Administrateur : lancez ./dev.py backup pending sur le serveur : il dit ce qui s'est passé et quoi faire.",
       "autoReload": "Cette page se recharge d'elle-même dès que LibreFolio sert à nouveau les données.",
       "support": "Contacter l'assistance",
-      "ownerTitle": "Le compte du propriétaire n'est pas prêt",
-      "ownerMessage": "Les données ont été restaurées, mais le propriétaire n'a pas encore son compte : LibreFolio n'en affiche aucune tant que votre administrateur ne l'a pas défini.",
-      "ownerAdminHint": "Administrateur : arrêtez LibreFolio, lancez ./dev.py backup pending pour redéfinir le compte du propriétaire, puis relancez LibreFolio.",
+      "ownerTitle": "Le compte du titulaire n'est pas prêt",
+      "ownerMessage": "Les données ont été restaurées, mais le titulaire n'a pas encore son compte : LibreFolio n'en affiche aucune tant que votre administrateur ne l'a pas défini.",
+      "ownerAdminHint": "Administrateur : arrêtez LibreFolio, lancez ./dev.py backup pending pour redéfinir le compte du titulaire, puis relancez LibreFolio.",
       "supportMissing": "Pour retrouver vos données, contactez le fournisseur du service.",
       "docs": "Comment récupérer"
     },
