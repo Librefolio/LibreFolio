@@ -15,7 +15,8 @@ The owner of a restored managed instance chosen with their password, through the
    not close the sign-in of whoever does it. What is refused for another reason is not an attempt.
 3. A self-hosted instance: ``verify-password`` counts nothing, as before this lot.
 4. The report's ``owner_choice`` says for each account whether it has a password (``has_password``), and whether the
-   administrator who reads it may use one (``may_use_password``): the instance's owner now, nobody else.
+   administrator who reads it may use one (``may_use_password``): the instance's owner now, nobody else. On an instance that
+   records no owner, nobody: the link is the only way.
 
 How. The fixtures of ``test_backup_restore_apply.py`` and ``test_backup_restore.py`` are imported (an app of each test holds
 ``backup_router``, ``get_current_user`` overridden; the data directory of the routes under ``tmp_path``; fake check threads).
@@ -60,6 +61,8 @@ OWNER_EMAIL = "owner.161h@example.com"
 #: Who confirms: the instance's owner now, and another administrator.
 OWNER = SimpleNamespace(id=7, username="h1-owner", is_superuser=True, is_instance_owner=True)
 OTHER_ADMIN = SimpleNamespace(id=8, username="h1-admin", is_superuser=True, is_instance_owner=False)
+#: On an instance that records no owner: the administrator who holds the owner's address.
+UNRECORDED = SimpleNamespace(id=9, username="h1-unrecorded", email=OWNER_EMAIL, is_superuser=True, is_instance_owner=False)
 
 
 class Clock:
@@ -344,6 +347,24 @@ async def test_the_report_says_who_has_a_password_and_who_may_use_it(instance, d
         assert {candidate["username"]: candidate.get("has_password", "<missing>") for candidate in choice["candidates"]} == dict.fromkeys(cases.CANDIDATES_WITH_OWNER, True), f"[new] 161-H1: {choice['candidates']}"
     assert found == {OWNER.username: True, OTHER_ADMIN.username: False}, f"[new] 161-H1: the owner now, nobody else: {found}"
     print_success(f"{found}")
+
+
+@pytest.mark.asyncio
+async def test_with_no_owner_recorded_the_link_is_the_only_way(instance, head_archive, monkeypatch, limits):
+    """An instance that records no owner: to hold the owner's address is not enough to use a password of the backup. The report
+    does not offer it, the confirmation refuses it, and without it the confirmation goes on as before, with the link."""
+    print_section("161-H6: no owner recorded")
+    check = await a_check(instance, head_archive, monkeypatch)
+    choice = (await api.poll(check.stage_id, user=UNRECORDED)).json()["report"]["owner_choice"]
+    assert (choice["owner_email"], choice["may_use_password"]) == (OWNER_EMAIL, False), f"the owner is chosen, without a password: {choice}"
+    answers = [await check.confirm(password, user=UNRECORDED) for password in (RIGHT, WRONG)]
+    assert [code_of(answer) for answer in answers] == [(403, "owner_password_not_owner")] * 2, f"{[api.shown(answer) for answer in answers]}"
+    assert (check.record(), limits.restore.count((UNRECORDED.id, ADDRESS)), limits.by_address.count(ADDRESS)) == (None, 0, 0), "nothing confirmed, no attempt counted"
+    response = await check.confirm(None, user=UNRECORDED)
+    assert response.status_code == 202, f"without a password, confirmed: {api.shown(response)}"
+    record = check.record()
+    assert (record["owner_user_id"], record[PROVED]) == (check.ids["ada_admin"], False), f"the account chosen, by the link: {record}"
+    print_success("not offered, 403, then 202 by the link")
 
 
 def test_the_contract_names_the_password_and_the_new_refusals():

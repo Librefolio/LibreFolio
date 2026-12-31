@@ -20,8 +20,8 @@ En una instancia `managed` el propietario recibe dos enlaces solo por email: el 
 `GET /api/v1/panel/status` da el estado del enlace en `owner_link`, o `null` cuando no hay ningún enlace pendiente.
 
 - **`null` tras una restauración no significa que el propietario haya recuperado el acceso.** Una solicitud de **¿Olvidaste tu contraseña?**, de cualquiera que conozca la dirección del propietario, cancela el enlace de la restauración, caducado o no. `owner_link` nunca muestra el enlace de esa solicitud.
-- **Una restauración que conserva [la contraseña de la copia de seguridad](../../backup_restore/restore_app.md#restore-owner) no envía ningún enlace**: `owner_link` es `null`, y este comando responde `no_pending_link`.
 - **Si el email de esa solicitud no sale, su enlace también se cancela.** El propietario no tiene ni enlace ni contraseña, y este comando responde `no_pending_link`. Cuando el email funcione, el propietario usa de nuevo **¿Olvidaste tu contraseña?**.
+- **Una restauración que conserva [la contraseña de la copia de seguridad](../../backup_restore/restore_app.md#restore-owner) no envía ningún enlace**: `owner_link` es `null`, y este comando responde `no_pending_link`.
 
 ??? info "`sent` es `false`, pero el email salió"
 

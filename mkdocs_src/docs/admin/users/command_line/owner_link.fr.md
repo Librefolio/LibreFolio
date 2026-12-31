@@ -20,8 +20,8 @@ Sur une instance `managed`, le propriétaire reçoit deux liens uniquement par e
 `GET /api/v1/panel/status` donne l’état du lien dans `owner_link`, ou `null` lorsqu’aucun lien n’est en attente.
 
 - **`null` après une restauration ne signifie pas que le propriétaire a retrouvé son accès.** Une demande **Mot de passe oublié ?**, faite par quiconque connaît l’adresse du propriétaire, annule le lien de la restauration, expiré ou non. `owner_link` ne montre jamais le lien de cette demande.
-- **Une restauration qui garde [le mot de passe de la sauvegarde](../../backup_restore/restore_app.md#restore-owner) n’envoie aucun lien** : `owner_link` vaut `null`, et cette commande répond `no_pending_link`.
 - **Si l’e-mail de cette demande ne part pas, son lien est annulé aussi.** Le propriétaire n’a ni lien ni mot de passe, et cette commande répond `no_pending_link`. Une fois l’e-mail rétabli, le propriétaire utilise de nouveau **Mot de passe oublié ?**.
+- **Une restauration qui garde [le mot de passe de la sauvegarde](../../backup_restore/restore_app.md#restore-owner) n’envoie aucun lien** : `owner_link` vaut `null`, et cette commande répond `no_pending_link`.
 
 ??? info "`sent` vaut `false`, mais l’e-mail est parti"
 
