@@ -115,7 +115,8 @@ pause.
 
 2. Restart LibreFolio. With Docker Compose, run `docker compose up -d`.
 
-    Nothing is counted and nothing is refused. Every start logs a
+    Nothing is counted and nothing is refused. On a managed instance this includes the passwords of a backup tried
+    before a restore, otherwise limited to 10 wrong ones every 15 minutes. Every start logs a
     [warning](../configuration_security/startup_checks.md#startup-checks), with `accounts.login_limit` in `check`:
     `LIBREFOLIO_LOGIN_LIMIT=off: failed sign-ins are not limited; turn it back on unless this is a test instance`.
 

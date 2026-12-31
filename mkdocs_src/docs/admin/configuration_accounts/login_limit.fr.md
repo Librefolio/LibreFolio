@@ -83,7 +83,7 @@ Uniquement pour une instance de test dont les tests automatisés se connectent v
 
 2. Redémarrez LibreFolio. Avec Docker Compose, exécutez `docker compose up -d`.
 
-    Plus rien n’est compté et plus rien n’est refusé. Chaque démarrage journalise un [avertissement](../configuration_security/startup_checks.md#startup-checks), avec `accounts.login_limit` dans `check` : `LIBREFOLIO_LOGIN_LIMIT=off: failed sign-ins are not limited; turn it back on unless this is a test instance`.
+    Plus rien n’est compté et plus rien n’est refusé. Sur une instance gérée, cela vaut aussi pour les mots de passe d’une sauvegarde essayés avant une restauration, limités sinon à 10 erreurs toutes les 15 minutes. Chaque démarrage journalise un [avertissement](../configuration_security/startup_checks.md#startup-checks), avec `accounts.login_limit` dans `check` : `LIBREFOLIO_LOGIN_LIMIT=off: failed sign-ins are not limited; turn it back on unless this is a test instance`.
 
     La même vérification, à la demande, se trouve dans l’onglet **Sécurité** de **Paramètres › Administration** : un avertissement, compté dans le nombre affiché sur l’onglet, jusqu’à ce que la limitation soit réactivée («Sécurité» dans les [Paramètres globaux](../settings/security_tab.md)).
 
