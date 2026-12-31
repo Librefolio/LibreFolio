@@ -13,7 +13,7 @@ Dos tipos de cuenta esperan antes de poder iniciar sesión: una cuenta nueva que
 
 Con **Requerir verificación de correo electrónico** activado ([Configuración global](../settings/index.md)), una cuenta nueva espera hasta que su propietario confirme la dirección con el enlace que LibreFolio le envía por correo. Hasta entonces:
 
-- 🏷️ la fila muestra **Esperando verificación** en lugar de **Desactivada**, incluso después de que el enlace haya caducado. Pasa el cursor sobre el icono de información junto a la insignia, o haz clic en él, para ver la pista: *Su propietario aún no ha abierto el enlace de verificación: al iniciar sesión se ofrece enviar uno nuevo. Reactivar deja entrar a la cuenta de inmediato, sin el correo*;
+- 🏷️ la fila muestra **Esperando verificación** en lugar de **Desactivada**, incluso después de que el enlace haya caducado. Pasa el cursor sobre el icono de información junto a la insignia, o haz clic en él, para ver la pista: *Su propietario aún no ha abierto el enlace de verificación: al iniciar sesión puede pedir uno nuevo. Reactivar le deja entrar de inmediato, sin el correo*;
 - 📏 ocupa una plaza mientras su enlace está vigente: 24 horas después de que se envió el último enlace;
 - ✅ **Reactivar** la deja entrar de inmediato: puede iniciar sesión y los enlaces ya enviados dejan de funcionar.
 
