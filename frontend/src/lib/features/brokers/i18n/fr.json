@@ -310,7 +310,10 @@
       "returnPctUndefined": "Non définissable (valeur d'ouverture ≤ 0)",
       "freeRewardGain": "Des récompenses gratuites",
       "costUnknown": "Coût inconnu : le gain ne peut pas être calculé",
-      "freeRewardNoReturn": "Récompense gratuite : un gain sans coût n'a pas de pourcentage"
+      "freeRewardNoReturn": "Récompense gratuite : un gain sans coût n'a pas de pourcentage",
+      "netLine": "Net",
+      "aggregateNetReturn": "Rendement agrégé net",
+      "aggregateNetValue": "Valeur globale nette"
     },
     "createdInSystem": "Créé dans le Système",
     "deleteBlockedTitle": "Impossible de supprimer le courtier",

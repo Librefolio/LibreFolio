@@ -3,6 +3,8 @@
 Welcome to LibreFolio! In a few steps you create your account, take a quick tour and import your first broker
 statement: your dashboard then fills up by itself.
 
+Want a look first? **[Try the demo](../try-the-demo.md)** in your browser, with nothing to install.
+
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="dashboard" data-name="main"
          alt="The Dashboard with a portfolio in it: the period cards at the top, Cash Balances, the Portfolio Growth chart and the Asset Allocation donut">

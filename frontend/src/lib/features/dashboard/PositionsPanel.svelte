@@ -46,6 +46,7 @@
     import ContributionTable from './ContributionTable.svelte';
     import type {PointedPosition} from './rowPointing';
     import OtherPeriodEffectsTable from './OtherPeriodEffectsTable.svelte';
+    import {writtenEffects} from './performanceChartLabels';
     import PerformanceChart from './PerformanceChart.svelte';
     import PositionsReturnChart from './PositionsReturnChart.svelte';
     import AllocationPanel from './AllocationPanel.svelte';
@@ -338,7 +339,7 @@
     /** Performance shows open+closed positions together — Status is a filterable
      *  column inside ContributionTable/PerformanceChart, not a panel-level toggle. */
     let contributionPositions = $derived(contribution?.positions ?? []);
-    let otherEffects = $derived(contribution?.other_effects ?? []);
+    let otherEffects = $derived(writtenEffects(contribution?.other_effects ?? [], displayCurrency));
 
     /** The positions sold out inside the period: they are no longer holdings, but the Portfolio table lists them last (FB-13) — except those that moved to another broker of the report (T1). */
     let soldPositions = $derived(

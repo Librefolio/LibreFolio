@@ -105,7 +105,19 @@ def test_linked_taxes_are_summed_by_income_at_the_brokers_share():
     ]
     shares = {1: D("1"), 2: D("0.5")}
 
-    assert coupon_calendar.linked_taxes(transactions, shares) == {10: D("8.0"), 20: D("1.0")}
+    assert coupon_calendar.linked_taxes(transactions, shares) == {10: {"EUR": D("8.0")}, 20: {"EUR": D("1.0")}}
+
+
+def test_linked_taxes_keep_each_currency_apart():
+    transactions = [_tx(10, TransactionType.INTEREST, "100", currency="USD"), _tx(11, TransactionType.TAX, "-12.50", parent=10), _tx(12, TransactionType.TAX, "-3", parent=10, currency="USD")]
+
+    assert coupon_calendar.linked_taxes(transactions, {1: D("1")}) == {10: {"EUR": D("12.50"), "USD": D("3")}}, "PF-H2: never 15.50 of nothing"
+
+
+def test_the_net_of_an_income_is_unknown_with_a_tax_unknown():
+    assert coupon_calendar.net_of_taxes(D("100"), [D("3"), D("13.75")]) == D("83.25")
+    assert coupon_calendar.net_of_taxes(D("100"), []) == D("100")
+    assert coupon_calendar.net_of_taxes(D("100"), [D("3"), None]) is None
 
 
 def test_the_portfolio_coupon_calendar_keeps_no_tax_loop_of_its_own():

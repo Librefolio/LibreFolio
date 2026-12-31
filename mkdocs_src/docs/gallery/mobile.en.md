@@ -214,6 +214,7 @@ Drill into a single asset's FIFO lots — WAC vs. market price, custody timeline
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-table" data-title="📋 Unified Lots Table" alt="Dashboard FIFO Lots Analysis — Unified Lots Table">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-comparison-chart" data-title="💰 Value Comparison" alt="Dashboard FIFO Lots Analysis — Value Comparison Chart">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-comparison-chart-return" data-title="📊 Return Comparison" alt="Dashboard FIFO Lots Analysis — Return Comparison Chart">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-net-line" data-title="➖ Net Line" alt="Dashboard FIFO Lots Analysis — Return After Fees and Taxes">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-custody-modal" data-title="🧾 Lot Detail Modal" alt="Dashboard FIFO Lots Analysis — Lot Detail Modal">
 </div>
 

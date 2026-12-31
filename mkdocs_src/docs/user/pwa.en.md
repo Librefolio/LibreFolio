@@ -21,8 +21,8 @@ it opens like a native app, from its own icon, without an app store.
 !!! note "Online Only"
 
     The app needs a connection to your LibreFolio server: there is no offline mode — your data
-    lives on your server. If you open the app while the server cannot be reached, a
-    **Server Unreachable** page appears and tries again by itself.
+    lives on your server. If you open the app while the server cannot be reached, or does not answer
+    within 15 seconds, a **Server Unreachable** page appears and tries again by itself.
 
 ---
 

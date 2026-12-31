@@ -53,7 +53,7 @@ class AssetCRUDService(AssetListMixin, AssetPatchMixin, AssetMergeMixin):
             FABulkAssetCreateResponse with per-item results
         """
         results: list[FAAssetCreateResult] = []
-        today = await profile_today(session) if any(item.profile for item in assets) else None
+        today = await profile_today(session) if any(item.profile or item.profile_since for item in assets) else None
 
         for item in assets:
             try:

@@ -213,6 +213,7 @@ Approfondisci i lotti FIFO di un singolo asset — PMC vs. prezzo di mercato, cr
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-table" data-title="📋 Tabella lotti unificata" alt="Analisi lotti FIFO della Dashboard — Tabella lotti unificata">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-comparison-chart" data-title="💰 Confronto valore" alt="Analisi lotti FIFO della Dashboard — Grafico confronto valore">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-comparison-chart-return" data-title="📊 Confronto rendimento" alt="Analisi lotti FIFO della Dashboard — Grafico confronto rendimento">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-net-line" data-title="➖ Linea al netto" alt="Analisi lotti FIFO della dashboard — Rendimento dopo commissioni e imposte">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-custody-modal" data-title="🧾 Modale dettaglio lotto" alt="Analisi lotti FIFO della Dashboard — Modale dettaglio lotto">
 </div>
 
@@ -573,12 +574,12 @@ Quando al backup di sicurezza può mancare lo spazio: i backup che il ripristino
     <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="Rapporto di ripristino: backup da eliminare (Admin)">
 </div>
 
-### 🗝️ Il proprietario di un'istanza gestita (Admin)
+### 🗝️ Il titolare di un'istanza gestita (Admin)
 
-Su un'istanza gestita, l'ultima domanda prima del ripristino: quale account del backup diventa del proprietario, e la sua password.
+Su un'istanza gestita, l'ultima domanda prima del ripristino: quale account del backup diventa del titolare, e la sua password.
 
 <div class="screenshot-container mobile">
-    <img class="gallery-img" data-category="settings" data-name="restore-owner" alt="Il proprietario di un'istanza gestita (Admin)">
+    <img class="gallery-img" data-category="settings" data-name="restore-owner" alt="Il titolare di un'istanza gestita (Admin)">
 </div>
 
 ### ⏳ Ripristino in attesa di spazio (Admin)

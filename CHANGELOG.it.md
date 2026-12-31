@@ -45,6 +45,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - La guida spiega il profilo di un asset nel tempo: il giorno da cui un valore è vero, come correggere una riga e le versioni per data.
 - Senza la data di godimento, la card «Cedole» di un'obbligazione elenca le cedole passate dal giorno del suo primo prezzo salvato, e una riga dice che cosa manca.
 
+#### 🧮 Analisi dei lotti
+
+- **I lotti dopo commissioni e imposte.** Il grafico che confronta valore e rendimento dei lotti ha una linea in più, tratteggiata, «Al netto»: quello che resta dei lotti insieme dopo commissioni e imposte. Passaci sopra per leggere quanto ha tolto ciascuna. Compare solo quando i lotti ne hanno, e si interrompe nei giorni in cui un costo non ha un tasso di cambio.
+
 #### 📉 Analisi del rischio
 
 - Con un benchmark scelto, la scheda Rischio mostra come è andato il portafoglio rispetto a esso — la differenza nel periodo, il tracking error e l'information ratio — sotto «Confrontato con», e il laboratorio degli asset mostra gli stessi tre come colonne, un valore per asset. Il calo peggiore ora dice il giorno in cui è stato recuperato, e gli scenari di stress dicono di che cosa parlano.
@@ -97,7 +101,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Un file `SECURITY.md` spiega come segnalare una vulnerabilità; le segnalazioni vengono analizzate il prima possibile.
 - La guida ha una pagina Privacy: nessuna analisi di utilizzo, nessun cookie, e l'elenco di ciò che la guida conserva nel tuo browser.
-- Per i fornitori di hosting: il pannello di hosting ora segnala lo spazio occupato dai backup, lo spazio contato nel limite di archiviazione, quando i dati sono cambiati l'ultima volta e se il link di recupero del proprietario è stato inviato per email.
+- Per i fornitori di hosting: il pannello di hosting ora segnala lo spazio occupato dai backup, lo spazio contato nel limite di archiviazione, quando i dati sono cambiati l'ultima volta e se il link di recupero del titolare è stato inviato per email.
 - Backup: un backup sigillato dice quante persone possono aprirlo («Sigillato · apribile da 2 persone»).
 - **Un disco quasi pieno rifiuta ciò che lo riempirebbe**: con un limite di spazio o senza, un caricamento, un report del broker, un backup avviato a mano o un ripristino vengono rifiutati quando lascerebbero meno di 64 MB liberi sul disco; il messaggio dice quanto liberare.
 - **Un controllo senza spazio dice quanto liberare.** Quando nella cartella di lavoro manca lo spazio per controllare un archivio, la scheda del ripristino dice quanto spazio liberare lì prima di controllarlo di nuovo.
@@ -110,9 +114,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🛠️ Server, API e riga di comando
 
 - **Per i pannelli di hosting e gli script**: la riga di `backup pending --json` dice anche se è conservato un backup di sicurezza e quando è stato fatto il più recente (`newest_safety_backup`), pure quando lo stato del ripristino non si può leggere, e che `--recover previous` non sposta dati (`previous_moves_data`).
-- **Per i pannelli di hosting e gli script: perché il proprietario non ha un account dopo un ripristino.** La riga di `backup pending --json` e `GET /api/v1/panel/status` (in `restore`) danno `owner_refusal`, una parola come `email_taken` o `no_account`, oppure `null`. Mai un nome o un indirizzo.
-- **Istanze gestite: `backup pending --recover new_owner` crea un account per il proprietario** quando nei dati ripristinati non c'è nessuno da prendere al suo posto. Mostra il nome utente e l'indirizzo, e chiede prima di scrivere; uno script aggiunge `--yes`. Il proprietario riceve per email un link con cui scegliere una password, e ogni altro account resta com'è.
-- **Per i pannelli di hosting: se il proprietario ha confermato il suo indirizzo.** `GET /api/v1/panel/status` dà `owner_email_confirmed`: `true` quando il proprietario usa un link inviato per email all'indirizzo di `LIBREFOLIO_ADMIN_EMAIL`, anche quello chiesto con **Password dimenticata?**, `false` fino ad allora, `null` quando non si può dire nulla. Mai l'indirizzo.
+- **Per i pannelli di hosting e gli script: perché il titolare non ha un account dopo un ripristino.** La riga di `backup pending --json` e `GET /api/v1/panel/status` (in `restore`) danno `owner_refusal`, una parola come `email_taken` o `no_account`, oppure `null`. Mai un nome o un indirizzo.
+- **Istanze gestite: `backup pending --recover new_owner` crea un account per il titolare** quando nei dati ripristinati non c'è nessuno da prendere al suo posto. Mostra il nome utente e l'indirizzo, e chiede prima di scrivere; uno script aggiunge `--yes`. Il titolare riceve per email un link con cui scegliere una password, e ogni altro account resta com'è.
+- **Per i pannelli di hosting: se il titolare ha confermato il suo indirizzo.** `GET /api/v1/panel/status` dà `owner_email_confirmed`: `true` quando il titolare usa un link inviato per email all'indirizzo di `LIBREFOLIO_ADMIN_EMAIL`, anche quello chiesto con **Password dimenticata?**, `false` fino ad allora, `null` quando non si può dire nulla. Mai l'indirizzo.
 
 ### 🔄 Modifiche
 
@@ -220,6 +224,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Moduli e tabelle usano i colori dei grafici**: una coppia da scollegare, una misura e la linea di anteprima dei prezzi o dei tassi che stai modificando hanno tutte lo stesso viola; nella finestra che unisce due transazioni la seconda è granata; le fasi di «Come si distribuisce il tempo» hanno nuovi colori. Tutti si leggono bene nei due temi. Quando colleghi un evento, dividendi e interessi hanno il colore che hanno nei grafici.
 - Un nome troppo lungo per il suo spazio, in una tabella o in una card, ora finisce con i puntini di sospensione (…) invece di essere tagliato a metà di una lettera. Continua a scorrere da solo per mostrarsi per intero, a meno che il sistema non chieda di ridurre il movimento.
 - L'app si ferma meno mentre calcola: ripulisce la memoria più di rado, quindi le pause sono meno e più brevi, e i calcoli lunghi finiscono prima.
+- **La pagina «Server non raggiungibile» compare in più casi**: anche quando un proxy risponde al posto di un server spento, e dopo 15 secondi senza risposta, invece di una pagina bianca. Come prima, l'app si apre da sola appena il server torna.
 
 #### 📈 Grafici
 
@@ -244,6 +249,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - **È il tuo server a cercare le nuove versioni**: l'app nel browser non contatta più GitHub.
 - **I limiti sui tentativi seguono il tempo reale.** Dopo troppi accessi sbagliati l'attesa continua anche a server spento o sospeso, e un riavvio non la interrompe più. I limiti orari sulle email funzionano allo stesso modo. Con più processi del server, il conteggio è uno solo per tutti.
+- **Un link di attivazione che non funziona più, su un'istanza gestita**, dice che cosa fare: entrare, o usare «Password dimenticata?», se è già stato usato; scrivere all'assistenza negli altri casi. Non nomina più un comando del server.
 
 #### 🐳 Docker, backup e documentazione
 
@@ -252,7 +258,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - I backup e le verifiche di ripristino ora lavorano in una cartella fuori dalla cartella dei dati (`LIBREFOLIO_WORK_DIR`, di default nella cartella temporanea del sistema), e i font dei PDF stanno in una cache fuori da essa (`LIBREFOLIO_CACHE_DIR`). Il disco dei dati contiene solo i tuoi dati e i backup che conservi.
 - **Un ripristino non chiede più una seconda copia dei dati sul disco.** L'avvio che lo applica fa prima un backup di sicurezza dei dati di adesso, poi mette al loro posto le cartelle ripristinate. Se viene interrotto, l'avvio successivo rimette i tuoi dati da quel backup di sicurezza, che sparisce quando il ripristino è concluso. La conferma mostra quanto spazio occupa; senza spazio il ripristino aspetta e lo dice.
 - **L'immagine Docker fa ripartire LibreFolio sul posto dopo un ripristino**, senza fermare il container, anche con più worker.
-- **Istanze gestite: i link del proprietario, per la conferma dell'indirizzo e per la password, non finiscono mai nel log.** Se l'email non parte, `./dev.py user owner-link` manda un nuovo link senza riavvio. `GET /api/v1/panel/status` dà `owner_link`: se il link è stato inviato e se è scaduto, oppure `null`.
+- **Istanze gestite: i link del titolare, per la conferma dell'indirizzo e per la password, non finiscono mai nel log.** Se l'email non parte, `./dev.py user owner-link` manda un nuovo link senza riavvio. `GET /api/v1/panel/status` dà `owner_link`: se il link è stato inviato e se è scaduto, oppure `null`.
 - La guida ora mostra i loghi di banche, broker e fonti dei prezzi da copie sue, quindi aprire una pagina non contatta più i loro siti (tranne pochi che non permettono la copia).
 - **Un arresto lento non viene più scambiato per un guasto.** Quando il server non si ferma entro il budget di arresto, anche nel riavvio che applica un ripristino, ora termina con stato di uscita 75 invece di 1. Se uno script o un supervisore legge quello stato, aggiornalo; la guida li elenca tutti.
 - **Un ripristino confermato vale 24 ore**: se LibreFolio non viene riavviato entro quel tempo, non viene applicato e i dati restano come sono.
@@ -267,6 +273,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - La guida online è molto più leggera: pubblica gli screenshot solo in WebP. Chi usa ancora un'immagine light 1.2.1 o precedente non vede più gli screenshot nella guida finché non aggiorna.
 - I diagrammi della guida e i suoi riquadri di nota, consiglio, esempio, attenzione e pericolo seguono i colori dell'app in entrambi i temi, e i suoi grafici si leggono anche in quello scuro.
 - Il controllo dell'immagine nella guida (**Verificare l'immagine che scaricate**) ora chiede il repository, il workflow di rilascio e la versione: una nightly non passa più per una release. Se lo esegue un tuo script, aggiornane il comando.
+- **Istanze gestite: dieci password sbagliate di un backup chiudono la verifica per un po'.** `POST /api/v1/backup/restore/stage/{stage_id}/verify-password` ora risponde `429` con `Retry-After` dopo dieci sbagliate in 15 minuti, contate insieme a quelle della conferma. Se un tuo script la chiama, fallo aspettare quel tempo.
 
 #### 🛠️ Server, API e riga di comando
 
@@ -350,6 +357,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Dashboard e pagina del broker, scheda Transazioni**: se l'elenco non si poteva leggere, niente lo diceva, e cambiando periodo o broker restavano le righe di prima. Ora la scheda dice «Non è stato possibile caricare i dati.», con **Riprova**.
 - **Dashboard e pagina del broker, «Aggiorna»**: se falliva, il messaggio mostrava le parole tecniche della richiesta (come «Request failed with status code 500»). Ora mostra il motivo dato dal server, quando c'è.
 - **«Le tue posizioni», Periodo, vista a barre, sul telefono**: i nomi degli asset, le parole «Aperte» e «Chiuse» e il titolo degli altri effetti erano neri in tutti e due i temi, illeggibili in quello scuro. Ora prendono i colori del tema, e gli importi non finiscono più sotto «Aperte» e «Chiuse».
+- «Altri effetti del periodo» non elenca più un residuo di riconciliazione che si arrotonda a zero, come -0,002 €.
+- Quando le transazioni della Dashboard o di un broker non si possono aggiornare, il messaggio nomina il pulsante che c'è davvero, «Aggiorna».
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -456,6 +465,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Pagina del broker, scheda «Info»**: lo stato del conto («Attivo» o «Chiuso») è mostrato nella tua lingua.
 - Il testo più chiaro ora si legge bene anche su una riga selezionata, su un badge grigio e su un pannello sotto il mouse, dove era troppo debole.
 - **Un periodo scelto con il suo pulsante arriva sempre a oggi**: «1A», «YTD», «Tutti» o una durata a tua scelta ora avanzano con il giorno, anche con la pagina lasciata aperta oltre la mezzanotte, riaprendola, con **Aggiorna** o, negli elenchi, con **Ricarica Tutto**. Prima le date restavano quelle del giorno in cui le avevi scelte. Le date scelte a mano non si spostano mai.
+- Avvisi sui dati: sul telefono l'icona resta accanto alla prima parola del messaggio, invece che da sola sulla riga sopra.
 
 #### 📈 Grafici
 
@@ -524,9 +534,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - **`./dev.py db` lavora sul database che indica**: con `LIBREFOLIO_TEST_MODE` attiva, o con `.env` e shell impostati in modo diverso, `db create-clean` poteva eliminare un database e ricrearne un altro.
 - **I comandi `./dev.py db` e un server che si avvia non modificano più insieme lo stesso database**: `db upgrade` aspetta la fine della migrazione del server; `db downgrade` e `db create-clean` rifiutano e non cambiano nulla.
-- **Istanze gestite: `user reassign-owner` riapre anche un'istanza il cui ripristino non era riuscito a dare un account al proprietario.** Dopo il comando la pagina «L'account del titolare non è pronto» restava, perché il ripristino conservava ancora il rifiuto: ora basta un riavvio.
-- **L'account del proprietario dopo un ripristino: `backup pending --recover owner` prende l'account che ha l'indirizzo del proprietario** quando quello scelto al ripristino non c'è più. Prima riprovava quello mancante, a vuoto. La riga di `backup pending --json` lo dice con `owner_changed`.
-- **Istanze gestite: un secondo ripristino non riapre più un'istanza che aspetta il proprietario.** Confermato sopra un ripristino il cui proprietario non ha ancora un account, e poi annullato, da qualcuno o da un avvio, lasciava l'istanza aperta e nessuno dava un account al proprietario. Ora LibreFolio resta chiuso, e `backup pending` dice di nuovo che cosa serve al proprietario. Finché il secondo ripristino non finisce, `user reassign-owner` viene rifiutato.
+- **Istanze gestite: `user reassign-owner` riapre anche un'istanza il cui ripristino non era riuscito a dare un account al titolare.** Dopo il comando la pagina «L'account del titolare non è pronto» restava, perché il ripristino conservava ancora il rifiuto: ora basta un riavvio.
+- **L'account del titolare dopo un ripristino: `backup pending --recover owner` prende l'account che ha l'indirizzo del titolare** quando quello scelto al ripristino non c'è più. Prima riprovava quello mancante, a vuoto. La riga di `backup pending --json` lo dice con `owner_changed`.
+- **Istanze gestite: un secondo ripristino non riapre più un'istanza che aspetta il titolare.** Confermato sopra un ripristino il cui titolare non ha ancora un account, e poi annullato, da qualcuno o da un avvio, lasciava l'istanza aperta e nessuno dava un account al titolare. Ora LibreFolio resta chiuso, e `backup pending` dice di nuovo che cosa serve al titolare. Finché il secondo ripristino non finisce, `user reassign-owner` viene rifiutato.
 
 ### ⚠️ Modifiche incompatibili
 

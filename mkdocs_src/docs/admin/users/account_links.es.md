@@ -1,6 +1,6 @@
 # 📋 Enlaces de cuenta {: #account-links }
 
-Todos los enlaces de un solo uso de la instancia y su estado: invitaciones, enlaces para restablecer contraseña, verificaciones de correo electrónico, el enlace de configuración del primer administrador, el cambio de correo electrónico del propietario de una instancia gestionada y los cambios de dirección que los usuarios solicitaron desde su Perfil. El enlace en sí nunca se muestra aquí: solo se muestra una vez, cuando se crea.
+Todos los enlaces de un solo uso de la instancia y su estado: invitaciones, enlaces para restablecer contraseña, verificaciones de correo electrónico, el enlace de configuración del primer administrador, el cambio de correo electrónico del titular de una instancia gestionada y los cambios de dirección que los usuarios solicitaron desde su Perfil. El enlace en sí nunca se muestra aquí: solo se muestra una vez, cuando se crea.
 
 **Dónde:** **Usuarios**, sección **Enlaces de cuenta**, debajo de las cuentas.
 
@@ -37,4 +37,4 @@ El enlace deja de funcionar de inmediato y una invitación libera su plaza.
   cancela la solicitud: la cuenta conserva su dirección.
 - 👑 El enlace de configuración del administrador en espera se cancela desde su cuenta:
   [Cancelar su enlace de configuración](waiting.md#cancel-setup).
-- 🗝️ El cambio de correo electrónico del propietario de una instancia gestionada sigue la dirección que estableció el host: no se revoca aquí.
+- 🗝️ El cambio de correo electrónico del titular de una instancia gestionada sigue la dirección que estableció el host: no se revoca aquí.

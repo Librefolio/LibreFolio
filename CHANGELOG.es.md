@@ -45,6 +45,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - La guía explica el perfil de un activo en el tiempo: el día desde el que un valor es cierto, cómo corregir una fila y las versiones por fecha.
 - Sin la fecha de devengo, la tarjeta «Cupones» de un bono lista los cupones pasados desde el día de su primer precio guardado, y una línea dice qué falta.
 
+#### 🧮 Análisis de lotes
+
+- **Los lotes después de comisiones e impuestos.** El gráfico que compara el valor y la rentabilidad de los lotes tiene una línea más, discontinua, «Neto»: lo que queda de los lotes juntos después de comisiones e impuestos. Pasa el cursor por encima para leer cuánto se llevó cada uno. Aparece solo cuando los lotes tienen alguno, y se interrumpe los días en que un coste no tiene tipo de cambio.
+
 #### 📉 Análisis de riesgos
 
 - Con un índice de referencia elegido, la pestaña Riesgo muestra cómo le fue a la cartera frente a él — la diferencia en el periodo, el tracking error y el information ratio — bajo «Comparado con», y el laboratorio de activos muestra los mismos tres como columnas, un valor por activo. La peor caída ahora dice el día en que se recuperó, y los escenarios de estrés dicen de qué tratan.
@@ -97,7 +101,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Un archivo `SECURITY.md` explica cómo informar de una vulnerabilidad; los informes se analizan lo antes posible.
 - La guía tiene una página de Privacidad: sin analítica ni cookies, y la lista de lo que la guía guarda en tu navegador.
-- Para los proveedores de alojamiento: el panel de alojamiento ahora informa del espacio ocupado por las copias de seguridad, el espacio contado en el límite de almacenamiento, cuándo cambiaron los datos por última vez y si el enlace de recuperación del propietario se envió por correo.
+- Para los proveedores de alojamiento: el panel de alojamiento ahora informa del espacio ocupado por las copias de seguridad, el espacio contado en el límite de almacenamiento, cuándo cambiaron los datos por última vez y si el enlace de recuperación del titular se envió por correo.
 - Copias de seguridad: una copia sellada indica cuántas personas pueden abrirla («Sellada · la pueden abrir 2 personas»).
 - **Un disco casi lleno rechaza lo que lo llenaría**: con un límite de espacio o sin él, una subida de archivo, un informe del bróker, una copia de seguridad iniciada a mano o una restauración se rechazan cuando dejarían menos de 64 MB libres en el disco; el mensaje indica cuánto liberar.
 - **Una comprobación sin espacio dice cuánto liberar.** Cuando a la carpeta de trabajo le falta espacio para comprobar un archivo, la tarjeta de restauración indica cuánto espacio liberar allí antes de comprobarlo de nuevo.
@@ -110,9 +114,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🛠️ Servidor, API y línea de comandos
 
 - **Para los paneles de hosting y los scripts**: la línea de `backup pending --json` dice también si se conserva una copia de seguridad previa y cuándo se hizo la más reciente (`newest_safety_backup`), incluso cuando el estado de la restauración no se puede leer, y que `--recover previous` no mueve datos (`previous_moves_data`).
-- **Para los paneles de alojamiento y los scripts: por qué el propietario no tiene cuenta tras una restauración.** La línea de `backup pending --json` y `GET /api/v1/panel/status` (en `restore`) dan `owner_refusal`, una palabra como `email_taken` o `no_account`, o `null`. Nunca un nombre ni una dirección.
-- **Instancias gestionadas: `backup pending --recover new_owner` crea una cuenta para el propietario** cuando en los datos restaurados no hay nadie a quien tomar por él. Muestra el nombre de usuario y la dirección, y pregunta antes de escribir; un script añade `--yes`. El propietario recibe por correo un enlace para elegir una contraseña, y todas las demás cuentas quedan como están.
-- **Para los paneles de alojamiento: si el propietario ha confirmado su dirección.** `GET /api/v1/panel/status` da `owner_email_confirmed`: `true` cuando el propietario usa un enlace enviado por correo a la dirección de `LIBREFOLIO_ADMIN_EMAIL`, también el pedido con **¿Olvidaste tu contraseña?**, `false` hasta entonces, `null` cuando no se puede decir nada. Nunca la dirección.
+- **Para los paneles de alojamiento y los scripts: por qué el titular no tiene cuenta tras una restauración.** La línea de `backup pending --json` y `GET /api/v1/panel/status` (en `restore`) dan `owner_refusal`, una palabra como `email_taken` o `no_account`, o `null`. Nunca un nombre ni una dirección.
+- **Instancias gestionadas: `backup pending --recover new_owner` crea una cuenta para el titular** cuando en los datos restaurados no hay nadie a quien tomar por él. Muestra el nombre de usuario y la dirección, y pregunta antes de escribir; un script añade `--yes`. El titular recibe por correo un enlace para elegir una contraseña, y todas las demás cuentas quedan como están.
+- **Para los paneles de alojamiento: si el titular ha confirmado su dirección.** `GET /api/v1/panel/status` da `owner_email_confirmed`: `true` cuando el titular usa un enlace enviado por correo a la dirección de `LIBREFOLIO_ADMIN_EMAIL`, también el pedido con **¿Olvidaste tu contraseña?**, `false` hasta entonces, `null` cuando no se puede decir nada. Nunca la dirección.
 
 ### 🔄 Cambios
 
@@ -220,6 +224,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Los formularios y las tablas usan los colores de los gráficos**: un par que vas a separar, una medida y la línea de vista previa de los precios o tipos que estás editando tienen todos el mismo violeta; en la ventana que une dos transacciones, la segunda es granate; las fases de «Reparto del tiempo» tienen nuevos colores. Todos se leen bien en los dos temas. Cuando enlazas un evento, los dividendos y los intereses tienen el color que tienen en los gráficos.
 - Un nombre demasiado largo para su sitio, en una tabla o en una tarjeta, ahora termina con puntos suspensivos (…) en lugar de quedar cortado a media letra. Sigue desplazándose solo para mostrarse entero, salvo que tu sistema pida reducir el movimiento.
 - La aplicación se detiene menos mientras calcula: limpia su memoria con menos frecuencia, así que las pausas son menos y más cortas, y los cálculos largos terminan antes.
+- **La página «Servidor inaccesible» aparece en más casos**: también cuando un proxy responde en lugar de un servidor apagado, y tras 15 segundos sin respuesta, en vez de una página en blanco. Como antes, la aplicación se abre sola en cuanto el servidor vuelve.
 
 #### 📈 Gráficos
 
@@ -244,6 +249,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - **Ahora es tu servidor el que busca versiones nuevas**: la aplicación en el navegador ya no contacta con GitHub.
 - **Los límites de intentos siguen el tiempo real.** Tras demasiados inicios de sesión fallidos, la espera continúa aunque el servidor esté apagado o suspendido, y un reinicio ya no la interrumpe. Los límites por hora de los correos funcionan igual. Con varios procesos del servidor, todos comparten un único recuento.
+- **Un enlace de activación que ya no funciona, en una instancia gestionada**, dice qué hacer: entrar, o usar «¿Olvidaste tu contraseña?», si ya se usó; escribir a soporte en los demás casos. Ya no menciona un comando del servidor.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
@@ -252,7 +258,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Las copias de seguridad y las comprobaciones de restauración trabajan ahora en una carpeta fuera de la carpeta de datos (`LIBREFOLIO_WORK_DIR`, por defecto en la carpeta temporal del sistema), y las fuentes de los PDF se guardan en una caché fuera de ella (`LIBREFOLIO_CACHE_DIR`). El disco de datos solo contiene tus datos y las copias que conservas.
 - **Una restauración ya no necesita una segunda copia de tus datos en el disco.** El arranque que la aplica hace primero una copia de seguridad previa de los datos actuales y luego coloca las carpetas restauradas. Si se interrumpe, el arranque siguiente devuelve tus datos desde esa copia de seguridad, que se borra cuando la restauración termina. La confirmación muestra cuánto espacio ocupa; sin espacio, la restauración espera y lo dice.
 - **La imagen Docker vuelve a arrancar LibreFolio en el sitio tras una restauración**, sin detener el contenedor, también con varios workers.
-- **Instancias gestionadas: los enlaces del propietario, para confirmar su dirección y para su contraseña, nunca se escriben en el registro.** Si el correo no sale, `./dev.py user owner-link` envía un enlace nuevo sin reiniciar. `GET /api/v1/panel/status` da `owner_link`: si el enlace se envió y si ha caducado, o `null`.
+- **Instancias gestionadas: los enlaces del titular, para confirmar su dirección y para su contraseña, nunca se escriben en el registro.** Si el correo no sale, `./dev.py user owner-link` envía un enlace nuevo sin reiniciar. `GET /api/v1/panel/status` da `owner_link`: si el enlace se envió y si ha caducado, o `null`.
 - La guía ahora muestra los logotipos de bancos, brókeres y fuentes de precios desde sus propias copias, así que abrir una página ya no contacta con sus sitios (salvo unos pocos que no permiten la copia).
 - **Una parada lenta ya no se confunde con un fallo.** Cuando el servidor no se detiene dentro de su presupuesto de apagado, también en el reinicio que aplica una restauración, ahora termina con estado de salida 75 en lugar de 1. Si un script o un supervisor lee ese estado, actualízalo; la guía los enumera todos.
 - **Una restauración confirmada vale 24 horas**: si LibreFolio no se reinicia antes, no se aplica y los datos quedan como están.
@@ -267,6 +273,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - La guía en línea pesa mucho menos: publica sus capturas solo en WebP. Con una imagen ligera 1.2.1 o anterior, la guía no muestra capturas hasta que actualices.
 - Los diagramas de la guía y sus recuadros de nota, consejo, ejemplo, advertencia y peligro siguen los colores de la app en los dos temas, y sus gráficos se leen bien en el oscuro.
 - La comprobación de la imagen en la guía (**Verificar la imagen que descargas**) pide ahora el repositorio, el workflow de publicación y la versión: una nightly ya no pasa por una versión publicada. Si la ejecuta un script tuyo, actualiza su comando.
+- **Instancias gestionadas: diez contraseñas erróneas de una copia de seguridad cierran la comprobación por un rato.** `POST /api/v1/backup/restore/stage/{stage_id}/verify-password` responde ahora `429` con `Retry-After` tras diez erróneas en 15 minutos, contadas junto con las de la confirmación. Si un script tuyo la llama, haz que espere ese tiempo.
 
 #### 🛠️ Servidor, API y línea de comandos
 
@@ -350,6 +357,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Panel y página del bróker, pestaña Transacciones**: cuando la lista no se podía leer, nada lo decía, y al cambiar el periodo o los brókers seguían las filas anteriores. Ahora la pestaña dice «No se han podido cargar los datos.», con **Reintentar**.
 - **Panel y página del bróker, «Actualizar»**: cuando fallaba, el mensaje mostraba las palabras técnicas de la petición (como «Request failed with status code 500»). Ahora muestra el motivo que da el servidor, cuando lo hay.
 - **«Tus posiciones», Periodo, vista de barras, en el teléfono**: los nombres de los activos, las palabras «Abiertas» y «Cerradas» y el título de los otros efectos estaban en negro en los dos temas, ilegibles en el oscuro. Ahora toman los colores del tema, y los importes ya no quedan debajo de «Abiertas» y «Cerradas».
+- «Otros efectos del período» ya no muestra un residuo de conciliación que se redondea a cero, como -0,002 €.
+- Cuando las transacciones del panel o de un bróker no se pueden actualizar, el mensaje nombra el botón que hay de verdad, «Actualizar».
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -456,6 +465,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Página del bróker, pestaña «Info»**: el estado de la cuenta («Activa» o «Cerrada») se muestra en tu idioma.
 - El texto más claro ahora se lee bien también en una fila seleccionada, en una insignia gris y en un panel bajo el puntero, donde era demasiado tenue.
 - **Un periodo elegido con su botón llega siempre hasta hoy**: «1A», «YTD», «Todo» o una duración a tu elección avanzan ahora con el día, también con la página abierta después de medianoche, al volver a abrirla, con **Actualizar** o, en las listas, con **Recargar Todo**. Antes las fechas seguían siendo las del día en que las elegiste. Las fechas elegidas a mano no se mueven nunca.
+- Avisos sobre los datos: en el móvil, el icono queda junto a la primera palabra de su mensaje, en vez de solo en la línea de arriba.
 
 #### 📈 Gráficos
 
@@ -524,9 +534,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - **`./dev.py db` trabaja sobre la base de datos que indica**: con `LIBREFOLIO_TEST_MODE` activada, o con valores distintos en `.env` y en la shell, `db create-clean` podía eliminar una base de datos y volver a crear otra.
 - **Los comandos `./dev.py db` y un servidor que arranca ya no modifican a la vez la misma base de datos**: `db upgrade` espera a que termine la migración del servidor; `db downgrade` y `db create-clean` se niegan y no cambian nada.
-- **Instancias gestionadas: `user reassign-owner` también reabre una instancia cuya restauración no pudo dar una cuenta al propietario.** Tras el comando, la página «La cuenta del titular no está lista» seguía ahí, porque la restauración aún conservaba el rechazo: ahora basta con un reinicio.
-- **La cuenta del propietario tras una restauración: `backup pending --recover owner` toma la cuenta que tiene la dirección del propietario** cuando la elegida en la restauración ya no existe. Antes lo intentaba otra vez con la que faltaba, en vano. La línea de `backup pending --json` lo dice con `owner_changed`.
-- **Instancias gestionadas: una segunda restauración ya no reabre una instancia que espera a su propietario.** Confirmada sobre una restauración cuyo propietario aún no tiene cuenta, y luego descartada o deshecha, dejaba la instancia abierta, y nadie daba una cuenta al propietario. Ahora LibreFolio sigue cerrado, y `backup pending` dice de nuevo qué necesita el propietario. Hasta que la segunda restauración termine, `user reassign-owner` se rechaza.
+- **Instancias gestionadas: `user reassign-owner` también reabre una instancia cuya restauración no pudo dar una cuenta al titular.** Tras el comando, la página «La cuenta del titular no está lista» seguía ahí, porque la restauración aún conservaba el rechazo: ahora basta con un reinicio.
+- **La cuenta del titular tras una restauración: `backup pending --recover owner` toma la cuenta que tiene la dirección del titular** cuando la elegida en la restauración ya no existe. Antes lo intentaba otra vez con la que faltaba, en vano. La línea de `backup pending --json` lo dice con `owner_changed`.
+- **Instancias gestionadas: una segunda restauración ya no reabre una instancia que espera a su titular.** Confirmada sobre una restauración cuyo titular aún no tiene cuenta, y luego descartada o deshecha, dejaba la instancia abierta, y nadie daba una cuenta al titular. Ahora LibreFolio sigue cerrado, y `backup pending` dice de nuevo qué necesita el titular. Hasta que la segunda restauración termine, `user reassign-owner` se rechaza.
 
 ### ⚠️ Cambios incompatibles
 

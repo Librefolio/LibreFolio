@@ -114,3 +114,20 @@ This chart is the **selection-dependent economic comparison** view.
 - It consumes only the second fetch (`VALUE_HISTORY`, `RETURN_HISTORY`), which keeps the heavy history payload scoped
   to the current lot set ([Data flow](data-flow.md#selection-fetch)).
 - It reuses income `|` markers in both modes.
+
+### ➖ The net line {: #net-line }
+
+Each mode has one more line for the lots together, dashed: what is left after the fees and taxes the backend allocates to
+each lot (`allocated_fees`, `allocated_taxes` of a `VALUE_HISTORY` point). No single lot has one.
+
+- `aggregateNetPoints()` (`lotComparisonChartHelpers.ts`) sums the costs of the lots per day, and their value, P&L and
+  return after them. The return is `selectionReturn` over the net gains, as in the table's footer, never a mean of the
+  lots' `net_total_return`.
+- `drawnNetPoints()` (`lotComparisonData.ts`) decides whether there is a line, and with it the legend entry and the
+  tooltip rows: some day has a fee or a tax (one that cannot be valued counts), and some net figure is known.
+- **An unknown day is a gap.** The other lines drop a point they do not know, so ECharts joins its neighbours; the net
+  line keeps the day with a `null`. `evesOfUnknownNet()` adds the day before to the witness days, or a step line would
+  stop at its last step, days too early.
+- The legend writes the short `brokers.lots.netLine`, so it fits a phone; the tooltip writes the full name, after the
+  fees and the taxes, always in money.
+- When a lot is estimated at cost the comprehensive value is dashed already, and its net line is dotted.

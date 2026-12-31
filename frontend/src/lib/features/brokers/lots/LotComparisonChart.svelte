@@ -17,6 +17,7 @@
     import {axisLabelMeasure, timeAxisGridRight} from '$lib/components/charts/responsiveXAxis';
     import {resolveBrokerName} from './lotChartShared';
     import {
+        aggregateNetPoints as aggregateNetPointsOf,
         aggregateReturnPoints as aggregateReturnPointsOf,
         aggregateValuePoints,
         buildBucketInfos,
@@ -33,9 +34,9 @@
         type AggregatedValuePoint,
         type LotValueSeriesPoint,
     } from './lotComparisonChartHelpers';
-    import {groupReturnPoints, groupValuePoints, type ChartMode, type LotComparisonView, type LotReturnHistoryPoint, type LotSummarySchema, type LotValueHistoryPoint, type ReturnUnit} from './lotComparisonData';
+    import {evesOfUnknownNet, groupReturnPoints, groupValuePoints, type ChartMode, type LotComparisonView, type LotReturnHistoryPoint, type LotSummarySchema, type LotValueHistoryPoint, type ReturnUnit} from './lotComparisonData';
     import {buildLotComparisonLabels, buildLotModels} from './lotComparisonLabels';
-    import {AXIS_TRIGGER_ANCHOR_ID, buildPerLotHoverDotData, buildReturnSeries, buildValueSeries, emptyHoverDotsSeries, ensureAxisTriggerAnchor, lineDataPoint, PER_LOT_HOVER_DOTS_ID, seriesDataDateRange} from './lotComparisonSeries';
+    import {AXIS_TRIGGER_ANCHOR_ID, buildPerLotHoverDotData, buildReturnSeries, buildValueSeries, emptyHoverDotsSeries, ensureAxisTriggerAnchor, legendEntry, lineDataPoint, PER_LOT_HOVER_DOTS_ID, seriesDataDateRange} from './lotComparisonSeries';
     import {buildIncomeEventTooltip, buildReturnTooltip, buildValueTooltip} from './lotComparisonTooltips';
     import {LOT_INCOME_MARKER_SERIES_ID, type LotIncomeEvent} from './lotIncomeMarkers';
     import {expandAtDays, lotWitnessDays, withBucketEnds} from './lotStepRows';
@@ -75,9 +76,9 @@
     /**
      * The histories are steps; the chart reads points with one date each, summed and grouped by date. So they become the points of their
      * witness days (`lotStepRows.ts`): the first day of every step of every lot, the last day each lot holds, the ends of the range and of its
-     * weeks and months. A lot has a point on a witness day only while it exists.
+     * weeks and months, the eves of the days whose net is unknown. A lot has a point on a witness day only while it exists.
      */
-    const witnessDays = $derived(lotWitnessDays<LotValueHistoryPoint | LotReturnHistoryPoint>([valueSteps, returnSteps], (point) => point.lot_id, range, withBucketEnds(range)));
+    const witnessDays = $derived(lotWitnessDays<LotValueHistoryPoint | LotReturnHistoryPoint>([valueSteps, returnSteps], (point) => point.lot_id, range, [...withBucketEnds(range), ...evesOfUnknownNet(valueSteps)]));
     const valueHistory = $derived(expandAtDays(valueSteps, (point) => point.lot_id, witnessDays));
     const returnHistory = $derived(expandAtDays(returnSteps, (point) => point.lot_id, witnessDays));
 
@@ -266,6 +267,15 @@
         ),
     );
 
+    /** The fees and the taxes of the lots, and what is left of them: the net line and its rows. */
+    const aggregateNetPoints = $derived.by(() =>
+        aggregateNetPointsOf(
+            visibleLots.map((lot) => lot.lotId),
+            new Map(visibleLots.map((lot) => [lot.lotId, lot.costBasis])),
+            valuePointsByLotId,
+        ),
+    );
+
     const returnPointsByLotId = $derived.by(() => groupReturnPoints(returnHistory));
 
     const returnAbsLotsWithData = $derived.by(() => visibleLots.filter((lot) => (valuePointsByLotId.get(lot.lotId)?.length ?? 0) > 0));
@@ -360,6 +370,7 @@
             returnPctUndefinedLots,
             aggregatedValuePoints,
             aggregateReturnPoints,
+            aggregateNetPoints,
             aggregateReturnSeriesPoints,
             showAggregateReturn,
             brokerName,
@@ -405,7 +416,11 @@
         const theme = buildTooltipTheme(isDark);
         const gridColors = buildGridColors(isDark);
         const baseSeries = plottedBaseSeries;
-        const legendData = baseSeries.map((item) => (item as {name?: unknown}).name).filter((name): name is string => typeof name === 'string' && name !== AXIS_TRIGGER_ANCHOR_ID && name !== PER_LOT_HOVER_DOTS_ID && name !== LOT_INCOME_MARKER_SERIES_ID);
+        const view = chartView();
+        const legendData = baseSeries
+            .filter(({name}) => name !== AXIS_TRIGGER_ANCHOR_ID && name !== PER_LOT_HOVER_DOTS_ID && name !== LOT_INCOME_MARKER_SERIES_ID)
+            .map((item) => legendEntry(item, view))
+            .filter((entry) => entry != null);
         const axisFallbackRange = seriesDataDateRange(baseSeries);
         const axisDateRange = xAxisRange ?? (axisFallbackRange ? {min: axisFallbackRange[0], max: axisFallbackRange[1]} : null);
         const xAxisPolicy = buildLotXAxisPolicy(axisDateRange);
@@ -562,6 +577,7 @@
         void returnPctUndefinedLots;
         void activeReturnLotsWithData;
         void aggregateReturnPoints;
+        void aggregateNetPoints;
         void aggregateReturnSeriesPoints;
         void showAggregateReturn;
         void plottedBaseSeries;

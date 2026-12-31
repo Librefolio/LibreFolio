@@ -45,7 +45,7 @@ class PortfolioCouponPaymentDay(StrictModel):
     expected: Optional[SafeDecimal] = Field(None, description="Expected for the holder (coupon + bonus), in the bond's currency; None when any part is not known. A bonus that lacks the interest start date is left out")
     expected_report: Optional[SafeDecimal] = Field(None, description="The same in the report's currency, at the rate of «a»")
     collected: Optional[SafeDecimal] = Field(None, description="Gross collected (the incomes matched to the day), in the bond's currency")
-    collected_net: Optional[SafeDecimal] = Field(None, description="Collected net of the linked taxes, in the bond's currency; None when no tax is linked")
+    collected_net: Optional[SafeDecimal] = Field(None, description="Collected net of the linked taxes, in the bond's currency; None when no tax is linked, or when a tax in another currency has no rate")
     collected_report: Optional[SafeDecimal] = Field(None, description="Gross collected in the report's currency, each income at the rate of its day")
     collected_net_report: Optional[SafeDecimal] = Field(None, description="Net collected in the report's currency")
     parts: List[PortfolioCouponPart] = Field(default_factory=list)
@@ -117,7 +117,7 @@ class PortfolioCouponCollected(StrictModel):
     """«Incassato nel periodo» (PF-D48): incomes matched to payment days from «da» to «a»."""
 
     gross: SafeDecimal
-    net: SafeDecimal
+    net: Optional[SafeDecimal] = Field(None, description="Net of the linked taxes; None when a tax in another currency has no rate")
 
 
 class PortfolioCouponNextMonths(StrictModel):
@@ -149,4 +149,4 @@ class PortfolioCouponCalendar(StrictModel):
     next_12_months: PortfolioCouponNextMonths
     without_calendar: List[PortfolioCouponWithoutCalendar] = Field(default_factory=list)
     unmatched_income: int = Field(0, description="Positive interest incomes from «da» to today that found no payment day (PF-D34)")
-    missing_fx_pairs: List[str] = Field(default_factory=list, description="Pairs without a rate: the payment days they touch are left out of the totals")
+    missing_fx_pairs: List[str] = Field(default_factory=list, description="Pairs without a rate: the payment days they touch are left out of the totals; a day that lacks only the rate of a linked tax keeps its gross and has no net")

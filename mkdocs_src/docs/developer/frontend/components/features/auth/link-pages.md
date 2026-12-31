@@ -70,10 +70,16 @@ Under the message of a dead link, `/invite` and `/reset-password` keep
 `LinkStatusCard`'s default line, `auth.link.askAdmin`. `/setup` passes the `hintKey` and `supportHref` of
 `setupLinkNotice()` (`expiredSetupNotice.ts`), since no administrator exists yet to ask:
 
-- by default `auth.setup.newLinkHint` (*Ask your hosting provider for a new link. On your own server, run
-  `dev.py user setup-link`.*) and no link;
-- for an `expired` link on an instance the server confirmed as managed, `auth.setup.expiredManagedHint` and a support
-  link (`link-status-support`) to the instance's `support_url`, when it has one.
+| Instance | Link | Line | Support link |
+|---|---|---|---|
+| Self-hosted | any dead link | `auth.setup.newLinkHint`: ask the hosting provider, or run `dev.py user setup-link` | — |
+| Managed | `consumed` | `auth.setup.usedManagedHint`: sign in, or use **Forgot Password?** | — |
+| Managed | `expired` | `auth.setup.expiredManagedHint`: a new link arrives by itself, or ask support | ✅ |
+| Managed | `revoked`, `unknown`, `missing` | `auth.setup.newLinkManagedHint`: ask support | ✅ |
+
+- The support link (`link-status-support`) goes to the instance's `support_url`, when it has one.
+- A managed instance never shows the command: nobody there can run it. So there is no line until the server has said
+  which instance this is; if that request fails, the line is the self-hosted one, which also names the hosting provider.
 
 ---
 

@@ -1053,3 +1053,25 @@ describe('PositionsPanel — the view choices on disk', () => {
         expect([...storage.keys()].filter((key) => key.endsWith('dashboard-positions-chart-view'))).toEqual(['lf_7_dashboard-positions-chart-view']);
     });
 });
+
+// =============================================================================
+// The rounding left over by the period's identity is no row
+// =============================================================================
+
+describe('PositionsPanel — the reconciliation residual under half a cent', () => {
+    const withResidual = (period_pnl: string) =>
+        ({positions: [contributionPosition(11, 1, false)], unallocated: [], other_effects: [{description: 'Other / reconciliation residual', code: null, category: 'Other', period_pnl, broker_id: null, broker_name: null, broker_ids: []}], gross_gains: '10', gross_losses: '0'}) as never;
+
+    beforeEach(() => storage.set(getUserStorageKey('dashboard-positions-semantic'), 'performance'));
+
+    it('is not shown, and the table it was alone in is not there', async () => {
+        await mountPanel({contribution: withResidual('-0.002')});
+        await waitFor(() => expect(screen.getByTestId('positions-toggle-performance')).toHaveAttribute('aria-pressed', 'true'));
+        expect(screen.queryByTestId('other-period-effects-table')).toBeNull();
+    });
+
+    it('is shown from half a cent up', async () => {
+        await mountPanel({contribution: withResidual('-0.01')});
+        expect(await screen.findByTestId('other-period-effects-row-effect-0-Other-global')).toBeInTheDocument();
+    });
+});

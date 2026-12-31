@@ -29,7 +29,7 @@ const A = lot(1, 100, 1000, 'KNOWN');
 
 /** The chart's view of the same lots on one day: the gain is the FIFO P&L plus the income, here all in the P&L. */
 function chartReturn(lots: readonly CaseLot[]) {
-    const points = new Map<number, LotValueSeriesPoint[]>(lots.map((item) => [item.lotId, [{date: DAY, proceeds: 0, openValue: 0, originalCost: item.cost, pnl: item.gain, income: 0}]]));
+    const points = new Map<number, LotValueSeriesPoint[]>(lots.map((item) => [item.lotId, [{date: DAY, proceeds: 0, openValue: 0, originalCost: item.cost, pnl: item.gain, income: 0, fees: 0, taxes: 0}]]));
     const bases = new Map(lots.map((item): [number, LotCostBasisKind] => [item.lotId, item.costBasis ?? 'KNOWN']));
     const [point] = aggregateReturnPoints(
         lots.map((item) => item.lotId),

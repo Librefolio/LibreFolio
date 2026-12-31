@@ -275,7 +275,8 @@ restore. This route and [the confirmation](backup-restore.md#backup-restore-owne
   answers `429` `TOO_MANY_ATTEMPTS` with `Retry-After`, and no password is looked at.
 - **Nothing empties the count early**: whoever knows one password of the backup would otherwise get ten fresh tries at
   another.
-- An instance that is not managed counts nothing here.
+- An instance that is not managed counts nothing here, and neither does one with `LIBREFOLIO_LOGIN_LIMIT=off`: the
+  switch of the sign-in limit turns this one off too.
 
 The app draws its box, «Check a password before you restore», only where no owner is to be chosen (`canVerify` in
 `RestoreReportModal.svelte`).

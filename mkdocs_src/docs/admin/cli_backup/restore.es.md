@@ -66,11 +66,11 @@ Hasta que un inicio la aplique, una restauración no cambia nada: la copia compr
 
     No tienen contraseña: después de la restauración entran desde el [proveedor](../configuration_accounts/sso.md#sso), si este LibreFolio usa el mismo que la copia. Si no, crea un enlace para uno de ellos en el servidor, con [`user reset-link`](../users/command_line/reset_link.md#reset-link).
 
-??? info "El propietario de una instancia gestionada"
+??? info "El titular de una instancia gestionada"
 
-    La contraseña de entonces y los vínculos con el [proveedor](../configuration_accounts/sso.md#sso) de la cuenta del propietario dejan de ser válidos. El propietario elige una contraseña nueva desde el enlace enviado a la dirección de `LIBREFOLIO_ADMIN_EMAIL`. Si el correo no salió, envía un enlace nuevo con [`user owner-link`](../users/command_line/owner_link.md#owner-link).
+    La contraseña de entonces y los vínculos con el [proveedor](../configuration_accounts/sso.md#sso) de la cuenta del titular dejan de ser válidos. El titular elige una contraseña nueva desde el enlace enviado a la dirección de `LIBREFOLIO_ADMIN_EMAIL`. Si el correo no salió, envía un enlace nuevo con [`user owner-link`](../users/command_line/owner_link.md#owner-link).
 
-    Para conservar la contraseña de entonces, el propietario restaura [desde la aplicación](../backup_restore/restore_app.md#restore-owner) y la escribe allí.
+    Para conservar la contraseña de entonces, el titular restaura [desde la aplicación](../backup_restore/restore_app.md#restore-owner) y la escribe allí.
 
 ---
 

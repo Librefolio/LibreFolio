@@ -59,7 +59,7 @@ Superado un límite, se rechaza la solicitud (`429`, con la espera) y no se escr
 
 El rechazo o el silencio del servidor termina la solicitud: el enlace se revoca y nada espera (`502`); un límite agotado es un `429`. **Nunca** un fallback al cambio inmediato: eso se saltaría la comprobación. Los correos que no salieron no cuentan para ningún límite.
 
-### 🏢 El propietario de una instancia gestionada {: #change-managed-owner }
+### 🏢 El titular de una instancia gestionada {: #change-managed-owner }
 
 Sin cambios: no puede cambiar su dirección desde Perfil, y el cambio del host se confirma con un enlace que recibe en la dirección nueva, sin necesidad de sesión ([Cambios de dirección de correo electrónico](#email-change-notice)).
 

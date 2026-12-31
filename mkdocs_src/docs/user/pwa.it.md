@@ -21,8 +21,8 @@ si apre come un'app nativa, dalla sua icona, senza app store.
 !!! note "Solo online"
 
     L'app necessita di una connessione al tuo server LibreFolio: non esiste una modalità offline — i tuoi dati
-    risiedono sul tuo server. Se apri l'app mentre il server non è raggiungibile, appare una pagina
-    **Server non raggiungibile** che riprova da sola.
+    risiedono sul tuo server. Se apri l'app mentre il server non è raggiungibile, o non risponde entro
+    15 secondi, appare una pagina **Server non raggiungibile** che riprova da sola.
 
 ---
 

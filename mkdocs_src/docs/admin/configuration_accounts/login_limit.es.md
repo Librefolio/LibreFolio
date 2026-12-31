@@ -115,7 +115,8 @@ entonces cualquiera puede probar contraseñas sin pausa.
 
 2. Reinicia LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`.
 
-    Ya no se cuenta nada y no se rechaza nada. Cada inicio registra una
+    Ya no se cuenta nada y no se rechaza nada. En una instancia gestionada esto incluye las contraseñas de una copia de
+    seguridad probadas antes de una restauración, limitadas si no a 10 erróneas cada 15 minutos. Cada inicio registra una
     [advertencia](../configuration_security/startup_checks.md#startup-checks), con `accounts.login_limit` en `check`:
     `LIBREFOLIO_LOGIN_LIMIT=off: failed sign-ins are not limited; turn it back on unless this is a test instance`.
 

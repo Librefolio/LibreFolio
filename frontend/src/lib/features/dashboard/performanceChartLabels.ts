@@ -15,7 +15,7 @@ import {translateOr, type Translate} from '$lib/utils/core/translateOr';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {formatCompactNumber} from '$lib/utils/core/formatFixed';
 import {cldrCurrencyDigits} from '$lib/utils/currency/currencyDigits';
-import type {ChartRow} from './performanceChartRows';
+import type {ChartRow, OtherPeriodEffect} from './performanceChartRows';
 
 // Tunable: mobile label must stay before the status badge (~72% row width) and right-side net value.
 export const MOBILE_ASSET_NAME_MAX = 26;
@@ -147,6 +147,22 @@ export function categoryLabel(t: Translate, category: string): string {
     return category;
 }
 
+/** The backend's description of what is left once every other effect is taken from the period's P&L. */
+const RESIDUAL_DESCRIPTION = 'Other / reconciliation residual';
+
+/** Whether an amount is written as zero in its currency: under half of its last decimal (half a cent in EUR). */
+function roundsToZero(amount: number, currency: string): boolean {
+    return Math.abs(amount) < 0.5 * 10 ** -cldrCurrencyDigits(currency);
+}
+
+/**
+ * The other effects of the period worth a row, in the table and in the chart: all of them but a residual that rounds to
+ * zero, the rounding of the converted amounts and not a result. The answer keeps it, so its figures still add up.
+ */
+export function writtenEffects<T extends OtherPeriodEffect>(effects: readonly T[], currency: string): T[] {
+    return effects.filter(({description, period_pnl}) => description !== RESIDUAL_DESCRIPTION || !roundsToZero(Number.parseFloat(period_pnl), currency));
+}
+
 /** Backend sends fixed English description strings for "other effect" rows
  *  (never localized) — translate the known ones instead of leaking raw English
  *  into other languages. Shared with OtherPeriodEffectsTable.svelte. */
@@ -156,14 +172,14 @@ export function otherEffectDescriptionLabel(t: Translate, description: string, c
     if (description === 'Unallocated income') return translateOr(t, 'dashboard.unallocatedIncome', description);
     if (description === 'Unallocated costs') return translateOr(t, 'dashboard.unallocatedCosts', description);
     if (description === 'Transfers at market value') return translateOr(t, 'dashboard.transfersAtMarketValue', description);
-    if (description === 'Other / reconciliation residual') return translateOr(t, 'dashboard.otherReconciliationResidual', description);
+    if (description === RESIDUAL_DESCRIPTION) return translateOr(t, 'dashboard.otherReconciliationResidual', description);
     return description;
 }
 
 /** The colour of a signed amount as it is written: one that rounds to zero in its currency is neutral, neither gain nor loss. */
 export function signValueColor(amount: number, currency: string, themeDark: boolean, scope: Element | null | undefined): string {
     const colors = palette(themeDark);
-    if (Math.abs(amount) < 0.5 * 10 ** -cldrCurrencyDigits(currency)) return chartNeutrals(themeDark, scope).performance.zeroValue;
+    if (roundsToZero(amount, currency)) return chartNeutrals(themeDark, scope).performance.zeroValue;
     return amount > 0 ? colors.positive : colors.negative;
 }
 

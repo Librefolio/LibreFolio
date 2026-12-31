@@ -115,7 +115,7 @@
       "nominalVoice": "the quantity as a nominal",
       "profileLink": "Open the profile",
       "unmatched": "{count, plural, one {# interest income found no coupon} other {# interest incomes found no coupon}}",
-      "fxMissing": "Exchange rates missing for {pairs}: the coupons that need them are left out of the totals.",
+      "fxMissing": "Exchange rates missing for {pairs}: the coupons that need them are left out of the totals. If only a tax's rate is missing, the net is missing.",
       "loyaltyPart": "loyalty bonus, on the nominal held since issue ({nominal})",
       "loyaltyStartVoice": "the interest start date for the loyalty bonus"
     },

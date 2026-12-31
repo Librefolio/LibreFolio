@@ -12,6 +12,7 @@ Welcome to the LibreFolio User Manual. This section provides guides on how to us
 
 ## 🏁 Getting Started
 
+- 🧪 **[Try the Demo](try-the-demo.md)**: Look around the app in your browser, with a sample portfolio and nothing to install.
 - 🚀 **[Getting Started](getting-started/index.md)**: Register, log in, and create your first broker — a step-by-step onboarding guide.
 - 🐳 **[Installation](installation.md)**: How to deploy LibreFolio using Docker.
 - 📱 **[Install as App (PWA)](pwa.md)**: Install LibreFolio on your phone, tablet or computer, so it opens from its own icon.

@@ -18,7 +18,9 @@
  *     `valid` → `LinkStatusCard` with that status; a failed check → `error`, whose retry asks again;
  *   - for every dead link (missing, expired, consumed, revoked, unknown) the card's line is `auth.setup.newLinkHint`,
  *     passed as `hintKey`, never `auth.link.askAdmin`: no administrator exists yet to ask — a new link comes from the
- *     hosting provider or from `./dev.py user setup-link`;
+ *     hosting provider or from `./dev.py user setup-link`. A managed instance has lines of its own, with no command: which
+ *     one is `setupLinkNotice()`'s (`expiredSetupNotice.test.ts`). While the server has not said which instance this is,
+ *     no line;
  *   - a valid link → `SetupCard` with the token and `username` (the account the server names). The registration mode
  *     has nothing to say here: setting up the administrator is not a registration;
  *   - `ondone` (the setup answered like the login: the session cookie is set) → `auth.checkAuth()`, so the store knows
@@ -56,7 +58,7 @@ const mocks = await vi.hoisted(async () => {
     type SessionState = {user: {id: number; username: string; email: string; is_active: boolean; is_superuser: boolean; created_at: string} | null; isLoading: boolean; error: null; isInitialized: boolean};
     const SIGNED_OUT: SessionState = {user: null, isLoading: false, error: null, isInitialized: true};
     return {
-        instance: reactiveBox<{config: InstanceConfig}>({config: DISABLED}),
+        instance: reactiveBox<{config: InstanceConfig; loaded: boolean; failed: boolean}>({config: DISABLED, loaded: true, failed: false}),
         instanceLoad: vi.fn<(options?: {force?: boolean}) => Promise<void>>().mockName('instanceConfig.load'),
         inspect: vi.fn().mockName('zodiosApi.inspect_link_token_api_v1_auth_tokens_inspect_post'),
         setup: vi.fn().mockName('zodiosApi.setup_admin_api_v1_auth_setup_post'),
@@ -96,10 +98,10 @@ vi.mock('$lib/features/instance/instanceConfig.svelte', () => ({
             return mocks.instance.config;
         },
         get loaded() {
-            return true;
+            return mocks.instance.loaded;
         },
         get failed() {
-            return false;
+            return mocks.instance.failed;
         },
         load: mocks.instanceLoad,
     },
@@ -153,6 +155,10 @@ const GOOD_PASSWORD = 'Str0ng!pass';
 const SETUP_HINT = 'auth.setup.newLinkHint';
 /** A5-6: the line of an EXPIRED setup link on a managed instance: the hosting provider sends the next one by itself; if none came, support. */
 const MANAGED_EXPIRED_HINT = 'auth.setup.expiredManagedHint';
+/** The line of a USED setup link on a managed instance: the account is active, so the way in is the sign-in. */
+const MANAGED_USED_HINT = 'auth.setup.usedManagedHint';
+/** The line of any other dead setup link on a managed instance: support has the next one. */
+const MANAGED_NEW_LINK_HINT = 'auth.setup.newLinkManagedHint';
 /** The line of the other link pages, which has no place here. */
 const ASK_ADMIN = 'auth.link.askAdmin';
 
@@ -248,7 +254,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     openAt('/');
-    mocks.instance.config = {profile: 'selfhosted', accounts: {registration_mode: 'disabled', registration_locked: false}};
+    Object.assign(mocks.instance, {config: {profile: 'selfhosted', accounts: {registration_mode: 'disabled', registration_locked: false}}, loaded: true, failed: false});
 });
 
 describe('/setup — the token, read once', () => {
@@ -352,9 +358,9 @@ describe('/setup — the way to a new link: no administrator exists yet to ask',
     });
 });
 
-describe('/setup — an expired link on a managed instance (A5-6)', () => {
-    const managed = (): void => {
-        mocks.instance.config = {profile: 'managed', accounts: {registration_mode: 'disabled', registration_locked: false}};
+describe('/setup — a dead link on a managed instance (A5-6)', () => {
+    const managed = (support: {support_url?: string} = {}): void => {
+        mocks.instance.config = {profile: 'managed', accounts: {registration_mode: 'disabled', registration_locked: false}, ...support};
     };
 
     it('says to contact support if no new link came: auth.setup.expiredManagedHint, with no button and no other call', async () => {
@@ -396,25 +402,59 @@ describe('/setup — an expired link on a managed instance (A5-6)', () => {
         expect(within(pageRoot()).queryByTestId('link-status-support')).toBeNull();
     });
 
-    it.each(['consumed', 'revoked', 'unknown'])('keeps the line of today when the link is %s: only an expired link is sent again', async (status) => {
-        managed();
-        mocks.inspect.mockResolvedValue({status, purpose: 'admin_setup'});
+    it('sends a used link to the sign-in and to «Forgotten password»: no command, nothing to ask support', async () => {
+        managed({support_url: 'mailto:help@example.com'});
+        mocks.inspect.mockResolvedValue({status: 'consumed', purpose: 'admin_setup'});
         openAt(`/setup#token=${TOKEN}`);
 
         render(SetupPage);
 
-        await expectStatus(status);
-        expect(hintShown()).toBe(SETUP_HINT);
+        await expectStatus('consumed');
+        expect(hintShown()).toBe(MANAGED_USED_HINT);
         expect(within(pageRoot()).queryByTestId('link-status-support')).toBeNull();
+        await fireEvent.click(within(pageRoot()).getByTestId('link-status-goto-login'));
+        expect(mocks.goto).toHaveBeenCalledWith('/');
     });
 
-    it('keeps the line of today when the page was opened without a token', async () => {
-        managed();
-        openAt('/setup');
+    it.each([
+        ['revoked', `/setup#token=${TOKEN}`],
+        ['unknown', `/setup#token=${TOKEN}`],
+        ['missing', '/setup'],
+    ])('asks support for a new link when this one is %s: no command', async (status, path) => {
+        managed({support_url: 'mailto:help@example.com'});
+        mocks.inspect.mockResolvedValue({status, purpose: 'admin_setup'});
+        openAt(path);
 
         render(SetupPage);
 
-        await expectStatus('missing');
+        await expectStatus(status);
+        expect(hintShown()).toBe(MANAGED_NEW_LINK_HINT);
+        expect(within(pageRoot()).getByTestId('link-status-support')).toHaveAttribute('href', 'mailto:help@example.com');
+    });
+
+    it('never shows the command while the server has not said which instance this is, then shows the line of its own', async () => {
+        mocks.instance.loaded = false;
+        mocks.inspect.mockResolvedValue({status: 'consumed', purpose: 'admin_setup'});
+        openAt(`/setup#token=${TOKEN}`);
+
+        render(SetupPage);
+
+        await expectStatus('consumed');
+        expect(within(pageRoot()).queryByTestId('link-status-hint')).toBeNull();
+
+        managed();
+        mocks.instance.loaded = true;
+        await waitFor(() => expect(hintShown()).toBe(MANAGED_USED_HINT));
+    });
+
+    it('shows the line that is true for both when the server could not say which instance this is', async () => {
+        Object.assign(mocks.instance, {loaded: false, failed: true});
+        mocks.inspect.mockResolvedValue({status: 'consumed', purpose: 'admin_setup'});
+        openAt(`/setup#token=${TOKEN}`);
+
+        render(SetupPage);
+
+        await expectStatus('consumed');
         expect(hintShown()).toBe(SETUP_HINT);
     });
 

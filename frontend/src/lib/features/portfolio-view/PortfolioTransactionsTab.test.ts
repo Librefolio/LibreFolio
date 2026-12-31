@@ -7,7 +7,8 @@
  *   - the container of the table, `<testId>-list` (but for the failed read below): `data-stale="true|false"`, and `inert` while
  *     `transactions.stale` (the rows come from an entry that is old, or their read failed): seen, not acted on;
  *   - while `transactions.stale && !transactions.refreshing` (nothing on the way will replace them): a notice,
- *     `<testId>-stale-notice`, an `InfoBanner` with the sentence `transactions.reloadFailed`, outside the locked container;
+ *     `<testId>-stale-notice`, an `InfoBanner` with the sentence `transactions.reloadFailed`, naming the button of this page, outside the locked
+ *     container;
  *   - `transactions.loading && no rows`: the spinner, and no table, as before;
  *   - `transactions.failed` (the read failed with no rows to show): in place of the list, `<testId>-load-failed`, the
  *     sentence `dashboard.reportLoadFailed` with «Retry» (`<testId>-load-retry`);
@@ -133,9 +134,23 @@ describe('PortfolioTransactionsTab · rows that are old', () => {
         expect(container.contains(banner), 'the notice is outside the locked container').toBe(false);
         expect(banner.closest('[inert]'), 'and under no locked ancestor').toBeNull();
         expect(banner.querySelector('[data-testid^="info-banner-"]'), 'it is an InfoBanner').not.toBeNull();
-        const sentence = get(_)('transactions.reloadFailed');
+        const button = get(_)('dashboard.syncData');
+        const sentence = get(_)('transactions.reloadFailed', {values: {button}});
         expect(sentence, 'precondition: the catalogue holds the sentence').not.toBe('transactions.reloadFailed');
+        expect(sentence, 'the sentence names the button of the toolbar').toContain(button);
         expect(banner).toHaveTextContent(sentence);
+    });
+
+    it.each(['en', 'it', 'fr', 'es'])('the sentence names the button of this page, not the one of the Transactions page (%s)', async (language) => {
+        await setupI18n(language);
+        try {
+            mount(transactions({stale: true}));
+            const banner = await screen.findByTestId(`${ID}-stale-notice`);
+            expect(banner.textContent).toMatch(new RegExp(`«\\s?${get(_)('dashboard.syncData')}\\s?»`));
+            expect(banner).not.toHaveTextContent(get(_)('transactions.refresh'));
+        } finally {
+            await setupI18n('en');
+        }
     });
 
     it('the notice is in the root of the tab', async () => {

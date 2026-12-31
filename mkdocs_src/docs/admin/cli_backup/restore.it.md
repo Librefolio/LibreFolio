@@ -66,11 +66,11 @@ Finché un avvio non lo applica, un ripristino non cambia nulla: la copia verifi
 
     Non hanno una password: dopo il ripristino entrano dal [provider](../configuration_accounts/sso.md#sso), se questo LibreFolio usa lo stesso del backup. Altrimenti crea un link per uno di loro sul server, con [`user reset-link`](../users/command_line/reset_link.md#reset-link).
 
-??? info "Il proprietario di un'istanza gestita"
+??? info "Il titolare di un'istanza gestita"
 
-    La password di allora e i collegamenti al [provider](../configuration_accounts/sso.md#sso) dell'account del proprietario non valgono più. Il proprietario sceglie una password nuova dal link inviato all'indirizzo di `LIBREFOLIO_ADMIN_EMAIL`. Se l'email non è partita, invia un link nuovo con [`user owner-link`](../users/command_line/owner_link.md#owner-link).
+    La password di allora e i collegamenti al [provider](../configuration_accounts/sso.md#sso) dell'account del titolare non valgono più. Il titolare sceglie una password nuova dal link inviato all'indirizzo di `LIBREFOLIO_ADMIN_EMAIL`. Se l'email non è partita, invia un link nuovo con [`user owner-link`](../users/command_line/owner_link.md#owner-link).
 
-    Per tenere la password di allora, il proprietario ripristina [dall'app](../backup_restore/restore_app.md#restore-owner) e la scrive lì.
+    Per tenere la password di allora, il titolare ripristina [dall'app](../backup_restore/restore_app.md#restore-owner) e la scrive lì.
 
 ---
 

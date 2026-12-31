@@ -15,9 +15,9 @@ il server è in esecuzione.
 | `user reset`, `user deactivate`, `user activate` | [Impostare una password, bloccare un account o farlo rientrare](reset_lock.md#reset-a-password-or-lock-an-account) |
 | `user reset-link` | [Stampare un link di reimpostazione password](reset_link.md#reset-link) |
 | `user setup-link` | [Un nuovo link di configurazione per l'amministratore iniziale](setup_link.md#setup-link) |
-| `user owner-link` | [Inviare di nuovo il link al proprietario di un'istanza gestita](owner_link.md#owner-link) |
+| `user owner-link` | [Inviare di nuovo il link al titolare di un'istanza gestita](owner_link.md#owner-link) |
 | `user set-email` | [Cambiare l'indirizzo email di un account](set_email.md#set-email) |
-| `user reassign-owner` | [Restituire un'istanza gestita al suo proprietario](reassign_owner.md#reassign-owner) |
+| `user reassign-owner` | [Restituire un'istanza gestita al suo titolare](reassign_owner.md#reassign-owner) |
 | `user promote`, `user demote` | [Concedere o revocare i diritti di amministratore](admin_rights.md#grant-or-remove-administrator-rights) |
 | `user reset-onboarding` | [Riavviare le guide di un utente](reset_onboarding.md#reset-onboarding) |
 

@@ -209,6 +209,7 @@ Profundiza en los lotes FIFO de un solo activo: PMC vs. precio de mercado, líne
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-table" data-title="📋 Tabla unificada de lotes" alt="Análisis de lotes FIFO del panel — Tabla unificada de lotes">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-comparison-chart" data-title="💰 Comparación de valor" alt="Análisis de lotes FIFO del panel — Gráfico de comparación de valor">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-comparison-chart-return" data-title="📊 Comparación de rendimiento" alt="Análisis de lotes FIFO del panel — Gráfico de comparación de rendimiento">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-net-line" data-title="➖ Línea neta" alt="Análisis de lotes FIFO del panel — Rendimiento después de comisiones e impuestos">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-custody-modal" data-title="🧾 Modal de detalle de lote" alt="Análisis de lotes FIFO del panel — Modal de detalle de lote">
 </div>
 
@@ -561,12 +562,12 @@ Cuando a la copia de seguridad previa puede faltarle espacio: las copias que la 
     <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="Informe de restauración: copias que pueden eliminarse (Admin)">
 </div>
 
-### 🗝️ El propietario de una instancia gestionada (Admin)
+### 🗝️ El titular de una instancia gestionada (Admin)
 
-En una instancia gestionada, la última pregunta antes de la restauración: qué cuenta de la copia de seguridad pasa a ser del propietario, y su contraseña.
+En una instancia gestionada, la última pregunta antes de la restauración: qué cuenta de la copia de seguridad pasa a ser del titular, y su contraseña.
 
 <div class="screenshot-container">
-    <img class="gallery-img" data-category="settings" data-name="restore-owner" alt="El propietario de una instancia gestionada (Admin)">
+    <img class="gallery-img" data-category="settings" data-name="restore-owner" alt="El titular de una instancia gestionada (Admin)">
 </div>
 
 ### ⏳ Restauración en espera de espacio (Admin)

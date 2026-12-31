@@ -310,7 +310,10 @@
       "returnPctUndefined": "Not definable (opening value ≤ 0)",
       "freeRewardGain": "From free rewards",
       "costUnknown": "Unknown cost: no gain can be computed",
-      "freeRewardNoReturn": "Free reward: a gain with no cost has no percentage"
+      "freeRewardNoReturn": "Free reward: a gain with no cost has no percentage",
+      "netLine": "Net",
+      "aggregateNetReturn": "Net aggregate return",
+      "aggregateNetValue": "Net comprehensive value"
     },
     "createdInSystem": "Created in System",
     "deleteBlockedTitle": "Cannot delete broker",

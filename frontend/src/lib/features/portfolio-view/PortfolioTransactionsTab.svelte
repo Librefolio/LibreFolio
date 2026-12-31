@@ -135,7 +135,7 @@
             <!-- An old list that nothing on the way will replace (its rereading failed) says so for as long as it stays. -->
             {#if transactions.stale && !transactions.refreshing}
                 <div class="mb-3" data-testid="{testId}-stale-notice">
-                    <InfoBanner variant="warning" message={$_('transactions.reloadFailed')} />
+                    <InfoBanner variant="warning" message={$_('transactions.reloadFailed', {values: {button: $_('dashboard.syncData')}})} />
                 </div>
             {/if}
             <div data-testid="{testId}-list" data-stale={transactions.stale ? 'true' : 'false'} inert={transactions.stale}>

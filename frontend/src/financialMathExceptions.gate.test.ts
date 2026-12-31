@@ -13,7 +13,7 @@
  *   - the lot aggregates of developer decision D-MF6(b) (`plan-phase01FinancialMath.prompt.md:381`), over the lots the
  *     user chooses: the footer of the lots table — a table, not a chart — over the rows the user selects, else those the
  *     filters leave visible (`unifiedLotsTableHelpers.ts`, fed by `DataTable.svelte`); and the aggregate of the lots
- *     selected in the comparison chart (`lotComparisonChartHelpers.ts`);
+ *     selected in the comparison chart, with its line after fees and taxes (`lotComparisonChartHelpers.ts`);
  *   - the trade amount of the transaction form (W5-9, #47, `txTradeAmount.ts`): the amount from the unit price the user
  *     types, or the unit price from the amount, one product or one quotient on exact decimals (developer decision of
  *     25/10/2026: small sums and products are the frontend's own, a route for a multiplication is not); and the total

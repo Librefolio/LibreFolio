@@ -78,6 +78,10 @@ obbligazione**.
     100,00 EUR**. Quando la cedola arriva con 26,00 EUR di imposta collegata, **Incassato** riporta 100,00 EUR e, sotto,
     *netto 74,00 EUR*.
 
+Un'imposta in un'altra valuta viene convertita in quella della cedola al cambio del giorno in cui la cedola è arrivata:
+100,00 USD con 12,50 EUR di imposta, a 1,10, sono *netto 86,25 USD*. Senza quel cambio la riga riporta il lordo e nessun
+netto.
+
 Gli importi di una riga sono nella valuta dell'obbligazione. Le cifre in alto e le barre sono nella valuta della
 Dashboard. Il rimborso del capitale non è una cedola: non è in nessuna riga e in nessun totale.
 
@@ -133,7 +137,7 @@ Le righe sotto la tabella nominano ogni obbligazione che il calendario non riesc
 | *premio fedeltà non contato negli importi attesi: manca la data di godimento* | Le cedole sono contate, il premio no. Clicca **Apri il profilo** e aggiungi la [**Data di godimento**](../assets/detail/profile/index.md#coupons-missing). |
 | *mancano: la quantità in valore nominale* | L'obbligazione non ha il prezzo per 100 (**Unità per singolo prezzo** nel [modulo dell'asset](../assets/create-edit/index.md)), quindi la sua quantità non si può leggere come nominale. Se il suo prezzo è per 100, correggi quel campo. |
 | *… non ha trovato la sua cedola* | Un interesse del periodo è troppo lontano da ogni giorno di pagamento. Imposta il suo **Evento Collegato**, come sopra. |
-| *Mancano i cambi …* | Le cedole che usano quei cambi restano fuori dai totali. [Sincronizza la coppia](../fx/sync.md). |
+| *Mancano i cambi …* | Le cedole che usano quei cambi restano fuori dai totali. Se manca solo il cambio di un'imposta, manca il netto. [Sincronizza la coppia](../fx/sync.md). |
 
 ---
 

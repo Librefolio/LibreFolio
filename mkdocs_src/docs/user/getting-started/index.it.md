@@ -2,6 +2,8 @@
 
 Benvenuto in LibreFolio! In pochi passaggi crei il tuo account, fai un tour rapido e importi il tuo primo estratto conto del broker: la tua dashboard si popolerà da sola.
 
+Vuoi prima dare un'occhiata? **[Prova la demo](../try-the-demo.md)** nel browser, senza installare niente.
+
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="dashboard" data-name="main"
          alt="La Dashboard con un portafoglio al suo interno: le schede del periodo in alto, i Saldi di cassa, il grafico della Crescita del portafoglio e il grafico a ciambella dell'Allocazione degli asset">

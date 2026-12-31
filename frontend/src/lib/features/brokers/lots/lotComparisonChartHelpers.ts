@@ -16,7 +16,8 @@
  * @financial-math-exception The lot comparison chart's aggregate (D-MF6(b)): the value and the return of the lots the
  * user selects, summed per day from each lot's backend series. The return is the table's rule (`selectionReturn`,
  * EX-L1): Σ P&L with income ÷ Σ original cost of the lots with a real cost, a free reward's gain apart, unknown with a
- * lot whose cost is not known. The selection is the user's, so no backend field can hold it.
+ * lot whose cost is not known. The net line takes the fees and the taxes the backend allocates to each lot off the same
+ * sums (`aggregateNetPoints`), by the same rule. The selection is the user's, so no backend field can hold it.
  *
  * @module brokers/lots/lotComparisonChartHelpers
  */
@@ -93,6 +94,10 @@ export interface LotValueSeriesPoint {
     /** Null when the lot's cost is not known (EX-L1). */
     pnl: number | null;
     income: number | null;
+    /** The fees the lot bears so far, a positive amount; null when one of them cannot be valued. */
+    fees: number | null;
+    /** The taxes the lot bears so far, a positive amount; null when one of them cannot be valued. */
+    taxes: number | null;
 }
 
 /** The value points of several lots summed per date; `income` is `null` on a date where one lot's is. */
@@ -113,11 +118,24 @@ export interface AggregateReturnPoint {
     freeRewardGain: number | null;
 }
 
+/** What several lots bear per date, and what is left of them after it; each figure is null on a date it is unknown. */
+export interface AggregateNetPoint {
+    date: string;
+    fees: number | null;
+    taxes: number | null;
+    /** The comprehensive value less fees and taxes. */
+    netValue: number | null;
+    /** The P&L with income less fees and taxes. */
+    netPnl: number | null;
+    /** The return of `netPnl`, by the table's rule (`selectionReturn`), as a ratio. */
+    netReturn: number | null;
+}
+
 /**
  * Parse one API value-history point. The proceeds and the open value read a missing value as 0, as before; the cost and
- * the P&L are null when the lot's cost is not known (EX-L1), and so is an unknown income.
+ * the P&L are null when the lot's cost is not known (EX-L1), and so are an unknown income, fee or tax.
  */
-export function parseValueSeriesPoint(point: {date: string; proceeds: unknown; open_value: unknown; original_cost: unknown; pnl: unknown; income?: unknown}): LotValueSeriesPoint {
+export function parseValueSeriesPoint(point: {date: string; proceeds: unknown; open_value: unknown; original_cost: unknown; pnl: unknown; income?: unknown; allocated_fees?: unknown; allocated_taxes?: unknown}): LotValueSeriesPoint {
     return {
         date: point.date,
         proceeds: parseRequiredNumber(point.proceeds),
@@ -125,6 +143,8 @@ export function parseValueSeriesPoint(point: {date: string; proceeds: unknown; o
         originalCost: safeDecimal(point.original_cost),
         pnl: safeDecimal(point.pnl),
         income: safeDecimal(point.income),
+        fees: safeDecimal(point.allocated_fees),
+        taxes: safeDecimal(point.allocated_taxes),
     };
 }
 
@@ -136,6 +156,12 @@ export function pnlWithIncome(point: {pnl: number | null; income: number | null}
 /** Residual value + sale proceeds + cumulative income, or `null` when the income is unknown. */
 export function comprehensiveValue(point: {openValue: number; proceeds: number; income: number | null}): number | null {
     return addOrNull(point.openValue + point.proceeds, point.income);
+}
+
+/** An amount less the fees and the taxes of its point, or `null` when any of them is unknown. */
+function lessCosts(amount: number | null, point: {fees: number | null; taxes: number | null}): number | null {
+    const costs = addOrNull(point.fees, point.taxes);
+    return amount == null || costs == null ? null : amount - costs;
 }
 
 /** Sum the given lots' value points per date, sorted by date. A date's income or cost is unknown as soon as one lot's is. */
@@ -173,6 +199,35 @@ export function aggregateReturnPoints(lotIds: readonly number[], costBasisByLot:
         .map(([date, lots]) => {
             const {ratio, freeRewardGain} = selectionReturn(lots);
             return {date, totalReturn: ratio, pnlWithIncome: sumCompleteOrNull(lots, (lot) => lot.gain), freeRewardGain};
+        })
+        .sort((left, right) => left.date.localeCompare(right.date));
+}
+
+/**
+ * Per date: the fees and the taxes of the lots, and their value, P&L and return after them. A figure is unknown as soon as
+ * one lot's is; the return is the one of the summed net gains (`selectionReturn`), never a mean of the lots' own.
+ */
+export function aggregateNetPoints(lotIds: readonly number[], costBasisByLot: ReadonlyMap<number, LotCostBasisKind>, pointsByLotId: ReadonlyMap<number, readonly LotValueSeriesPoint[]>): AggregateNetPoint[] {
+    const lotsByDate = new Map<string, Array<{point: LotValueSeriesPoint; costBasis: LotCostBasisKind | undefined}>>();
+    for (const lotId of lotIds) {
+        const costBasis = costBasisByLot.get(lotId);
+        for (const point of pointsByLotId.get(lotId) ?? []) {
+            const lots = lotsByDate.get(point.date) ?? [];
+            lots.push({point, costBasis});
+            lotsByDate.set(point.date, lots);
+        }
+    }
+    return Array.from(lotsByDate.entries())
+        .map(([date, lots]) => {
+            const netLots: SelectionReturnLot[] = lots.map(({point, costBasis}) => ({gain: lessCosts(pnlWithIncome(point), point), cost: point.originalCost, costBasis}));
+            return {
+                date,
+                fees: sumCompleteOrNull(lots, ({point}) => point.fees),
+                taxes: sumCompleteOrNull(lots, ({point}) => point.taxes),
+                netValue: sumCompleteOrNull(lots, ({point}) => lessCosts(comprehensiveValue(point), point)),
+                netPnl: sumCompleteOrNull(netLots, (lot) => lot.gain),
+                netReturn: selectionReturn(netLots).ratio,
+            };
         })
         .sort((left, right) => left.date.localeCompare(right.date));
 }

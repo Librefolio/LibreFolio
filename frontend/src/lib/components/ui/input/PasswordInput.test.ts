@@ -139,6 +139,14 @@ describe('PasswordInput — the attributes a form parser reads', () => {
     });
 });
 
+describe('PasswordInput — the length it takes', () => {
+    it('sets no limit without the prop, and the one it is given', () => {
+        expect(attributes(setup().input, ['maxlength'])).toEqual({maxlength: null});
+        cleanup();
+        expect(attributes(setup({maxlength: 1024}).input, ['maxlength'])).toEqual({maxlength: '1024'});
+    });
+});
+
 describe('PasswordInput — neverSaved (K-1): a secret that is not an account password', () => {
     it('is a text field drawn masked, with autocomplete off whatever token it is given, and no password field for a browser to save', () => {
         const {input} = setup({neverSaved: true, autocomplete: 'new-password'});

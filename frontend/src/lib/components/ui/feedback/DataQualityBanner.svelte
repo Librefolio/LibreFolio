@@ -143,12 +143,15 @@
 {#snippet issueMessage(issue: DataQualityIssue, inlinePairs: boolean)}
     {@const Icon = getIcon(issue.severity)}
     {@const rowStyles = getSeverityStyles(issue.severity)}
-    <div class="flex items-center gap-2 flex-wrap min-w-0" data-testid="data-quality-message-{issue.code}">
-        <Icon size={13} class="shrink-0 {rowStyles.icon}" />
-        <span>{$_(issue.message_i18n_key, {values: issue.message_params ?? {}})}</span>
-        {#if inlinePairs && (issue.affected_fx_pairs?.length ?? 0) > 0}
-            {@render fxPairList(issue.affected_fx_pairs ?? [])}
-        {/if}
+    <!-- The icon's row never wraps: a long sentence wraps in its own box, with the icon beside its first word. -->
+    <div class="flex items-start gap-2 min-w-0" data-testid="data-quality-message-{issue.code}">
+        <Icon size={13} class="shrink-0 mt-0.5 {rowStyles.icon}" />
+        <div class="flex flex-1 items-center gap-x-2 gap-y-1 flex-wrap min-w-0">
+            <span>{$_(issue.message_i18n_key, {values: issue.message_params ?? {}})}</span>
+            {#if inlinePairs && (issue.affected_fx_pairs?.length ?? 0) > 0}
+                {@render fxPairList(issue.affected_fx_pairs ?? [])}
+            {/if}
+        </div>
     </div>
 {/snippet}
 
@@ -229,21 +232,23 @@
         {@const CtaIcon = ctaIcon(issue.cta_action)}
         <div class="border rounded-xl px-4 py-2.5 text-xs flex flex-col sm:flex-row items-start sm:items-center gap-2 {styles.container}" data-testid="data-quality-issue-{issue.code}" data-severity={issue.severity} data-tone={styles.tone} role="status">
             <!-- Left: icon + message + FX pairs + asset context -->
-            <div class="flex items-center gap-2 flex-wrap min-w-0 flex-1">
-                <Icon size={14} class="shrink-0 {styles.icon}" />
-                <span>{$_(issue.message_i18n_key, {values: issue.message_params ?? {}})}</span>
-                <!-- FX pairs with flags -->
-                {#if (issue.affected_fx_pairs?.length ?? 0) > 0}
-                    {#each issue.affected_fx_pairs ?? [] as pair}
-                        <span class="font-medium inline-flex items-center gap-1">{@html formatPairSlugHtml(pair)}</span>
-                    {/each}
-                {/if}
-                <!-- Asset context, in parens: smaller, never dimmed by an opacity (designer, round 3) -->
-                {#if (issue.affected_asset_names?.length ?? 0) > 0}
-                    <span class="inline-flex items-center gap-1 text-[11px]">
-                        ({issue.affected_asset_names?.slice(0, 2).join(', ')}{(issue.affected_asset_names?.length ?? 0) > 2 ? ` +${(issue.affected_asset_names?.length ?? 0) - 2}` : ''})
-                    </span>
-                {/if}
+            <div class="flex items-start gap-2 min-w-0 flex-1">
+                <Icon size={14} class="shrink-0 mt-px {styles.icon}" />
+                <div class="flex flex-1 items-center gap-x-2 gap-y-1 flex-wrap min-w-0">
+                    <span>{$_(issue.message_i18n_key, {values: issue.message_params ?? {}})}</span>
+                    <!-- FX pairs with flags -->
+                    {#if (issue.affected_fx_pairs?.length ?? 0) > 0}
+                        {#each issue.affected_fx_pairs ?? [] as pair}
+                            <span class="font-medium inline-flex items-center gap-1">{@html formatPairSlugHtml(pair)}</span>
+                        {/each}
+                    {/if}
+                    <!-- Asset context, in parens: smaller, never dimmed by an opacity (designer, round 3) -->
+                    {#if (issue.affected_asset_names?.length ?? 0) > 0}
+                        <span class="inline-flex items-center gap-1 text-[11px]">
+                            ({issue.affected_asset_names?.slice(0, 2).join(', ')}{(issue.affected_asset_names?.length ?? 0) > 2 ? ` +${(issue.affected_asset_names?.length ?? 0) - 2}` : ''})
+                        </span>
+                    {/if}
+                </div>
             </div>
             <!-- Right: CTA -->
             {#if issue.cta_action}

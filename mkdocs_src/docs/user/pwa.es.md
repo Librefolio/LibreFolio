@@ -21,8 +21,8 @@ se abre como una aplicación nativa, desde su propio icono, sin necesidad de una
 !!! note "Solo en línea"
 
     La aplicación necesita conexión con tu servidor de LibreFolio: no hay modo sin conexión — tus datos
-    residen en tu servidor. Si abres la aplicación cuando no se puede alcanzar el servidor, aparece una
-    página **Servidor inaccesible** y vuelve a intentarlo por sí sola.
+    residen en tu servidor. Si abres la aplicación cuando no se puede alcanzar el servidor, o cuando no
+    responde en 15 segundos, aparece una página **Servidor inaccesible** y vuelve a intentarlo por sí sola.
 
 ---
 

@@ -77,6 +77,9 @@ Las filas del rango de fechas tienen un fondo de color, el mismo que el rango ti
     EUR**. Cuando el cupón llega con 26,00 EUR de impuesto vinculado, **Cobrado** indica 100,00 EUR y, debajo, *neto
     74,00 EUR*.
 
+Un impuesto en otra divisa se convierte a la del cupón al tipo de cambio del día en que llegó el cupón: 100,00 USD con
+12,50 EUR de impuesto, a 1,10, son *neto 86,25 USD*. Sin ese tipo, la fila indica el bruto y ningún neto.
+
 Los importes de una fila están en la divisa del bono. Las cifras de arriba y las barras están en la divisa del Panel.
 El reembolso del capital no es un cupón: no está en ninguna fila ni en ningún total.
 
@@ -132,7 +135,7 @@ Las líneas bajo la tabla nombran cada bono que el calendario no puede contar po
 | *prima de fidelidad no contada en los importes esperados: falta la fecha de devengo* | Los cupones se cuentan, la prima no. Haz clic en **Abrir el perfil** y añade la [**Fecha de devengo**](../assets/detail/profile/index.md#coupons-missing). |
 | *faltan: la cantidad en nominal* | El precio del bono no es por 100 (**Unidades por precio unitario** en el [formulario del activo](../assets/create-edit/index.md)), así que su cantidad no se puede leer como un nominal. Si su precio es por 100, corrige ese campo. |
 | *… no encontró su cupón* | Un interés del periodo está demasiado lejos de cualquier día de pago. Establece su **Evento Enlazado**, como arriba. |
-| *Faltan los tipos de cambio …* | Los cupones que necesitan esos tipos quedan fuera de los totales. [Sincroniza el par](../fx/sync.md). |
+| *Faltan los tipos de cambio …* | Los cupones que necesitan esos tipos quedan fuera de los totales. Si solo falta el tipo de cambio de un impuesto, falta el neto. [Sincroniza el par](../fx/sync.md). |
 
 ---
 

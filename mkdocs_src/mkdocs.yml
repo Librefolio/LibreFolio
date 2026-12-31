@@ -21,10 +21,6 @@ repo_name: Librefolio/LibreFolio
 validation:
   anchors: warn
 
-# Written, and left out of the built site and of its search until what they link to is online.
-draft_docs: |
-  /user/try-the-demo.*.md
-
 # The gallery is published as WebP alone: the pages ask for nothing else. Its PNGs stay on disk, where Playwright writes
 # them and scripts/visual_review reads them. Only the four the README.md shows from the public site are published.
 exclude_docs: |
@@ -118,6 +114,7 @@ plugins:
             "2. Log In": "2. Accedi"
             "3. Welcome Setup & Quick Tour": "3. Configurazione iniziale e tour rapido"
             "4. Import Your First Statement": "4. Importa il tuo primo estratto conto"
+            Try the Demo: Prova la demo
             First Start: Primo avvio
             Installation: Installazione
             Installation (Docker): Installazione (Docker)
@@ -655,6 +652,7 @@ plugins:
             "2. Log In": "2. Connexion"
             "3. Welcome Setup & Quick Tour": "3. Configuration d'accueil et visite rapide"
             "4. Import Your First Statement": "4. Importez votre premier relevé"
+            Try the Demo: Essayer la démo
             First Start: Premier démarrage
             Installation: Installation
             Installation (Docker): Installation (Docker)
@@ -1192,6 +1190,7 @@ plugins:
             "2. Log In": "2. Inicia sesión"
             "3. Welcome Setup & Quick Tour": "3. Configuración de bienvenida y recorrido rápido"
             "4. Import Your First Statement": "4. Importa tu primer extracto"
+            Try the Demo: Probar la demo
             First Start: Primer inicio
             Installation: Instalación
             Installation (Docker): Instalación (Docker)
@@ -1745,6 +1744,7 @@ nav:
       - Overview: user/index.md
       - Getting Started:
           - Overview: user/getting-started/index.md
+          - Try the Demo: user/try-the-demo.md
           - First Start:
               - "1. Register Your Account": user/getting-started/register.md
               - "2. Log In": user/getting-started/sign-in.md

@@ -26,6 +26,12 @@ export function buildLotComparisonLabels(t: LotTranslate, matchingMethod: string
         comprehensiveValue: translateOr(t, 'brokers.lots.aggregateComprehensiveValue', 'Comprehensive value'),
         aggregateOpeningValue: translateOr(t, 'brokers.lots.aggregateOpeningValue', 'Opening value'),
         aggregateReturn: translateOr(t, 'brokers.lots.aggregateReturn', 'Aggregate return'),
+        // The legend's name of the net line, short enough for a phone; the tooltip writes the full ones.
+        netLine: translateOr(t, 'brokers.lots.netLine', 'Net'),
+        aggregateNetReturn: translateOr(t, 'brokers.lots.aggregateNetReturn', 'Net aggregate return'),
+        aggregateNetValue: translateOr(t, 'brokers.lots.aggregateNetValue', 'Net comprehensive value'),
+        allocatedFees: translateOr(t, 'brokers.lots.allocatedFees', 'Fees'),
+        allocatedTaxes: translateOr(t, 'brokers.lots.allocatedTaxes', 'Taxes'),
         fifoPnl: translateOr((key) => t(key, {values: {method: matchingMethod}}), 'brokers.lots.fifoPnl', `${matchingMethod} P&L`),
         totalPnl: translateOr(t, 'brokers.lots.totalPnl', 'Total P&L'),
         totalReturn: translateOr(t, 'brokers.lots.totalReturn', 'Total return'),

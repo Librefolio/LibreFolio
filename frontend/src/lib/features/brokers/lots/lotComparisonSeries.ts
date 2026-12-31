@@ -13,7 +13,7 @@ import {LOT_COMPARISON_COLORS} from '$lib/theme/chartTheme';
 import {withAlpha} from '$lib/theme/colorAlpha';
 import {themed} from '$lib/theme/themePair';
 import {comprehensiveValue, findPointAtOrBefore, lotColor as sharedLotColor, parseTimeMs, pnlWithIncome} from './lotComparisonChartHelpers';
-import {returnValueForLotAt, type ChartSeriesPoint, type LotComparisonView} from './lotComparisonData';
+import {drawnNetPoints, netLineValue, returnValueForLotAt, type ChartSeriesPoint, type LotComparisonView} from './lotComparisonData';
 import {attachIncomeMarkers, buildIncomeMarkerScatter, incomeMarkerDatum, LOT_INCOME_MARKER_SERIES_ID, type IncomeMarkerDatum} from './lotIncomeMarkers';
 
 /**
@@ -63,6 +63,17 @@ export const PER_LOT_HOVER_DOTS_ID = 'per-lot-hover-dots';
 
 export const AGGREGATE_RETURN_SERIES_ID = 'return-aggregate';
 
+/** The lines after fees and taxes, one per mode, each in the colour of the line it is the net of. */
+export const AGGREGATE_NET_RETURN_SERIES_ID = 'return-aggregate-net';
+export const AGGREGATE_NET_VALUE_SERIES_ID = 'value-net';
+
+/** Dashes (on, off, in pixels) of the net line; dots where the line it is the net of is dashed already, estimated at cost. */
+const NET_LINE_DASHES = [5, 4];
+const NET_LINE_DOTS = [2, 3];
+/** The same two in the legend, in its square of 10. */
+const NET_LEGEND_DASHES = 'path://M0 4h4v2H0zM6 4h4v2H6z';
+const NET_LEGEND_DOTS = 'path://M0 4h2v2H0zM4 4h2v2H4zM8 4h2v2H8z';
+
 export function aggregateReturnColor(isDark: boolean): string {
     return themed(LOT_COMPARISON_COLORS.aggregateReturn, isDark);
 }
@@ -86,7 +97,7 @@ function toChartSeriesPoints(points: LineDataPoint[], resolution: ChartResolutio
     return aggregateLineSeries(points, resolution).map((point) => {
         const meta = pointBucketMeta(point);
         return {
-            ...namedPoint(point.date, point.value),
+            ...namedPoint(point.date, point.missing ? null : point.value),
             ...meta,
         };
     });
@@ -99,6 +110,45 @@ function returnSeriesUnitLabel(view: LotComparisonView): string {
 
 export function returnSeriesName(label: string, view: LotComparisonView): string {
     return `${label} (${returnSeriesUnitLabel(view)})`;
+}
+
+/** Whether the net line is dotted: its gross line, the comprehensive value estimated at cost, is dashed. */
+function netLineIsDotted(view: LotComparisonView): boolean {
+    return view.mode === 'value' && view.hasEstimatedAtCostLots;
+}
+
+/**
+ * The line after fees and taxes, or none (`drawnNetPoints`). It keeps a null on a day the net is unknown, where the other
+ * lines drop the point and join its neighbours: a net joined across that day would say it is known.
+ */
+function buildNetSeries(view: LotComparisonView, line: {id: string; name: string; color: string; width: number; z: number}): echarts.SeriesOption[] {
+    const points = drawnNetPoints(view).map((point): LineDataPoint => lineDataPoint(point.date, netLineValue(point, view)) ?? {date: point.date, value: 0, missing: true});
+    if (points.length === 0) return [];
+    return [
+        {
+            id: line.id,
+            name: line.name,
+            type: 'line',
+            data: toChartSeriesPoints(points, view.resolution),
+            showSymbol: false,
+            symbol: 'none',
+            connectNulls: false,
+            smooth: false,
+            lineStyle: {width: line.width, color: line.color, type: netLineIsDotted(view) ? NET_LINE_DOTS : NET_LINE_DASHES},
+            itemStyle: {color: line.color},
+            emphasis: {scale: false, focus: 'none'},
+            blur: {lineStyle: {opacity: 1}, itemStyle: {opacity: 1}},
+            z: line.z,
+            zlevel: 0,
+        },
+    ];
+}
+
+/** A line's entry in the legend: its name, and for the net line dashes in place of the round mark. */
+export function legendEntry(series: echarts.SeriesOption, view: LotComparisonView): string | {name: string; icon: string} | null {
+    if (typeof series.name !== 'string') return null;
+    if (series.id !== AGGREGATE_NET_RETURN_SERIES_ID && series.id !== AGGREGATE_NET_VALUE_SERIES_ID) return series.name;
+    return {name: series.name, icon: netLineIsDotted(view) ? NET_LEGEND_DOTS : NET_LEGEND_DASHES};
 }
 
 /** Income "|" markers (rect 2×16px) sitting on the relevant line at each distribution date:
@@ -309,6 +359,7 @@ export function buildValueSeries(view: LotComparisonView): echarts.SeriesOption[
             z: 5,
             zlevel: 0,
         },
+        ...buildNetSeries(view, {id: AGGREGATE_NET_VALUE_SERIES_ID, name: modeLabels.netLine, color: aggregateTotalColor, width: 1.8, z: 7}),
         {
             id: 'value-opening',
             name: modeLabels.aggregateOpeningValue,
@@ -353,6 +404,7 @@ export function buildReturnSeries(view: LotComparisonView): echarts.SeriesOption
             z: 2,
             zlevel: 0,
         });
+        series.push(...buildNetSeries(view, {id: AGGREGATE_NET_RETURN_SERIES_ID, name: returnSeriesName(modeLabels.netLine, view), color, width: 2.2, z: 8}));
     }
 
     // Individual lot lines only when 2+ lots are plotted; with a single lot we show the

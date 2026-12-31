@@ -45,6 +45,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The guide explains an asset's profile over time: the day a value holds from, how to correct a row, and the versions by date.
 - Without an interest start date, a bond's «Coupons» card lists the past coupons from the day of its first stored price, and a line says what is missing.
 
+#### 🧮 Lots analysis
+
+- **The lots after fees and taxes.** The chart comparing the value and the return of the lots has one more line, dashed, «Net»: what is left of the lots together after their fees and taxes. Hover it to read how much each took. It shows only when the lots bear some, and stops on the days a cost has no exchange rate.
+
 #### 📉 Risk Analysis
 
 - With a benchmark chosen, the Risk tab shows how the portfolio did against it — the difference over the period, the tracking error and the information ratio — under «Compared with», and the asset lab shows the same three as columns, one value per asset. The worst fall now says the day it was recovered, and the stress scenarios say what they are about.
@@ -220,6 +224,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Forms and tables use the colours of the charts**: a pair being split, a measurement and the preview line of the prices or rates you are editing all have the same violet; in the window that merges two transactions the second one is garnet; the steps of «Where the time went» have new colours. All of them are easy to read in both themes. When you link an event, dividends and interest have the colour they have in the charts.
 - A name too long for its space, in a table or on a card, now ends with an ellipsis (…) instead of being cut mid-letter. It still scrolls by itself to show the whole of it, unless your system asks for reduced motion.
 - The app pauses less while it calculates: it cleans up its memory less often, so the pauses are fewer and shorter, and long calculations finish sooner.
+- **The «Server Unreachable» page appears in more cases**: also when a proxy answers in place of a server that is off, and after 15 seconds without an answer, instead of a blank page. As before, the app opens by itself once the server is back.
 
 #### 📈 Charts
 
@@ -244,6 +249,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Your server now checks for new versions**: the app in your browser no longer contacts GitHub.
 - **Limits on attempts follow real time.** After too many failed sign-ins the wait goes on while the server is off or asleep, and a restart no longer ends it. The hourly limits on emails work the same way. With several server processes, all of them share one count.
+- **An activation link that no longer works, on a managed instance**, says what to do next: sign in, or use «Forgot Password?», when it was already used; contact support for the others. It no longer names a server command.
 
 #### 🐳 Docker, backups and documentation
 
@@ -267,6 +273,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The online guide is much lighter: it publishes its screenshots only as WebP. If you still run a light image of 1.2.1 or earlier, its guide shows no screenshots until you update.
 - The guide's diagrams and its note, tip, example, warning and danger boxes follow the app's colours in both themes, and its charts are readable in the dark one.
 - The guide's image check (**Verify the Image You Pull**) now asks for the repository, the release workflow and the version: a nightly no longer passes for a release. If a script of yours runs the check, update its command.
+- **Managed instances: ten wrong passwords of a backup close the check for a while.** `POST /api/v1/backup/restore/stage/{stage_id}/verify-password` now answers `429` with `Retry-After` after ten wrong ones in 15 minutes, counted together with those of the confirmation. If a script of yours calls it, let it wait that long.
 
 #### 🛠️ Server, API and command line
 
@@ -350,6 +357,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dashboard and broker page, Transactions tab**: when the list could not be read, nothing said so, and after changing the period or the brokers it kept showing the previous rows. Now the tab says «The data could not be loaded.», with **Retry**.
 - **Dashboard and broker page, «Refresh»**: when it failed, the message showed the technical words of the request (such as «Request failed with status code 500»). It now shows the reason the server gives, when there is one.
 - **«Your Positions», Period, bars view, on a phone**: the asset names, the words «Open» and «Closed» and the title of the other effects were black in both themes, unreadable in the dark one. They now take the theme's colours, and the amounts no longer slip under «Open» and «Closed».
+- «Other Period Effects» no longer lists a reconciliation residual that rounds to zero, such as -0.002 €.
+- When the transactions of the Dashboard or of a broker cannot be updated, the message names the button that is really there, «Refresh».
 
 #### 📦 Assets: list, search and editing
 
@@ -456,6 +465,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Broker page, Info tab**: the account state («Active» or «Closed») is shown in your language.
 - The lighter text is now easy to read also on a selected row, on a grey badge and on a panel under the pointer, where it was too faint.
 - **A period chosen with its button stays up to today**: «1Y», «YTD», «All» or a length of your own now move on with the day, also with the page left open past midnight, on a page opened again, with **Refresh**, or with **Reload All** in the lists. Before, the dates stayed those of the day you chose them. Dates picked by hand never move.
+- Data warnings: on a phone the icon stays beside the first word of its message, instead of alone on the line above.
 
 #### 📈 Charts
 
