@@ -224,6 +224,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Les formulaires et les tableaux utilisent les couleurs des graphiques** : une paire à dissocier, une mesure et la ligne d'aperçu des prix ou des taux que vous modifiez ont toutes le même violet ; dans la fenêtre qui fusionne deux transactions, la seconde est grenat ; les étapes de « Répartition du temps » ont de nouvelles couleurs. Toutes se lisent bien dans les deux thèmes. Quand vous liez un événement, les dividendes et les intérêts ont la couleur qu'ils ont dans les graphiques.
 - Un nom trop long pour sa place, dans un tableau ou sur une carte, se termine désormais par des points de suspension (…) au lieu d'être coupé au milieu d'une lettre. Il continue de défiler seul pour se montrer en entier, sauf si votre système demande de réduire les animations.
 - L'application s'interrompt moins pendant ses calculs : elle nettoie sa mémoire moins souvent, les pauses sont donc plus rares et plus courtes, et les longs calculs se terminent plus tôt.
+- **La page « Serveur inaccessible » apparaît dans davantage de cas** : aussi quand un proxy répond à la place d'un serveur éteint, et après 15 secondes sans réponse, au lieu d'une page blanche. Comme avant, l'application s'ouvre d'elle-même dès que le serveur revient.
 
 #### 📈 Graphiques
 
@@ -248,6 +249,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - **C'est votre serveur qui recherche les nouvelles versions** : l'application dans le navigateur ne contacte plus GitHub.
 - **Les limites de tentatives suivent le temps réel.** Après trop de connexions échouées, l'attente continue même serveur éteint ou en veille, et un redémarrage n'y met plus fin. Les limites horaires des e-mails fonctionnent de la même façon. Avec plusieurs processus serveur, tous partagent un seul compteur.
+- **Un lien d'activation qui ne fonctionne plus, sur une instance gérée**, dit quoi faire : se connecter, ou utiliser « Mot de passe oublié ? », s'il a déjà servi ; contacter l'assistance dans les autres cas. Il ne cite plus de commande du serveur.
 
 #### 🐳 Docker, sauvegardes et documentation
 

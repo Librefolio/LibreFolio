@@ -224,6 +224,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Forms and tables use the colours of the charts**: a pair being split, a measurement and the preview line of the prices or rates you are editing all have the same violet; in the window that merges two transactions the second one is garnet; the steps of «Where the time went» have new colours. All of them are easy to read in both themes. When you link an event, dividends and interest have the colour they have in the charts.
 - A name too long for its space, in a table or on a card, now ends with an ellipsis (…) instead of being cut mid-letter. It still scrolls by itself to show the whole of it, unless your system asks for reduced motion.
 - The app pauses less while it calculates: it cleans up its memory less often, so the pauses are fewer and shorter, and long calculations finish sooner.
+- **The «Server Unreachable» page appears in more cases**: also when a proxy answers in place of a server that is off, and after 15 seconds without an answer, instead of a blank page. As before, the app opens by itself once the server is back.
 
 #### 📈 Charts
 
@@ -248,6 +249,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Your server now checks for new versions**: the app in your browser no longer contacts GitHub.
 - **Limits on attempts follow real time.** After too many failed sign-ins the wait goes on while the server is off or asleep, and a restart no longer ends it. The hourly limits on emails work the same way. With several server processes, all of them share one count.
+- **An activation link that no longer works, on a managed instance**, says what to do next: sign in, or use «Forgot Password?», when it was already used; contact support for the others. It no longer names a server command.
 
 #### 🐳 Docker, backups and documentation
 

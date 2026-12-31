@@ -224,6 +224,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Moduli e tabelle usano i colori dei grafici**: una coppia da scollegare, una misura e la linea di anteprima dei prezzi o dei tassi che stai modificando hanno tutte lo stesso viola; nella finestra che unisce due transazioni la seconda è granata; le fasi di «Come si distribuisce il tempo» hanno nuovi colori. Tutti si leggono bene nei due temi. Quando colleghi un evento, dividendi e interessi hanno il colore che hanno nei grafici.
 - Un nome troppo lungo per il suo spazio, in una tabella o in una card, ora finisce con i puntini di sospensione (…) invece di essere tagliato a metà di una lettera. Continua a scorrere da solo per mostrarsi per intero, a meno che il sistema non chieda di ridurre il movimento.
 - L'app si ferma meno mentre calcola: ripulisce la memoria più di rado, quindi le pause sono meno e più brevi, e i calcoli lunghi finiscono prima.
+- **La pagina «Server non raggiungibile» compare in più casi**: anche quando un proxy risponde al posto di un server spento, e dopo 15 secondi senza risposta, invece di una pagina bianca. Come prima, l'app si apre da sola appena il server torna.
 
 #### 📈 Grafici
 
@@ -248,6 +249,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - **È il tuo server a cercare le nuove versioni**: l'app nel browser non contatta più GitHub.
 - **I limiti sui tentativi seguono il tempo reale.** Dopo troppi accessi sbagliati l'attesa continua anche a server spento o sospeso, e un riavvio non la interrompe più. I limiti orari sulle email funzionano allo stesso modo. Con più processi del server, il conteggio è uno solo per tutti.
+- **Un link di attivazione che non funziona più, su un'istanza gestita**, dice che cosa fare: entrare, o usare «Password dimenticata?», se è già stato usato; scrivere all'assistenza negli altri casi. Non nomina più un comando del server.
 
 #### 🐳 Docker, backup e documentazione
 

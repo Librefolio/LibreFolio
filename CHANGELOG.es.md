@@ -224,6 +224,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Los formularios y las tablas usan los colores de los gráficos**: un par que vas a separar, una medida y la línea de vista previa de los precios o tipos que estás editando tienen todos el mismo violeta; en la ventana que une dos transacciones, la segunda es granate; las fases de «Reparto del tiempo» tienen nuevos colores. Todos se leen bien en los dos temas. Cuando enlazas un evento, los dividendos y los intereses tienen el color que tienen en los gráficos.
 - Un nombre demasiado largo para su sitio, en una tabla o en una tarjeta, ahora termina con puntos suspensivos (…) en lugar de quedar cortado a media letra. Sigue desplazándose solo para mostrarse entero, salvo que tu sistema pida reducir el movimiento.
 - La aplicación se detiene menos mientras calcula: limpia su memoria con menos frecuencia, así que las pausas son menos y más cortas, y los cálculos largos terminan antes.
+- **La página «Servidor inaccesible» aparece en más casos**: también cuando un proxy responde en lugar de un servidor apagado, y tras 15 segundos sin respuesta, en vez de una página en blanco. Como antes, la aplicación se abre sola en cuanto el servidor vuelve.
 
 #### 📈 Gráficos
 
@@ -248,6 +249,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - **Ahora es tu servidor el que busca versiones nuevas**: la aplicación en el navegador ya no contacta con GitHub.
 - **Los límites de intentos siguen el tiempo real.** Tras demasiados inicios de sesión fallidos, la espera continúa aunque el servidor esté apagado o suspendido, y un reinicio ya no la interrumpe. Los límites por hora de los correos funcionan igual. Con varios procesos del servidor, todos comparten un único recuento.
+- **Un enlace de activación que ya no funciona, en una instancia gestionada**, dice qué hacer: entrar, o usar «¿Olvidaste tu contraseña?», si ya se usó; escribir a soporte en los demás casos. Ya no menciona un comando del servidor.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
