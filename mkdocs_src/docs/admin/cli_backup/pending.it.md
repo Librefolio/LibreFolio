@@ -46,7 +46,10 @@ Quando un avvio ha trovato un ripristino in attesa senza applicarlo, una riga in
 - `⚠️ At the last start another server process was serving the data directory: restart the whole server to apply it (server_running)`: un worker è stato riavviato mentre gli altri servivano (`--workers`), oppure un altro server sulla stessa directory dei dati. Riavvia l'intero server.
 - `⚠️ The hosting provider blocked this instance: the restore waits until it is unblocked (instance_blocked)`: l'istanza è bloccata dal suo provider di hosting. La riga compare anche quando il blocco viene rilevato dal comando stesso, non solo all'ultimo avvio.
 - Una riga che termina con `(no_space)`: il disco non aveva spazio per il [backup di sicurezza](restore.md#restore-next-start). Il comando lo misura di nuovo e dice cosa fare adesso: [Nessuno spazio per il backup di sicurezza](#pending-no-space).
-- Su un'istanza gestita, l'account del proprietario del ripristino ha la sua riga: `✉️ The owner's account is set: a link to choose its password went to the owner's address`, oppure `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
+- Su un'istanza gestita, l'account del proprietario del ripristino ha la sua riga:
+    - `✉️ The owner's account is set: a link to choose its password went to the owner's address`.
+    - `🔑 The owner's account is set: it kept the password of the backup, checked when the restore was confirmed`: il proprietario [l'ha scritta nell'app](../backup_restore/restore_app.md#restore-owner).
+    - `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
     - Quando l'email non è potuta partire, `⚠️ The owner's account is set, but no email could be sent`: ripara l'email, poi esegui [`user owner-link`](../users/command_line/owner_link.md#owner-link).
     - Quando è fallito, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` riprova, con l'account che ha l'indirizzo del proprietario se quello scelto non c'è più; [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) dà invece l'istanza a un altro account.
     - Quando nessun account può essere preso per il proprietario, `backup pending` lo dice e nomina due comandi: [Un account per il proprietario](#pending-new-owner).
