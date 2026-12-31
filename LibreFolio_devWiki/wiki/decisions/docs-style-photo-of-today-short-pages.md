@@ -90,10 +90,10 @@ group).
 
 ## Links
 
-- Commits: `f7c5fa05c` (skill), `2b5740ae0`, `97002a3cf` (translation rules), `7bf0babd6`, `b807ad21c` (split by
-  subjects, rule 10); developer manual `2a799b576` (security), `c1306f7ff` (patterns), `177782394` (components),
-  `b07bdca83` (fx, tests, docs, api), `df7e9830d` (backend core), `cad1770e5` (transactions and assets); user pages
-  `5c6a8678a`, `efa8b9801`, `890093b4a`, `5e2bbe791`, `4403eba4c`.
+- Commits: `2ab2c5c76` (skill), `767c8d4ce`, `13b138fed` (translation rules), `6c6ee65b7`, `5e243bd5f` (split by
+  subjects, rule 10); developer manual `9bdd3cca7` (security), `487f60340` (patterns), `177782394` (components),
+  `e16f21e7f` (fx, tests, docs, api), `028958527` (backend core), `b9b09894d` (transactions and assets); user pages
+  `b28b1fc06`, `946d1c3d7`, `a450ab6a0`, `4563c848d`, `ef9f52cd4`.
 - Summary: [[sources/project88-docs-style-site-weight-2026-12]]
 
 ## Source files

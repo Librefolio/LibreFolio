@@ -48,12 +48,12 @@ that cannot be read is not «never backed up»: there is then no reminder.
 `users.seen_admin_notices` is a column of the table that the `User` model does **not** map. `./dev.py user set-email`, the
 remedy the upgrade to 1.3 names when two accounts share an address, loads accounts through the model on a database that is
 not migrated yet: a mapped column it does not have would break the way out of the failed upgrade. Any column added to `users`
-after 1.3 stays out of the mapper the same way, and a test of migration 005 guards it (`dd96f2391`).
+after 1.3 stays out of the mapper the same way, and a test of migration 005 guards it (`0e63e6187`).
 
 ## Links
 
 - Source: [[sources/instance-space-backup-and-panel-1-5]]
-- Commits: `2d35ed2b3`, `6a84cb7d4`, `496cd105d`, `dd96f2391`, `74c28dfa4`, `c0a5bb4bf`
+- Commits: `04dcc8293`, `d6382203f`, `7b660ed80`, `0e63e6187`, `9d28b1921`, `957189107`
 
 ## Source files
 

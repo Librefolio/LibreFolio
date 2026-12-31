@@ -17,7 +17,7 @@ related:
 
 # Concept: Pre-Frame / Frame Separation
 
-> **2026-11-07 lint: historical.** The pre-frame and `frame_start` were removed on 2026-10-17 by `2ad9a43b2` (MF-J1,
+> **2026-11-07 lint: historical.** The pre-frame and `frame_start` were removed on 2026-10-17 by `6fb2c7261` (MF-J1,
 > «one daily replay, no pre-frame»): the engine replays every day from the first movement with the same rules and emits
 > states from `date_from`; no production number changed, since every caller already ran from t=0. The page below
 > describes the mechanism as it was; the current pipeline is in [[entities/portfolio-engine]].
@@ -29,7 +29,7 @@ The portfolio engine divides its computation into two logically distinct phases:
 - **Pre-frame** (`tx.date < t0`): processes all historical transactions before the requested start date. Updates accounting state (qty, WAC, cash, K/R/W pools) without performing any market valuation.
 - **Frame** (`t ∈ [t0, t1]`): computes full daily portfolio states with market prices, FX rates, position values, and pool snapshots.
 
-Introduced as an explicit design principle in `portfolio_engine_architecture_v2.md` and implemented in commit `c04b9367e` (2026-06-30).
+Introduced as an explicit design principle in `portfolio_engine_architecture_v2.md` and implemented in commit `b1ef83ae4` (2026-06-30).
 
 ## Motivation
 

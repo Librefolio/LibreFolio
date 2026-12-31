@@ -28,8 +28,8 @@ before the in-flow blocks, so the body's box now covered it. Only the dark theme
 
 ## Solution
 
-- `html { background-color: var(--lf-surface-app); }` — the gutter shows the app's colour (`7ef834b30`).
-- No background on `body` in the dark theme: the document's is the page's (`5ce63979c`). The theme-token gate test pins
+- `html { background-color: var(--lf-surface-app); }` — the gutter shows the app's colour (`a9d612528`).
+- No background on `body` in the dark theme: the document's is the page's (`ae481f857`). The theme-token gate test pins
   both.
 
 ## Prevention

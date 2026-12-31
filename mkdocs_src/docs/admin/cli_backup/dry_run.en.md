@@ -137,7 +137,7 @@ The blockers stop the restore:
 
 - 🚦 One archive at a time: with another check running, `❌ Another archive is being checked (from the web interface or another command): try again when it ends`.
 - 🆕 Only the data directory is needed, otherwise `❌ No data directory at <path>`. As with `-o`, a relative path starts at the project root.
-- 🔗 Keep `.restore/` and `.restore/stage/`, where the report of the check is kept, real folders: a link, or a file, in their place → `❌ <path> is not a plain folder (a link, or a file): the copy is made in a folder of the data directory`.
+- 🔗 Keep `.restore/` and `.restore/stage/` in the data directory, and `jobs/` in the [work folder](../filesystem.md#work-folder), real folders: a link, or a file, in their place → `❌ <path> is not a plain folder (a link, or a file): the check needs plain folders in the data and work folders`.
 
 ---
 

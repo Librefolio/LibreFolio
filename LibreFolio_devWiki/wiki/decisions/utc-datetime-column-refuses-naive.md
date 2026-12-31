@@ -52,7 +52,7 @@ A, refusing naive values (developer, 10/11/2026; lane 58, lot 11, `838774000`):
 ## Consequences
 
 - 42 fields of `models.py` declare `sa_type=UtcDateTime` today (39 when the lot was cut; later lots added more).
-- Test fixtures that wrote naive datetimes were made aware (11 files, `176dd98af`).
+- Test fixtures that wrote naive datetimes were made aware (11 files, `3b711435b`).
 - `ensure_utc()` is still called in the app (it is idempotent, so harmless): the lot did not remove the calls. A
   reader of a model field no longer needs it; a datetime from elsewhere (a request, a file) still may.
 - Raw SQL that writes text by hand (post-migration scripts) does not pass through the type and stays as it was.
@@ -61,8 +61,8 @@ A, refusing naive values (developer, 10/11/2026; lane 58, lot 11, `838774000`):
 ## Links
 - [[problems/equal-closes-read-back-alike-through-realdecimal]] — `RealDecimal`, the other `TypeDecorator` of the models (`backend/app/db/real_decimal.py`), the same pattern.
 - [[problems/utc-today-vs-user-calendar]] — a different UTC trap (the calendar day), not this one.
-- Commits: `838774000` (type), `40c46d6cc` (storage, refusal and field guard tests), `176dd98af` (fixtures); merged with
-  `f28f63864`.
+- Commits: `838774000` (type), `0ebba9184` (storage, refusal and field guard tests), `3b711435b` (fixtures); merged with
+  `87eaa2de2`.
 - Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/58_backendFixes/notes/ANALISI-D-UTC-FB-24.md`,
   `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/58_backendFixes/plan-phase02BackendFixes.prompt.md` (lot 11).
 

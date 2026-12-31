@@ -38,7 +38,7 @@ No migration was needed: `account_tokens` already had the purpose `email_change`
 3. **Who may confirm (D10 (a)).** The click counts only with the **session of the account that asked**. The checks run
    in this order (`confirm_profile_change`): a dead link (unknown, expired, revoked, spent) says why **to anyone**,
    nothing written; a live link without that account's session answers **403** `EMAIL_CHANGE_SIGN_IN_REQUIRED`, or
-   `EMAIL_CHANGE_OTHER_ACCOUNT` when another account is signed in (follow-up of 13/11, `cdcdc6894`) — **the link is
+   `EMAIL_CHANGE_OTHER_ACCOUNT` when another account is signed in (follow-up of 13/11, `bb13432cc`) — **the link is
    read, never spent or revoked**, and nothing in the answer names the account; only then is the link spent, by one
    conditional UPDATE, so of two racing clicks one wins. The stranger of `anan@` can do nothing.
    - **Already signed in = one click** (developer's request): the cookie travels with the page's request.
@@ -51,16 +51,16 @@ No migration was needed: `account_tokens` already had the purpose `email_change`
 4. **The move.** In a savepoint: address moved and marked verified, reset, setup and change links revoked
    (`user_service.move_email`). If the unique index catches an account that took the address meanwhile, only the move
    is undone and the link is revoked in the same transaction: there is no moment when it is neither spent nor revoked.
-5. **Sessions (E1, `7f7760de3`).** The account's other sessions end (`session_version` rises); the **confirming browser
+5. **Sessions (E1, `83f829743`).** The account's other sessions end (`session_version` rises); the **confirming browser
    stays signed in** — the endpoint issues it a new cookie and answers `session_kept: true`, and the page lands on
    Profile with a toast. The owner's host-driven flow keeps ending every session. Before E1 the user who had just
    proved who they were was sent to the sign-in page.
 6. **The page knows on opening (E2/E3).** `POST /email/email-change/check` answers `ready`, `signin` or
    `other_account` (or the dead link's 400) without spending the link; with `ready` it also names `new_email`, the
-   address the click would confirm (81 U46, `14c2189d6`), so the user double-checks it. The click still re-checks
+   address the click would confirm (81 U46, `facdb9944`), so the user double-checks it. The click still re-checks
    everything: a session can end between the two.
 7. **Revocations.** A pending change is revoked by a new request, «Cancel», a password change or reset, a
-   deactivation, an administrator's revoke (`revoke_pending_email_change`, `cc704fe22`) — before 1.4 a password change
+   deactivation, an administrator's revoke (`revoke_pending_email_change`, `d3f2779f5`) — before 1.4 a password change
    did not revoke an email-change link. Profile links are recognised by `created_by_user_id` = the account; the owner's
    host link has no creator, so neither flow touches the other.
 8. **Administrator (D5.5 U1).** A «Pending email change» badge on the account and the link in «Account links» now

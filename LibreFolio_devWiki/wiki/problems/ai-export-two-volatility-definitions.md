@@ -33,8 +33,8 @@ copied — and the bucket volatility in `asset_fx_technical.py` still called `st
 ## Fix (78 L6 S2b, developer's decision: one definition, the sample one; 25/11/2026)
 
 - One helper in `technical_shared/price_series.py` returns `risk.metrics.sample_standard_deviation` of the returns, or nothing under
-  two returns (`723c9a844`, `c9e923802`); the hand-written returns go through `price_return` (`f5d794403`,
-  `c5f523ba9`, `e0fb3b21b`).
+  two returns (`c356f89d0`, `c8342351b`); the hand-written returns go through `price_return` (`7bbf815c2`,
+  `c2c216ba1`, `64ee030d2`).
 - Versions: `fx.timing_context` v1 → v2 and `fx.returns_volatility` v1 → v2 (their payload values change by
   definition, so the builder changed); `fx.market_summary` already v2 from L6; the OHLC histories untouched. The
   earlier plan had named the wrong components (`asset.ohlc_returns`, `fx.rate_ohlc`): they never held the statistic.

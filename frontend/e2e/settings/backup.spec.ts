@@ -62,6 +62,14 @@
  *   - FBKP-109: a wrong password: the case's own secure archive, made with the page's session through the API, chosen in
  *     the restore card; a wrong password refused (400 `wrong_password`) and asked again, the right one checking the same
  *     upload — one `PUT` of the archive, two `POST`s of its check —; dropped, the check and the upload gone.
+ * And, measured in the four languages on narrow and wide screens, what the window or the table shows being faked:
+ *   - FBKP-110: the table of the kept backups cuts no date and no badge;
+ *   - FBKP-111: in the restore's report, the two fields of «check a password» have the same height, one above the other too;
+ *   - FBKP-112: in the choice of the owner, a row with every badge shows the whole name and address;
+ *   - FBKP-113: on a short screen that window scrolls, it alone, until its buttons are whole: the choice is sent with the
+ *     password typed, and refused here;
+ *   - FBKP-114: a wrong password of the owner on a phone: the window says it in sight, the field empty and under the cursor,
+ *     the report under it as it was.
  * FBKP-103 to FBKP-105 restart a restore found waiting on a faked status: none of them confirms anything on the server,
  * nor do FBKP-108 and FBKP-109, which drop what they check.
  * Not here either: the restore's states one by one, which restoreFlow.test.ts, RestoreCard.test.ts,
@@ -638,9 +646,10 @@ function watchTheTicket(page: Page, lane: RestoreLane): void {
 /**
  * Answer the upload and the check of one archive in the server's place, so that its report opens without the lane's
  * server ever seeing the archive: `PUT /upload` 201, `POST /stage` 202 and running, the check's first read done with a
- * restorable report, its drop 204. Anything else under `/stage` — a confirmation above all — is refused here, recorded.
+ * restorable report (`fields` over the ordinary one), its drop 204. Anything else under `/stage` — a confirmation above
+ * all — is refused here, recorded.
  */
-async function fakeTheCheck(page: Page, size: number): Promise<{calls: string[]}> {
+async function fakeTheCheck(page: Page, size: number, fields: Record<string, unknown> = {}): Promise<{calls: string[]}> {
     const uploadId = randomBytes(16).toString('hex');
     const stageId = randomBytes(16).toString('hex');
     const createdAt = '2026-10-15T09:41:20Z';
@@ -678,6 +687,7 @@ async function fakeTheCheck(page: Page, size: number): Promise<{calls: string[]}
             control_totals_differences_count: 0,
             restorable: true,
             expires_at: '2026-10-16T09:41:31Z',
+            ...fields,
         },
     });
     const calls: string[] = [];
@@ -1723,5 +1733,295 @@ test.describe('Settings › Backup — the kept backups on any width', () => {
             }
             await page.setViewportSize({width: 1280, height: 720});
         }
+    });
+});
+
+// ---------------------------------------------------------------------------
+// The restore's windows on a narrow screen
+// ---------------------------------------------------------------------------
+
+/** Two phones, a tablet, a desktop: from the third on a window has its own width, and the choice of the owner stays narrow (512 px). */
+const WINDOW_WIDTHS = [320, 375, 768, 1280] as const;
+
+/** Layout boxes are fractional: half a pixel of rounding is allowed. */
+const ROUNDING_PX = 0.5;
+
+/** The account with the owner's address and every badge, its name as long as a username may be; neither has a place to break. */
+const WIDE_OWNER = {
+    user_id: 1,
+    username: 'administratoroffamilyportfolioandsavingsaccounts01',
+    email: 'administrationportfolioowner@longcompanyname.example.com',
+    owner_email: true,
+    administrator: false,
+    is_superuser: true,
+    is_active: false,
+    has_password: true,
+} as const;
+
+/** Three administrators to choose from, none with the owner's address: short and long names, one of them deactivated. */
+const OWNER_CANDIDATES = [
+    {...WIDE_OWNER, user_id: 1, username: 'anna', email: 'anna@example.com', owner_email: false, administrator: true, is_active: true},
+    {...WIDE_OWNER, user_id: 2, username: 'marco', owner_email: false, administrator: true},
+    {...WIDE_OWNER, user_id: 3, email: 'giulia@example.com', owner_email: false, administrator: true, is_active: true},
+] as const;
+
+/** What the cases type as the owner's password in the backup: the faked check knows none. */
+const OWNER_PASSWORD = 'e2e-owner-in-the-backup';
+
+/** Resize the page and wait until it is still: the sidebar slides (a CSS transition), a window opens (an animation). */
+async function resizeTo(page: Page, width: number, height = 900): Promise<void> {
+    await page.setViewportSize({width, height});
+    const moving = () => page.evaluate(() => document.getAnimations().filter((one) => one.playState === 'running' && one.effect?.getComputedTiming().iterations !== Infinity).length);
+    await expect.poll(moving, {message: `at ${width} px: the layout has settled`}).toBe(0);
+}
+
+/** Choose the archive of a faked check: its report opens. */
+async function openFakedReport(page: Page, card: Locator, archive: ArchiveFile): Promise<void> {
+    await expect(card, 'the card takes an archive').toHaveAttribute('data-state', 'idle', {timeout: PAGE_MS});
+    await chooseArchive(page, archive);
+    await expect(card).toHaveAttribute('data-state', 'report', {timeout: PAGE_MS});
+    await expect(page.getByTestId('restore-report')).toBeVisible();
+}
+
+/**
+ * What the rows of the owner's choice hide, as readable strings: a name, an address or a badge drawn narrower than its
+ * text or past its row, a badge over a text, a badge beside the text at a width where it must stand under it (`under`),
+ * a list that scrolls sideways. Geometry only: the same check holds in every language.
+ */
+async function ownerRowSpills(list: Locator, under: boolean): Promise<string[]> {
+    return list.evaluate(
+        (element, {tolerance, under}) => {
+            const spills: string[] = [];
+            const sideways = element.scrollWidth - element.clientWidth;
+            if (sideways > 0) spills.push(`the list scrolls ${sideways}px sideways`);
+            for (const row of element.querySelectorAll<HTMLElement>('[data-testid="owner-choice-option"]')) {
+                const box = row.getBoundingClientRect();
+                const texts = [...row.querySelectorAll<HTMLElement>('[data-testid="owner-choice-name"], [data-testid="owner-choice-email"]')];
+                const badges = [...row.querySelectorAll<HTMLElement>('[data-testid="owner-choice-badge"]')];
+                for (const part of [...texts, ...badges]) {
+                    const content = document.createRange();
+                    content.selectNodeContents(part);
+                    const rect = part.getBoundingClientRect();
+                    const shown = Math.min(rect.right, box.right) - Math.max(rect.left, box.left);
+                    const needed = content.getBoundingClientRect().width;
+                    if (shown <= 0 || needed - shown > tolerance || part.scrollWidth > part.clientWidth) spills.push(`${part.dataset.testid} «${part.textContent?.trim()}»: ${Math.round(shown)}px shown of ${Math.round(needed)}`);
+                }
+                for (const badge of badges) {
+                    const rect = badge.getBoundingClientRect();
+                    for (const text of texts) {
+                        const other = text.getBoundingClientRect();
+                        const below = rect.top >= other.bottom - tolerance;
+                        const beside = rect.left >= other.right - tolerance;
+                        if (!below && (under || !beside)) spills.push(`the badge «${badge.textContent?.trim()}» is ${beside ? 'beside' : 'over'} ${text.dataset.testid}`);
+                    }
+                }
+            }
+            return spills;
+        },
+        {tolerance: ROUNDING_PX, under},
+    );
+}
+
+/**
+ * What keeps an element from a finger, as readable strings: its box past the screen, or an edge of it cut or covered.
+ * Only the pointer moves the page between two reads: `scrollIntoView`, and so Playwright's own `click`, would also move a
+ * window that cuts what does not fit (`overflow: hidden`), which nobody can.
+ */
+async function outOfReach(target: Locator): Promise<string[]> {
+    return target.evaluate((element, tolerance) => {
+        const box = element.getBoundingClientRect();
+        const faults: string[] = [];
+        if (box.top < -tolerance || box.left < -tolerance || box.bottom > window.innerHeight + tolerance || box.right > window.innerWidth + tolerance) faults.push('past the screen');
+        const [middleX, middleY] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+        const edges = {top: [middleX, box.top + 2], bottom: [middleX, box.bottom - 2], left: [box.left + 2, middleY], right: [box.right - 2, middleY]};
+        for (const [edge, [x, y]] of Object.entries(edges)) {
+            const hit = document.elementFromPoint(x, y);
+            if (hit === null || !element.contains(hit)) faults.push(`its ${edge} edge is cut or covered`);
+        }
+        return faults;
+    }, ROUNDING_PX);
+}
+
+/** The parts of a window that scroll on their own, up and down inside it or sideways, by test id or role; and the window itself, sideways. */
+async function innerScrolls(modal: Locator): Promise<string[]> {
+    return modal.evaluate((root) => {
+        const scrolls = (element: Element, overflow: string, content: number, shown: number) => (overflow === 'auto' || overflow === 'scroll') && content > shown;
+        const found: string[] = [];
+        for (const element of [root, ...root.querySelectorAll('*')]) {
+            const style = getComputedStyle(element);
+            const name = element.getAttribute('data-testid') ?? element.getAttribute('role') ?? element.tagName;
+            if (scrolls(element, style.overflowX, element.scrollWidth, element.clientWidth)) found.push(`${name} sideways`);
+            if (element !== root && scrolls(element, style.overflowY, element.scrollHeight, element.clientHeight)) found.push(name);
+        }
+        return found;
+    });
+}
+
+restoreTest.describe("Settings › Backup — the restore's windows on any width", () => {
+    restoreTest.describe.configure({timeout: RESTORE_TEST_MS});
+    // As in the restore's block: every request of these cases meets `page.route`, and nothing reaches the lane's server.
+    restoreTest.use({serviceWorkers: 'block'});
+
+    const archive = {name: 'librefolio-backup-e2e.zip', mimeType: 'application/zip', buffer: Buffer.from('PK\u0003\u0004 checked by the faked check')};
+
+    restoreTest('FBKP-111: the two fields of «check a password» have the same height at 320, 375, 768 and 1280 px, in the four languages', async ({page, lane}) => {
+        const check = await fakeTheCheck(page, archive.buffer.length);
+        const card = await openRestoreCard(page);
+        for (const lang of ['en', 'it', 'fr', 'es'] satisfies Language[]) {
+            await setLanguage(page, lang);
+            await openFakedReport(page, card, archive);
+            const height = async (testId: string) => page.getByTestId(testId).evaluate((element) => element.getBoundingClientRect().height);
+            const buttons: number[] = [];
+            for (const width of WINDOW_WIDTHS) {
+                await resizeTo(page, width);
+                const [user, password] = [await height('restore-verify-user'), await height('restore-verify-password')];
+                expect(Math.abs(user - password), `${lang} at ${width} px: the list of administrators ${user}px, the password ${password}px`).toBeLessThanOrEqual(ROUNDING_PX);
+                buttons.push(await height('restore-verify-button'));
+            }
+            expect(Math.max(...buttons) - Math.min(...buttons), `${lang}: the button keeps its own height (${buttons.join(', ')})`).toBeLessThanOrEqual(ROUNDING_PX);
+            await resizeTo(page, 1280);
+            await page.getByTestId('restore-drop').click();
+        }
+        await expect(card).toHaveAttribute('data-state', 'idle', {timeout: PAGE_MS});
+        expect(
+            check.calls.filter((call) => call.endsWith('/confirm')),
+            'nothing was confirmed',
+        ).toEqual([]);
+        expect(lane.restarts).toBe(0);
+    });
+
+    restoreTest('FBKP-112: the owner to choose shows the whole name and address, whatever the badges, at 320, 375, 768 and 1280 px, in the four languages', async ({page, lane}) => {
+        const check = await fakeTheCheck(page, archive.buffer.length, {owner_choice: {owner_email: WIDE_OWNER.email, forced_user_id: WIDE_OWNER.user_id, may_use_password: true, candidates: [WIDE_OWNER]}});
+        const card = await openRestoreCard(page);
+        for (const lang of ['en', 'it', 'fr', 'es'] satisfies Language[]) {
+            await setLanguage(page, lang);
+            await openFakedReport(page, card, archive);
+            const input = page.getByTestId('restore-confirm-input');
+            await expect(input, 'the word of the language before is gone').toHaveValue('');
+            await input.pressSequentially(await confirmationWord(page));
+            await page.getByTestId('restore-confirm').click();
+
+            // Precondition: one account, with the three badges.
+            const option = page.getByTestId('owner-choice-option');
+            await expect(option).toHaveCount(1);
+            await expect(option).toHaveAttribute('data-matches-owner', 'true');
+            await expect(option).toHaveAttribute('data-admin', 'true');
+            await expect(option).toHaveAttribute('data-active', 'false');
+            await expect(option.getByTestId('owner-choice-badge')).toHaveCount(3);
+            await expect(option.getByTestId('owner-choice-name')).toHaveText(WIDE_OWNER.username);
+            await expect(option.getByTestId('owner-choice-email')).toHaveText(WIDE_OWNER.email);
+
+            const list = page.getByTestId('owner-choice-modal').getByRole('radiogroup');
+            for (const width of WINDOW_WIDTHS) {
+                await resizeTo(page, width);
+                expect(await ownerRowSpills(list, width < 640), `${lang} at ${width} px: the row shows its whole content`).toEqual([]);
+            }
+            await resizeTo(page, 1280);
+            await page.getByTestId('owner-choice-cancel').click();
+            await expect(page.getByTestId('owner-choice-modal')).toHaveCount(0);
+            await page.getByTestId('restore-drop').click();
+        }
+        await expect(card).toHaveAttribute('data-state', 'idle', {timeout: PAGE_MS});
+        expect(
+            check.calls.filter((call) => call.endsWith('/confirm')),
+            'nothing was confirmed',
+        ).toEqual([]);
+        expect(lane.restarts).toBe(0);
+    });
+
+    restoreTest('FBKP-113: with three administrators the choice of the owner scrolls to its buttons, and is sent, at 320 × 667, 375 × 667 and 1280 × 720 px, in the four languages', async ({page, lane}) => {
+        const check = await fakeTheCheck(page, archive.buffer.length, {owner_choice: {owner_email: 'owner@example.com', forced_user_id: null, may_use_password: true, candidates: OWNER_CANDIDATES}});
+        const card = await openRestoreCard(page);
+        const modal = page.getByTestId('owner-choice-modal');
+        const confirm = page.getByTestId('owner-choice-confirm');
+        const languages = ['en', 'it', 'fr', 'es'] satisfies Language[];
+        for (const lang of languages) {
+            await setLanguage(page, lang);
+            await openFakedReport(page, card, archive);
+            const input = page.getByTestId('restore-confirm-input');
+            await expect(input, 'the word of the language before is gone').toHaveValue('');
+            await input.pressSequentially(await confirmationWord(page));
+            await page.getByTestId('restore-confirm').click();
+
+            await expect(page.getByTestId('owner-choice-option')).toHaveCount(OWNER_CANDIDATES.length);
+            await page.locator('[data-testid="owner-choice-option"][data-user-id="1"]').click();
+            await page.getByTestId('owner-choice-password').fill(OWNER_PASSWORD);
+            await expect(confirm).toBeEnabled();
+
+            // The phone last: the window is left scrolled to its buttons, where the choice is sent.
+            for (const [width, height] of [
+                [1280, 720],
+                [320, 667],
+                [375, 667],
+            ]) {
+                await resizeTo(page, width, height);
+                const where = `${lang} at ${width} × ${height} px`;
+                expect.soft(await innerScrolls(modal), `${where}: nothing scrolls sideways, and nothing inside the window on its own`).toEqual([]);
+                await page.mouse.move(width / 2, height / 2);
+                await page.mouse.wheel(0, -5_000);
+                await expect.poll(() => outOfReach(modal.getByRole('heading')), {message: `${where}: the title, scrolled up`}).toEqual([]);
+                await page.mouse.wheel(0, 5_000);
+                await expect.poll(() => outOfReach(page.getByTestId('owner-choice-cancel')), {message: `${where}: «cancel», scrolled down`}).toEqual([]);
+                await expect.poll(() => outOfReach(confirm), {message: `${where}: «confirm», scrolled down`}).toEqual([]);
+            }
+            if (lang === languages.at(-1)) break;
+            await page.getByTestId('owner-choice-cancel').click();
+            await expect(modal).toHaveCount(0);
+            await resizeTo(page, 1280);
+            await page.getByTestId('restore-drop').click();
+        }
+
+        // A press where the button stands on the phone: the one confirmation, answered here with a refusal.
+        const box = await confirm.boundingBox();
+        if (box === null) throw new Error('«confirm» has no box');
+        const [sent] = await Promise.all([page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/confirm')), page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)]);
+        expect(sent.postDataJSON()).toMatchObject({owner_user_id: 1, owner_password: OWNER_PASSWORD});
+        await expect(card).toHaveAttribute('data-error-code', 'restore_stage_not_found', {timeout: PAGE_MS});
+        expect(
+            check.calls.filter((call) => call.endsWith('/confirm')),
+            'one confirmation, which never reached the server',
+        ).toHaveLength(1);
+        expect(lane.restarts).toBe(0);
+    });
+
+    restoreTest('FBKP-114: a wrong password of the owner, at 375 × 667 px: the window says it in sight, the field empty and under the cursor, the report under it as it was', async ({page, lane}) => {
+        await fakeTheCheck(page, archive.buffer.length, {owner_choice: {owner_email: 'owner@example.com', forced_user_id: null, may_use_password: true, candidates: OWNER_CANDIDATES}});
+        const sent: unknown[] = [];
+        await page.route(
+            (url) => url.pathname.startsWith(`${RESTORE_STAGE}/`) && url.pathname.endsWith('/confirm'),
+            (route) => {
+                sent.push(route.request().postDataJSON());
+                return route.fulfill({status: 400, json: {detail: {code: 'owner_password_wrong', message: 'Not the password of this account in the backup'}}});
+            },
+        );
+        const card = await openRestoreCard(page);
+        await openFakedReport(page, card, archive);
+        const word = await confirmationWord(page);
+        await page.getByTestId('restore-confirm-input').pressSequentially(word);
+        await resizeTo(page, 375, 667);
+        await page.getByTestId('restore-confirm').click();
+        await page.locator('[data-testid="owner-choice-option"][data-user-id="1"]').click();
+        const field = page.getByTestId('owner-choice-password');
+        await expect.poll(() => outOfReach(field), {message: 'the password asked, in sight as soon as an account is chosen'}).toEqual([]);
+
+        const refusal = page.getByTestId('owner-choice-refusal');
+        for (const attempt of ['first', 'second']) {
+            await field.fill(attempt);
+            await expect(refusal, `${attempt}: nothing said while it is typed`).toHaveCount(0);
+            await field.press('Enter');
+            await expect(refusal).toHaveAttribute('data-code', 'owner_password_wrong');
+            await expect(field).toHaveValue('');
+            await expect(field).toBeFocused();
+            await expect.poll(() => outOfReach(field), {message: `${attempt}: the field, in sight`}).toEqual([]);
+            await expect.poll(() => outOfReach(refusal), {message: `${attempt}: what went wrong, in sight`}).toEqual([]);
+        }
+
+        expect(sent).toEqual(['first', 'second'].map((password) => expect.objectContaining({owner_user_id: 1, owner_password: password})));
+        await expect(card, 'the check still stands').toHaveAttribute('data-state', 'report');
+        await page.getByTestId('owner-choice-cancel').click();
+        await expect(page.getByTestId('restore-confirm-input')).toHaveValue(word);
+        await page.getByTestId('restore-drop').click();
+        await expect(card).toHaveAttribute('data-state', 'idle', {timeout: PAGE_MS});
+        expect(lane.restarts).toBe(0);
     });
 });

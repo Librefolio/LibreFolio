@@ -34,7 +34,7 @@ since 1.2.0. Nothing left the browser, but a console is what a user copies into 
 ## Prevention
 
 Never print a caught error: call `logLocalError`. The same holds for the debug log, which also reached the password by
-another road (`f97d9c213`).
+another road (`d8781d743`).
 
 ## Impact
 

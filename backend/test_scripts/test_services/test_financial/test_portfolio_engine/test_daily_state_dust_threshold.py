@@ -1,8 +1,8 @@
 """MF6-2 (backlog MF-A6) — the daily state holds a position only above ``QUANTITY_DUST_THRESHOLD``.
 
 What changes. ``DailyStateBuilder.build`` (``backend/app/services/financial_math/portfolio/daily_state.py``) values
-every quantity > 0 — the valuation loop (step 4c), the start snapshot (``position_states_start``) and the end snapshot
-(``position_states_end``) — while the Performance rows (``PortfolioService.get_positions_contribution``) and the
+every quantity > 0 — the valuation loop (step 4c), the position frames and the end snapshot (``position_states_end``)
+— while the Performance rows (``PortfolioService.get_positions_contribution``) and the
 position series (``financial_math/portfolio/position_series.py``) treat a quantity ≤ ``QUANTITY_DUST_THRESHOLD``
 (0.00001) as not held. The fix gives the daily state the same predicate, ``qty > QUANTITY_DUST_THRESHOLD``, in those
 three places: a dust residual then counts nothing in ``market_value``, ``open_cost_basis``, ``nav_value``,
@@ -26,8 +26,8 @@ Red on the current tree, green after the fix (expected / current):
   with quantity 0.00001;
 - ``TestDustIsNotValued::test_dust_residual_has_no_position_frame_after_the_sale`` — X at A has a frame on 01-01 only
   / one through 01-03;
-- ``TestDustAtThePeriodStart::test_dust_residual_is_not_in_the_start_snapshot`` — the same sale before the period
-  (BUY 2024-12-30, SELL 2024-12-31, period 2025-01-01 → 01-02): position_states_start has no (X, A) / has it; the
+- ``TestDustAtThePeriodStart::test_dust_residual_is_not_held_at_the_start`` — the same sale before the period
+  (BUY 2024-12-30, SELL 2024-12-31, period 2025-01-01 → 01-02): ``positions_held_on`` 01-01 has no (X, A) / has it; the
   period's first day has market value 0 / 1.20;
 - ``TestUnpricedDust::test_unpriced_dust_does_not_make_the_day_missing`` — a quantity-only ADJUSTMENT +10 Y (no price,
   no cost: MISSING while held) and −9.99999 on 01-02: on 01-02 and 01-03 nav_complete True / False, Y not in
@@ -57,6 +57,7 @@ from unittest.mock import MagicMock
 
 from backend.app.db.models import TransactionType
 from backend.app.services.financial_math.portfolio.daily_state import DailyStateBuilder
+from backend.app.services.financial_math.portfolio.held_spans import positions_held_on
 from backend.app.services.financial_math.portfolio.models import ClassifiedTransaction, DailyPortfolioState, PortfolioCalculationResult
 from backend.app.services.financial_math.price_marks import build_asset_price_series
 from backend.app.services.platform.data_quality_thresholds import QUANTITY_DUST_THRESHOLD
@@ -206,20 +207,20 @@ class TestDustIsNotValued:
 
 
 class TestDustAtThePeriodStart:
-    """The same sale before the period: the start snapshot and the first day hold nothing."""
+    """The same sale before the period: the positions at its start and its first day hold nothing."""
 
-    def test_dust_residual_is_not_in_the_start_snapshot(self):
+    def test_dust_residual_is_not_held_at_the_start(self):
         """BUY 10 X on 2024-12-30 at 100 000, SELL 9.99999 on 2024-12-31 at 120 000; period 2025-01-01 → 01-02."""
         txs = [
             _tx(id=1, type="DEPOSIT", dt=date(2024, 12, 30), amount="1000000"),
             _tx(id=2, type="BUY", dt=date(2024, 12, 30), amount="-1000000", quantity="10", asset_id=ASSET_X),
             _tx(id=3, type="SELL", dt=date(2024, 12, 31), amount=str(DUST_SALE * D("120000")), quantity=-DUST_SALE, asset_id=ASSET_X),
         ]
-        result = _build(txs, prices={ASSET_X: [(date(2024, 12, 30), "100000"), (date(2024, 12, 31), "120000")]}, date_from=DAY_1, date_to=DAY_2)
+        result = _build(txs, prices={ASSET_X: [(date(2024, 12, 30), "100000"), (date(2024, 12, 31), "120000")]}, date_from=DAY_1, date_to=DAY_2, compute_position_frames=True)
         first = _on(result, DAY_1)
 
-        assert result.position_states_start_date == DAY_1, "precondition: the start snapshot is taken at the end of 01-01"
-        assert (ASSET_X, BROKER_A) not in _positions(result.position_states_start), f"position_states_start {_positions(result.position_states_start)}: the dust is a held position"
+        assert result.end_state.cumulative_qty[(ASSET_X, BROKER_A)] == QUANTITY_DUST_THRESHOLD, "precondition: 0.00001 X left in the ledger"
+        assert positions_held_on(result, DAY_1) == {}, "the dust is a held position at the end of 01-01"
         assert first.market_value == ZERO, f"market_value {first.market_value} on the period's first day: the dust valued at 1.20"
         assert first.nav_value == D("1199998.80"), f"nav_value {first.nav_value}: the cash 1 199 998.80 plus the dust's 1.20"
 

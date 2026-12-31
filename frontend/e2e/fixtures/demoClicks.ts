@@ -87,14 +87,26 @@ interface Counted {
  * window or a list is closed, and after a press that chose from a list, went elsewhere or was told of by the bar the place is
  * opened again. `asked` says how many
  * questions there were until now, `after` whether the press left all as it should be (it is told what unfolded the control, if anything did), and `lost` hears of a control that cannot
- * be found again.
+ * be found again. `absent`: the controls that choose what this site was not recorded for, left and counted.
  */
-export async function pressEverything(walk: Walk, place: Place, id: string | number | undefined, {asked, after, lost}: {asked: () => Promise<number>; after: (name: string, opener?: string) => Promise<boolean>; lost: (name: string) => void}): Promise<Counted> {
+export async function pressEverything(
+    walk: Walk,
+    place: Place,
+    id: string | number | undefined,
+    {asked, after, lost, absent = []}: {asked: () => Promise<number>; after: (name: string, opener?: string) => Promise<boolean>; lost: (name: string) => void; absent?: readonly string[]},
+): Promise<Counted> {
     const {page} = walk;
     const found = new Map<string, {name: string; opener?: string}>();
     const left: Record<string, string[]> = {};
     const meet = (names: readonly string[], opener?: string) => {
         for (const name of names) {
+            if (absent.includes(name)) {
+                // By its own name: another entry of the same list can still be pressed.
+                const own = `${opener ?? ''} ${name}`.trim();
+                const others = (left['this site is not recorded for it'] ??= []);
+                if (!others.includes(own)) others.push(own);
+                continue;
+            }
             const family = familyOf(name, opener);
             if (found.has(family) || Object.values(left).some((families) => families.includes(family))) continue;
             const reason = notPressed(name, place);

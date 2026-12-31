@@ -531,6 +531,25 @@ describe('L3RiskAdjusted — the columns', () => {
         expect(normalize(help.textContent)).toBe(normalize(t('risk.levels.l3.table.namedHelp', {name: fullName, help: t('risk.assetSet.levels.l3.columnHelp.expectedReturn')})));
     });
 
+    // The dev, 30/12: under a year the figure is a projection, and its help says that in place of «describes the past».
+    it.each([
+        {name: 'the holdings, measured on five months', days: {holdings: 151, portfolio: 365}, projection: true},
+        {name: 'the portfolio, held for five months', days: {holdings: 365, portfolio: 151}, projection: true},
+        {name: 'a year', days: {holdings: 365, portfolio: 366}, projection: false},
+        {name: 'a year that opens on a weekend', days: {holdings: 363, portfolio: 363}, projection: false},
+    ])('the return’s help on $name: a projection, $projection', async ({days, projection}) => {
+        const measured = (answer: RiskAnalyticResult, calendarDays: number, mode: string): RiskAnalyticResult =>
+            ({
+                ...answer,
+                metadata: {analyzed_range: {start: '2026-01-02', end: '2026-06-01'}, n_observations: 100, calendar_days: calendarDays, coverage: 1, currency: 'EUR', return_basis: 'price_only', algorithm_version: 'invented', computed_at: '2026-10-01T09:00:00+00:00', mode},
+            }) as unknown as RiskAnalyticResult;
+        mount({...BASE, currentResults: [measured(RISK_RETURN, days.holdings, 'current_composition')], historicalResults: [KPI, measured(REAL_PAIR, days.portfolio, 'historical')]});
+
+        const help = await mouseRest(screen.getByTestId('dt-sort-expectedReturn'));
+        const usual = t('risk.levels.l3.table.namedHelp', {name: t('risk.assetSet.levels.l3.expectedReturn'), help: t('risk.assetSet.levels.l3.columnHelp.expectedReturn')});
+        expect(normalize(help.textContent)).toBe(normalize(projection ? t('risk.assetSet.levels.l3.columnHelp.expectedReturnUnderAYear') : usual));
+    });
+
     it('every figure column opens exactly as wide as its title, and a longer title opens a wider one', () => {
         mount(WITH_UNHELD);
 

@@ -69,8 +69,8 @@ centralized WAC").
    - *(b)* a field in `portfolio.flows_income` listing the rows per broker, with a version bump.
    - **The developer's decision (2026-10-12, via the coordinator): (a) now, (b) after release 1.2 with a typed code.**
      Today an `OtherPeriodEffect` has no code, so the frontend and any filter can only match the English description.
-     At `4bc7be91b` this is a decision, not yet a row of the post-1.2 backlog: section I still lists F-AI (b) as open,
-     and the row enters with I's next checkpoint. *It entered with `aa12286e1` (plan 44, train 48): «F-AI (b) · «FX on
+     At `248db0e61` this is a decision, not yet a row of the post-1.2 backlog: section I still lists F-AI (b) as open,
+     and the row enters with I's next checkpoint. *It entered with `19f6c7282` (plan 44, train 48): «F-AI (b) · «FX on
      cash» per nome nell'export del portafoglio», a typed code on `OtherPeriodEffect`, about ¾ day plus the probe.*
 
 ## Decision
@@ -114,7 +114,7 @@ dates. `get_positions_contribution()` adds one `OtherPeriodEffect("FX on cash", 
 in access order, and lowers the residual by the same figure. Below `CONVERSION_DUST` (1e-9) the row is skipped, and
 with foreign cash in scope the residual is shown only at or above that size. The schema, the API and KpiSection did
 not change; the frontend maps the description to `dashboard.fxOnCash` in `OtherPeriodEffectsTable.svelte` and
-`PerformanceChart.svelte`. *2026-11-07 lint:* since F-AI (b) (`aa12286e1`) the row carries the typed code `fx_on_cash`, and both
+`PerformanceChart.svelte`. *2026-11-07 lint:* since F-AI (b) (`19f6c7282`) the row carries the typed code `fx_on_cash`, and both
 components map that code to `dashboard.fxOnCash`, no longer the English description.
 
 ### AI Export, F-AI (a)

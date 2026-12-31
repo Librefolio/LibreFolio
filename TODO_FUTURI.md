@@ -50,7 +50,7 @@ Yahoo, il registro ESMA), e la pagina dell'asset le mostra nella scheda «Profil
   valutaria, per politica di distribuzione. Le calcola il backend.
 - **Rendimento e duration calcolati da noi** invece che letti dalle fonti (ex C-87), in
   `backend/app/services/financial_math/`.
-- **Il calendario di cedole e dividendi attesi** (journal, `68_assetProfile/calendario-cedole-PROF.md`).
+- **Il calendario dei dividendi attesi** (le cedole sono nella 1.5; journal, `68_assetProfile/calendario-cedole-PROF.md`).
 - **Portafoglio diviso per obiettivi** (GitHub #52, @Xgialippo, 17/10/2026): raggruppare asset e broker per obiettivo
   («i pilastri di Coletti»: fondo emergenze, pensione…) e filtrare la Dashboard per gruppo. Lo studio del 14/12 è pronto e
   il lavoro è nella lista della 1.6 (developer, 23/12/2026): journal, `Release_2/Phase_1.5/ATTIVITA_INIZIO_1.6.md`,
@@ -751,6 +751,16 @@ l'avviso `historical_replay_proxies_used`. Un sostituto senza storia dà `invali
 Priorità bassa. Da rivalutare solo se il binding Python di QuantLib espone lo scrambling. Il contratto deve tenere il seme
 dello scrambling separato da `sobol_start_index`, con un oracolo di convergenza, il processo `spawn` e nessun ripiego su SciPy
 in produzione.
+
+## ◆ Un segno nei giorni di split sulla barra del tempo del rischio (30/12/2026)
+
+**Status**: ⏳ IN ATTESA · **Priorità**: Bassa
+
+Quando un'azione si divide (per esempio 1 diventa 4), sulla barra del tempo del laboratorio del rischio comparirebbe, in quel
+giorno, un piccolo rombo con la spiegazione. Nessuna cifra cambia: serve solo a capire perché il prezzo e la quantità fanno un
+salto. Gli split sono già eventi dell'asset, con data e rapporto.
+
+---
 
 ## 💰 Rischio — rendimento totale con cedole e dividendi
 

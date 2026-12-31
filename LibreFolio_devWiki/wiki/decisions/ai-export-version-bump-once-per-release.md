@@ -42,30 +42,30 @@ how many bumps can accumulate before the release, and what else must move with a
    *2026-11-07 lint:* the rule is per cycle — for 1.3 the reference is the last release tag, `v1.2.1`
    (`.claude/rules/ai-development.md`, «Versions»: «the last released version»). For 1.5 it is `v1.4.0`.
 3. **A bump updates `COMPACT_COMPONENT_VERSIONS` in the same change**, or the section silently becomes YAML. This is the
-   lesson of `asset.lot_detail`: beta fix F6 (`d1ae2fb49`, 2026-09-01) took it to v2 without the map, so from
+   lesson of `asset.lot_detail`: beta fix F6 (`d560bb737`, 2026-09-01) took it to v2 without the map, so from
    `v1.1.0` on its lots came out as a longer YAML block — a silent regression, found by workstream T and fixed on
-   2026-10-11 (`97aeb8140`) with v3, compact, in the map.
+   2026-10-11 (`550b39279`) with v3, compact, in the map.
 
-## State at `4bc7be91b`
+## State at `248db0e61`
 
 Nine components moved in the cycle, each exactly +1 over `v1.1.0`, each listed in the compact map:
 
 | Component | `v1.1.0` | Now | Commit |
 |---|---|---|---|
-| `portfolio.provenance`, `broker.provenance` | 1 | 2 | `ad6af7184` (issue #32, 2026-10-07) |
-| `portfolio.fifo_summary`, `broker.fifo_summary`, `portfolio.fifo_lots`, `broker.fifo_lots` | 1 | 2 | `97aeb8140` (2026-10-11) |
-| `asset.lot_detail` | 2 | 3 | `97aeb8140` (2026-10-11) |
-| `portfolio.reconciliation`, `broker.reconciliation` | 1 | 2 | `9bc377cf5` (C-53, 2026-10-12) |
+| `portfolio.provenance`, `broker.provenance` | 1 | 2 | `1db23128e` (issue #32, 2026-10-07) |
+| `portfolio.fifo_summary`, `broker.fifo_summary`, `portfolio.fifo_lots`, `broker.fifo_lots` | 1 | 2 | `550b39279` (2026-10-11) |
+| `asset.lot_detail` | 2 | 3 | `550b39279` (2026-10-11) |
+| `portfolio.reconciliation`, `broker.reconciliation` | 1 | 2 | `72c367dd2` (C-53, 2026-10-12) |
 
 The rule had a concrete effect on a pending item: lot 41's cost estimate for F-AI (b) counted an optional sentence in
 the two provenances' `valuation_semantics` as a bump «to v3» with a map `{1,2,3}`. Under the rule it would stay at v2,
 the version they already have in this cycle.
 
-## The 1.4 cycle (state at `b807ad21c`)
+## The 1.4 cycle (state at `5e243bd5f`)
 
 Every component that moved is +1 over `v1.3.0` (component, catalogue placeholder and `COMPACT_COMPONENT_VERSIONS`
 together): 25 components, among them `asset.identity` v2 (no classification; the profile is the new `asset.profile`,
-plan 68 D5, `6105fd423`), `asset.position_scope` v2 and `broker.concentration_comparison` v3 (owned-broker scope, 78
+plan 68 D5, `124ac7442`), `asset.position_scope` v2 and `broker.concentration_comparison` v3 (owned-broker scope, 78
 L10b), `portfolio.fifo_summary` / `portfolio.fifo_lots` 4 and `asset.lot_detail` 5 (lots at the owner's share, 78 Q),
 `fx.timing_context` and `fx.returns_volatility` v2 (sample volatility, 78 L6 S2b), the eight history components v2
 (Compact signal set, 78 L7). A component never released keeps v1 when it changes (L8c, `portfolio.risk_concentration`).
@@ -75,7 +75,7 @@ L10b), `portfolio.fifo_summary` / `portfolio.fifo_lots` 4 and `asset.lot_detail`
 - Several fixes in one cycle cost one version per component, and a reader of a 1.2 prompt sees at most one version
   step from 1.1.
 - Before bumping, check the component's version in the last release tag (`git show v1.1.0:…/catalog.py`).
-- **Written down on 2026-10-12** (`ad0de6a29`, train 53), after this page noted that the rule lived only in the
+- **Written down on 2026-10-12** (`4d307ab32`, train 53), after this page noted that the rule lived only in the
   journal: a «Versions» section in `.claude/rules/ai-development.md` and a paragraph in
   «ComponentSpec» of `ai_export_composition.md`, both citing this page. Writing the paragraph, docs-writer checked the
   code and corrected the wording this page had taken from the journal: the parity between a spec and its placeholder

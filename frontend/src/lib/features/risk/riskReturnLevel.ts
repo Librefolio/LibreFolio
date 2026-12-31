@@ -16,6 +16,24 @@
 import {formatPercent} from '$lib/utils/core/formatPercent';
 
 import type {AssetSetTableRow} from './assetSetTable';
+import type {RiskAnalyticResult} from './riskStore.svelte';
+import {riskMetadata} from './riskTypes';
+
+/** A year, in calendar days: under it an annual return is a projection. */
+export const A_YEAR_DAYS = 365;
+/** A weekend or a holiday at either end does not make a year shorter (the week of `NARROWED_AFTER_DAYS`, the period's note). */
+const A_YEAR_TOLERANCE_DAYS = 7;
+
+/**
+ * Some of these answers were measured over less than a year, whatever period was picked: the days are the engine's own
+ * (`calendar_days`). An answer that measured nothing says nothing.
+ */
+export function measuredUnderAYear(results: readonly (RiskAnalyticResult | null | undefined)[]): boolean {
+    return results.some((result) => {
+        const days = riskMetadata(result)?.calendar_days ?? 0;
+        return days > 0 && days < A_YEAR_DAYS - A_YEAR_TOLERANCE_DAYS;
+    });
+}
 
 /**
  * One asset of the table. The lab's `AssetSetPaidRow` is one as it stands, so the lab

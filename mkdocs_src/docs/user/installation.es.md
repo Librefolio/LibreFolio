@@ -1,5 +1,17 @@
 # 🐳 Instalación con Docker (usuario)
 
+<div class="lf-cloud-offer" hidden data-search-exclude markdown>
+
+!!! tip "Esta guía es para instalar LibreFolio por tu cuenta"
+
+    Es gratis y completo, y los datos se quedan en tu ordenador. Hace falta algo de práctica con Docker y la terminal; las actualizaciones y las copias de seguridad corren de tu cuenta.
+
+    **¿Prefieres no ocuparte?** LibreFolio Cloud está pensado para eso: la misma app, pero de la instalación, las actualizaciones y las copias de seguridad nos ocupamos nosotros.
+
+    [Quiero saber más](https://librefolio.eu/?da=guida){ .md-button .md-button--primary }
+
+</div>
+
 Esta guía instala LibreFolio con la imagen Docker oficial precompilada: la forma más sencilla y recomendada de ejecutarlo en casa.
 
 Solo necesitas Docker: ni Python, ni Node.js, ni Pipenv, y nada que compilar.
@@ -201,6 +213,30 @@ Cada versión se publica con estas etiquetas:
     ```
 
     Después ejecuta `docker compose up -d`: Docker descarga esa imagen y reinicia LibreFolio con ella. Si tu `docker-compose.yml` tiene una línea `image:` fija, sin `LIBREFOLIO_IMAGE`, pon la etiqueta en esa línea en su lugar.
+
+---
+
+## 🧠 Memoria {: #memory }
+
+LibreFolio no necesita un límite de memoria: Docker no pone ninguno si no lo pides, y el archivo Compose tampoco, así que el servidor usa la que necesita.
+
+**Si pones un límite, que sea de al menos 2 GB.** Medidas en Docker, con datos inventados:
+
+| Qué está haciendo LibreFolio | Memoria |
+| --- | --- |
+| Nada: está esperando | unos 260 MB |
+| Una [Exportación IA](ai-export/index.md) de 40 activos | unos 900 MB con un solo núcleo de procesador, 1,1 GB con cuatro o más |
+| Un plan grande del [Reequilibrador](tools/portfolio-rebalancer/index.md): 40 activos, 5 brókeres | alrededor de 1 GB |
+
+Un solo trabajo así puede llenar 1 GB, y dos a la vez pueden necesitar más: Docker puede entonces detener el servidor.
+
+Para poner un límite, añade esta línea al servicio `librefolio` en `docker-compose.yml` y ejecuta `docker compose up -d`:
+
+```yaml
+services:
+  librefolio:
+    mem_limit: 2g  # opcional: sin esta línea no hay ningún límite
+```
 
 ---
 

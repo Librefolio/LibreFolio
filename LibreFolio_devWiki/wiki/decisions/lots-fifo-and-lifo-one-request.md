@@ -44,7 +44,7 @@ only FIFO. Project 69 (approved 11/11/2026, delivered 12/11/2026 in lots L1–L5
 ### One replay engine, one queue
 
 There is no second engine. `LotMatchingMethod` (`FIFO`, `LIFO`) is passed to `FifoLotEngine`, and the **only** place
-that orders lots is `_broker_fragments()` (`7020ca121`): the broker's open fragments, sorted by the lot's opening date
+that orders lots is `_broker_fragments()` (`8065fcb4c`): the broker's open fragments, sorted by the lot's opening date
 then lot id — ascending in FIFO, descending in LIFO. Inside one lot, fragments keep their birth order in both methods
 (only which fragment closes changes, never its price). Everything else — splits, transfers, the D-1 income, the FEE/TAX
 ladders, the FAILED rules — is shared. **The lots are the same in both methods**; only which lot an outflow closes
@@ -94,7 +94,7 @@ answers `LotsAnalysisMethodsResponse`: `LotsAnalysisCommon` once (`asset_id`, `t
 `cumulative_wac_history`), then `methods: {FIFO: …, LIFO: …}`, each a `LotsMethodAnalysis` with its own
 `calculation_status`, a **complete** `data_quality`, the lots and every section read from them. Python callers keep a
 flat reading: `LotsAnalysisResponse` is derived with `.reading(method)`, never built by hand, so the AI Export and ~490
-tests did not change (`636a19c24`, `0366e0236`).
+tests did not change (`ded0a2c37`, `df2bd7806`).
 
 ### One load, two replays
 
@@ -111,9 +111,9 @@ flowchart LR
   A --> S[selector FIFO / LIFO<br/>one lot selection]
 ```
 
-L2 (`8df40d42d`) cut `get_lots_analysis` into `_load_inputs()` (transactions, splits, prices, scope edge, income and
+L2 (`86eeb7445`) cut `get_lots_analysis` into `_load_inputs()` (transactions, splits, prices, scope edge, income and
 costs, average-cost rows) and `_derive()` (one replay per method), with no change of output — proven by a pytest plugin
-that re-ran HEAD's copy on every call (1 556 calls, byte-identical). L3 (`e1dfe5958`) made the FX load **one**, on the
+that re-ran HEAD's copy on every call (1 556 calls, byte-identical). L3 (`5d1ab195c`) made the FX load **one**, on the
 union of what the methods ask; each method then converts through `fx_resolver.read_only_copy()`, so a rate only one
 method needs degrades that method alone. `stale_fx_pairs` is the union. The grid of days is the union of the replays'
 event dates, which are the same set.

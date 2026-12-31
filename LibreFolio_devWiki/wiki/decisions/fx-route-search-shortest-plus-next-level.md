@@ -54,16 +54,16 @@ up to 4. A gap (direct routes, none at 2) jumps to the first full length after i
 
 Three layers, each with its own reason:
 
-1. **Same result, cheaper** (L2b, `aab03e2b1`). `findAllPaths()` prunes a branch when `steps + 1 + distance(neighbour,
+1. **Same result, cheaper** (L2b, `e02382832`). `findAllPaths()` prunes a branch when `steps + 1 + distance(neighbour,
    target) > maxDepth`, with distances from one BFS from the target (`distancesTo`). The distance ignores the
    simple-path and two-uses rules, so it is a lower bound and never drops a valid chain. A test compares the pruned
    search with the old one (`findAllPathsUnpruned`, kept in the test only): same chains, same order. The window keeps
    its routes in `$state.raw` (a deep proxy over ~37 000 routes cost seconds) and builds each route's search text
    only at the first search. NOK→USD went from 67 to 19 ms.
-2. **At most 200 chains drawn per group** (b1, the developer's only exception to «no UI change», `6ad89457f`). Each
+2. **At most 200 chains drawn per group** (b1, the developer's only exception to «no UI change», `616930488`). Each
    group (2 steps, 3 steps…) draws its first 200 in today's order, with «Show more (n hidden)»; the text search still
    looks through all of them.
-3. **The depth rule and a worker** (L20b, `d545bacec`). `routeSearchDepth()` reads the levels with
+3. **The depth rule and a worker** (L20b, `64b873ba1`). `routeSearchDepth()` reads the levels with
    `hasChainOfLength()`, which stops at the first chain found, so asking whether a level exists never costs that
    level's chains. `findRoutePaths()` then returns every chain of the full graph up to that depth. The search always
    runs in a Web Worker (`currencyRoutes.worker.ts`, a `WorkerPool` of one in `currencyRoutesPool.ts`): it is on the
@@ -88,7 +88,7 @@ Details that matter:
   that re-measure was found (10/12/2026).
 - Browser re-measure after wave 2 (L37c, real catalogues): the worst pair was MXN→INR, no direct route, 29 chains at
   2 steps and 693 at 3, 200 drawn; first open of other pairs 0.08–0.27 s; no crash.
-- Later (04/12/2026, `dd4aaf3c5`) the graph store reads the shared provider catalogue instead of its own request.
+- Later (04/12/2026, `2872370ce`) the graph store reads the shared provider catalogue instead of its own request.
 - The window itself does not change (D11, by design): the same groups, the same order inside a group (the DFS
   order), the same labels. The kind of rate is written only in each provider's own texts.
 

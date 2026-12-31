@@ -1,7 +1,7 @@
 ---
 title: "Inline WAC Computation"
 category: concept
-updated: 2026-10-07
+updated: 2026-12-31
 tags: [backend, portfolio, wac, performance, engine, single-pass, cost-basis, average-cost, financial-math]
 related:
   - entities/portfolio-engine
@@ -55,7 +55,7 @@ The pool rules now live in the function, for every caller (engine, WAC facade, l
 | Acquisition with a known cost | `Q += q`; `C_T += c_T` converted at the acquisition's own date (an amount already in T needs no rate); `C_A += c_A` with the same day's rate |
 | Acquisition at zero cost | `Q += q`, cost unchanged |
 | Acquisition of unknown cost, or whose rate into T is missing | `Q += q`, cost unchanged, pool **incomplete**, gap reported (`MISSING_COST_BASIS`, or the pair and its dates). A missing T→A rate leaves only the asset leg incomplete |
-| Reduction | removes `C × q / Q` on both legs — exactly `C` when it empties the pool; quantity beyond the pool is clamped and listed |
+| Reduction | removes `C × q / Q` on both legs — exactly `C` when it empties the pool. Since 1.5 the quantity sold beyond the pool **opens a short** (`d9e146f099`): quantity and cost go negative, and the next arrivals buy it back first. Before, it was clamped and listed |
 | Split | `Q` changes, cost kept |
 | Pool emptied | restarts at zero and complete |
 
@@ -159,7 +159,7 @@ Since 2026-10-07: the engine makes two batched `convert_bulk` calls per run (the
 - (Both were in `portfolio_engine.py` until 2026-10-12.)
 - Pre-frame loop: WAC computed for all historical transactions before t0
 - Frame loop [t0, t1]: WAC available at every day for cost basis and 3-pool updates
-- *2026-11-07 lint:* the two loops above are one since `2ad9a43b2` (2026-10-17, MF-J1, «one daily replay, no
+- *2026-11-07 lint:* the two loops above are one since `6fb2c7261` (2026-10-17, MF-J1, «one daily replay, no
   pre-frame»): a single replay from the first movement, states emitted from `date_from` — the «pre-frame and frame
   alike» of the pseudo-code now means every day of that one replay ([[concepts/pre-frame-frame-separation]]).
 

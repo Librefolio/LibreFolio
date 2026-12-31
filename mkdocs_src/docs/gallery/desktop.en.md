@@ -146,6 +146,7 @@ Breakdown by type, sector, and geography — current snapshot or historical evol
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-sector-history" data-title="📊 By Sector (Historical)" alt="Allocation by Sector — Historical">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-now" data-title="📊 By Geography (Current)" alt="Allocation by Geography — Current">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-history" data-title="📊 By Geography (Historical)" alt="Allocation by Geography — Historical">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="short-allocation" data-title="📉 Sold short" alt="Allocation — with an asset sold short">
 </div>
 
 ### 🗓️ Coupon Calendar
@@ -165,6 +166,7 @@ The Allocation tab: the base of the 100% and what stays outside it, the donut wi
     <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="allocation-tab" data-title="🥧 Allocation Tab" alt="Allocation Tab">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-filters" data-title="🎚️ Filters" alt="Allocation Tab — Filters">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-matrix" data-title="🔲 Class by Sector" alt="Allocation Tab — Class by Sector Matrix">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="short-allocation-tab" data-title="📉 Sold short" alt="Allocation Tab — with an asset sold short">
 </div>
 
 ### 📋 Positions
@@ -178,6 +180,7 @@ Switch between Portfolio and Period, then compare data in table or map views —
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-performance-map" data-title="📊 Period / Map" alt="Positions — Period Map">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-yoc" data-title="💰 Yield on Cost" alt="Positions — Yield on Cost">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-fx-on-cash" data-title="💱 FX on cash" alt="Positions — FX on cash">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="short-positions" data-title="📉 Sold short" alt="Positions — with an asset sold short">
 </div>
 
 ### 📈 Return of the Positions
@@ -561,6 +564,14 @@ When the safety backup may lack room: the backups the restore may delete, each w
     <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="Restore Report: Backups to Delete (Admin)">
 </div>
 
+### 🗝️ The Owner of a Managed Instance (Admin)
+
+On a managed instance, the last question before the restore: which account of the backup becomes the owner's, and its password.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="restore-owner" alt="The Owner of a Managed Instance (Admin)">
+</div>
+
 ### ⏳ Restore Waiting for Space (Admin)
 
 A confirmed restore the last start left waiting: the backups it may delete to make room, and the box to tick before the restart.
@@ -853,6 +864,7 @@ Switch between Portfolio and Period, then compare data in table or map views.
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="positions-performance-table" data-title="📈 Period / Table" alt="Broker Positions — Period Table">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="positions-performance-map" data-title="📊 Period / Map" alt="Broker Positions — Period Map">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="positions-yoc" data-title="💰 Yield on Cost" alt="Broker Positions — Yield on Cost">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="short-positions" data-title="📉 Sold short" alt="Broker Positions — with an asset sold short">
 </div>
 
 ### ℹ️ Broker Info
@@ -1211,6 +1223,18 @@ The way among the questions of the Risk tab: a menu with the main figures of eac
     <img class="gallery-img" data-category="dashboard" data-name="risk-questions" alt="🧭 One Question at a Time">
 </div>
 
+On a tablet, the bar of names stays at the top while you scroll.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-questions-tablet" alt="🧭 One Question at a Time — on a tablet">
+</div>
+
+Where there is room, each question in the menu shows three figures.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-questions-badges" alt="🧭 One Question at a Time — three figures per question">
+</div>
+
 The same on the page of one asset, with its three questions.
 
 <div class="screenshot-container">
@@ -1241,6 +1265,12 @@ Which holdings really carry your risk: the three cards, each holding's weight an
     <img class="gallery-img" data-category="dashboard" data-name="risk-diversification" alt="🧩 Am I as Diversified as I Think?">
 </div>
 
+With an asset sold short in the portfolio, the question says why it cannot answer.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="short-risk" alt="🧩 Am I as Diversified as I Think? — with an asset sold short">
+</div>
+
 ### ⚖️ Am I Being Paid for This Risk?
 
 The return of your portfolio and of each holding against its swings, compared with a benchmark: the table opened by the Portfolio and benchmark rows, and the risk/return chart with the dashed line.
@@ -1259,6 +1289,12 @@ The years of the portfolio beside its benchmarks, under the table: one group of 
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="⚖️ Am I Being Paid for This Risk? — return by year">
+</div>
+
+When a benchmark has no prices for one of the years, the block says so and offers to download them.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-sync" alt="⚖️ Am I Being Paid for This Risk? — a year without prices">
 </div>
 
 ### 🔮 What If…?

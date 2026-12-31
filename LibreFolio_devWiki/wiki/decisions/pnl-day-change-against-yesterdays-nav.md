@@ -42,7 +42,7 @@ same day, and their answer wins.
 
 ## Consequences
 
-- A test pins that the answer has no share of the total P&L (`a9e368c63`).
+- A test pins that the answer has no share of the total P&L (`ce4abf1ec`).
 - User docs (`user/dashboard/kpi-cards`) and the developer page of the KPI cards describe the new line.
 - A backend threshold for a P&L share stays a 1.4 note, to be discussed again only if the topic comes back.
 
@@ -50,7 +50,7 @@ same day, and their answer wins.
 
 - Sources: `TRIAGE-feedback-ottobre-20261107.md` (D8 and decision 4), `kickoff-w9-ottobre.md` (lot R9) — coordinator
   files kept outside the repository. Summary: [[sources/wave8-9-release-1.3-closing-2026-11]]
-- Commits: `1560d8267` (API), `a0aa851d5` (card), `a9e368c63` (test).
+- Commits: `d933e0c2b` (API), `1e0dc49aa` (card), `ce4abf1ec` (test).
 
 ## Source files
 

@@ -202,7 +202,7 @@ describe('the links', () => {
         ['it', 'it/user/installation/'],
         ['fr', 'fr/user/installation/'],
         ['es', 'es/user/installation/'],
-    ] as const)('%s: how to install it opens the public guide in that language, in a new tab', async (language, page) => {
+    ] as const)('%s: to install it yourself opens the public guide in that language, in a new tab', async (language, page) => {
         currentLanguage.set(language);
         await mount();
         const link = screen.getByTestId('demo-bar-install');
@@ -211,12 +211,38 @@ describe('the links', () => {
         expect(link.getAttribute('rel')).toContain('noopener');
     });
 
-    it('shows Cloud only when the file beside the demo gives its address', async () => {
+    it('shows the button only when the file beside the demo gives its address, and it opens that one in a new tab', async () => {
         const fetched = links({cloud: 'https://cloud.example/'});
         vi.stubGlobal('fetch', fetched);
         await mount();
-        await waitFor(() => expect(screen.getByTestId('demo-bar-cloud').getAttribute('href')).toBe('https://cloud.example/'));
+        const button = await screen.findByTestId('demo-bar-cloud');
+        expect(button.getAttribute('href')).toBe('https://cloud.example/');
+        expect(button.getAttribute('target')).toBe('_blank');
+        expect(button.getAttribute('rel')).toContain('noopener');
         expect(fetched).toHaveBeenCalledWith('/demo/links.json', {cache: 'no-cache'});
+    });
+
+    it('says to who cannot see it that a link opens a new tab, and where the button goes', async () => {
+        vi.stubGlobal('fetch', links({cloud: 'https://cloud.example/'}));
+        await mount();
+        expect((await screen.findByTestId('demo-bar-cloud')).textContent?.replaceAll(/\s+/g, ' ').trim()).toBe('demoBar.cloud (demoBar.cloudNewTab)');
+        expect(screen.getByTestId('demo-bar-install').textContent?.replaceAll(/\s+/g, ' ').trim()).toBe('demoBar.install (demoBar.newTab)');
+        // The logo says nothing the words do not.
+        expect(screen.getByTestId('demo-bar-cloud').querySelector('img')?.getAttribute('alt')).toBe('');
+    });
+
+    it('has a short sentence for a narrow screen beside the button alone, and under no notice', async () => {
+        await mount();
+        await tick();
+        expect(screen.queryByTestId('demo-bar-short'), 'no button').toBeNull();
+        cleanup();
+        vi.stubGlobal('fetch', links({cloud: 'https://cloud.example/'}));
+        await mount();
+        expect((await screen.findByTestId('demo-bar-short')).textContent).toBe('demoBar.simulated legal.disclaimerShort');
+        expect(screen.getByTestId('demo-bar-body').textContent, 'the whole sentence is there for a wide one').toContain('demoBar.data');
+        await announce({kind: 'example'});
+        expect(screen.queryByTestId('demo-bar-short')).toBeNull();
+        expect(screen.getByTestId('demo-bar-body').textContent).toContain('demoBar.notice.example.body');
     });
 
     it.each([

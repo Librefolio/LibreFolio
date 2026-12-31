@@ -56,14 +56,14 @@ In both cases, failing loudly is better than silently skipping rows.
 **User must**: DELETE all prices first (via bulk delete or DataEditor clear), then PATCH currency.
 
 **Or accept the destructive path** — Phase 7 Part 3 Closure Batch 3 added
-[[decisions/policy-d-currency-wipe]] (commit `4dc4ac8da`): when the user explicitly
+[[decisions/policy-d-currency-wipe]] (commit `8994252e1`): when the user explicitly
 confirms in `AssetCurrencyChangeModal`, the PATCH proceeds with a server-side
 symmetric wipe of prices + events (transactions preserved with
 `asset_event_id = NULL`). The 409 + Policy D pair is the canonical flow:
 409 = "stop, confirm" / Policy D = "user said yes, wipe and proceed".
 [[entities/backup-router]] is the mandatory pre-confirm snapshot surface.
 
-*2026-11-07 lint:* superseded by N68 (`f62e303a8`, 2026-10-24): the currency PATCH is never refused — no 409, no
+*2026-11-07 lint:* superseded by N68 (`32aa1b0c8`, 2026-10-24): the currency PATCH is never refused — no 409, no
 `CURRENCY_CHANGE_BLOCKED_BY_MARKET_DATA` token — and it deletes the prices and the non-SPLIT events itself, keeping the
 SPLITs ([[decisions/policy-d-currency-wipe]], note at the top).
 

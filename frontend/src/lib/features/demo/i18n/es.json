@@ -3,8 +3,11 @@
     "region": "Demo",
     "headline": "La app es real, el dinero no.",
     "data": "Precios simulados, datos del {day}.",
-    "install": "Cómo instalarlo",
-    "cloud": "Cloud",
+    "simulated": "Precios simulados.",
+    "install": "Instálala tú",
+    "cloud": "Quiero saber más",
+    "newTab": "se abre en una pestaña nueva",
+    "cloudNewTab": "LibreFolio Cloud, se abre en una pestaña nueva",
     "notice": {
       "period": {
         "title": "Este periodo no está en la demo.",
@@ -18,7 +21,7 @@
       },
       "example": {
         "title": "Cifras de ejemplo.",
-        "body": "La demo no recalcula: este resultado está grabado y no sigue los valores escritos."
+        "body": "La demo no recalcula: este resultado está grabado y en la app puede ser distinto."
       },
       "download": {
         "title": "En la demo no se descarga.",

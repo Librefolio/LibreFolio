@@ -56,11 +56,13 @@ const mocks = await vi.hoisted(async () => {
         // Never settles: were it ever started, it still could not navigate behind the assertions.
         runOwnedSettlement: vi.fn(() => new Promise<void>(() => {})),
         noopComponent: () => {},
+        afterNavigate: vi.fn<(landed: (navigation: {type: string; to: {url: URL}; from: null}) => void) => void>(),
+        seedFromUrl: vi.fn<(params: URLSearchParams) => boolean>(),
     };
 });
 
 vi.mock('$app/environment', () => ({browser: false, dev: true, building: false, version: 'test'}));
-vi.mock('$app/navigation', () => ({goto: mocks.goto, afterNavigate: vi.fn(), beforeNavigate: vi.fn(), onNavigate: vi.fn(), preloadCode: vi.fn(() => Promise.resolve())}));
+vi.mock('$app/navigation', () => ({goto: mocks.goto, afterNavigate: mocks.afterNavigate, beforeNavigate: vi.fn(), onNavigate: vi.fn(), preloadCode: vi.fn(() => Promise.resolve())}));
 vi.mock('$app/stores', () => ({page: mocks.page}));
 vi.mock('$lib/i18n', async () => {
     const {readable} = await import('svelte/store');
@@ -107,7 +109,7 @@ vi.mock('$lib/features/onboarding/onboardingRouteSettlement', async (importOrigi
 }));
 vi.mock('$lib/features/onboarding/onboardingGuide.svelte', () => ({onboardingGuide: {active: null, maybeStartIntro: vi.fn()}}));
 vi.mock('$lib/stores/app/navigationStore', () => ({trackNavigation: vi.fn(), syncCurrentLocation: vi.fn()}));
-vi.mock('$lib/stores/dateRangeStore.svelte', () => ({seedFromUrl: vi.fn()}));
+vi.mock('$lib/stores/dateRangeStore.svelte', () => ({seedFromUrl: mocks.seedFromUrl, getStart: () => '2025-12-30', getEnd: () => '2026-12-30'}));
 vi.mock('$lib/stores/app/language', () => ({currentLanguage: {init: vi.fn()}}));
 vi.mock('$lib/debug', () => ({debug: {log: vi.fn(), warn: vi.fn(), error: vi.fn(), info: vi.fn()}, isDebugEnabled: () => false}));
 vi.mock('$lib/utils/storage', () => ({getUserStorage: vi.fn(() => 'false')}));
@@ -192,6 +194,25 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     toasts.clear();
+});
+
+// A badge («1Y») rolls on when the page is loaded again on another day; the address still holds the dates it had, and left
+// there they would read as somebody's link at the next reload.
+describe('(app) layout — the period in the address of a page just loaded', () => {
+    it.each([
+        {behind: true, search: '?q=x&start=2025-12-30&end=2026-12-30'},
+        {behind: false, search: '?q=x&start=2025-12-29&end=2026-12-29'},
+    ])('the store says it is behind: $behind', async ({behind, search}) => {
+        history.replaceState(null, '', '/assets?q=x&start=2025-12-29&end=2026-12-29');
+        mocks.seedFromUrl.mockReturnValue(behind);
+        render(AppLayoutGateHarness);
+        const landed = mocks.afterNavigate.mock.lastCall![0];
+        landed({type: 'enter', to: {url: new URL(window.location.href)}, from: null});
+        expect(mocks.seedFromUrl).toHaveBeenCalledTimes(1);
+        expect(window.location.search).toBe(search);
+        history.replaceState(null, '', '/');
+        mocks.seedFromUrl.mockReset();
+    });
 });
 
 describe('(app) layout route gate — the bootstrap settling re-runs the gate (workstream J)', () => {

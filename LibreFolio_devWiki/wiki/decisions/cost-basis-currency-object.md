@@ -51,7 +51,7 @@ New column `cost_basis_currency VARCHAR(3)` alongside existing `cost_basis_overr
 - `TXReadItem.from_db_model()` constructs Currency from two DB columns
 
 ## Implementation
-- Commit: `5441cf544` (SP-A)
+- Commit: `f7bd28009` (SP-A)
 - Files: `backend/app/db/models/`, `backend/app/schemas/transactions/transactions.py`, `backend/alembic/versions/001_initial.py`
 
 ## Source files

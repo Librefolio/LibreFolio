@@ -34,7 +34,7 @@ made them **data of the account**.
 
 ## Decision
 
-**The document** (`schemas/broker_profile.py`, `695d2f53a`; column in the single 1.4 migration, `863f7d4d2`):
+**The document** (`schemas/broker_profile.py`, `918a64079`; column in the single 1.4 migration, `c28c35c56`):
 
 - `BrokerOperatingProfile`, version 1, refuses undeclared keys at every level. A new optional field keeps version 1; a
   change of shape or meaning is a new version that the reader converts (D15). A test pins the schema's fingerprint.
@@ -48,11 +48,11 @@ made them **data of the account**.
   and stays in the database untouched); `operating_profile_text` writes the canonical text, every key included, under a
   16 KiB cap (D6). No transfer cost field: transfers between Brokers are free and instant (N3).
 
-**The API** (`e6e1e095f`): `GET /brokers` and `GET /brokers/{id}` carry `operating_profile` (anyone with access to the
+**The API** (`1a9312dc7`): `GET /brokers` and `GET /brokers/{id}` carry `operating_profile` (anyone with access to the
 account reads it, VIEWER included: it holds no personal data); `PATCH` replaces it whole, `null` clears it, an absent key
 keeps it (D5); writing needs EDITOR or OWNER.
 
-**Into the plan** (`74a583489`, planner source `1.1.0`): each owned Broker carries `operating_profile_status` and the
+**Into the plan** (`a592468aa`, planner source `1.1.0`): each owned Broker carries `operating_profile_status` and the
 profile; the planner draft **copies** its modes, editable in the scenario. The engine never reads the profile: the plan's
 request carries everything ([[decisions/pac-draft-copies-from-owned-data]]). One panel, `BrokerOperatingProfileBox`,
 serves «Edit Broker» and the planner's Broker editor (M10).
@@ -67,7 +67,7 @@ other stored sale fee is kept, a new currency starts with «same as the purchase
 **A conversion the Broker makes at each purchase** (`automatic`) has no step number: it happens when a purchase spends
 that currency on that Broker (`plan_sequence.py`). The engine counts it **once per Broker and currency pair** — two buy
 routes on the same pair share one FX decision (`reachability.fx_decision_specs`) — while the Broker may round each order
-separately. The result says so (`AutomaticConversionNote`, `9c5476ca9`): a few cents per order may differ.
+separately. The result says so (`AutomaticConversionNote`, `547bd95ad`): a few cents per order may differ.
 
 ## Consequences
 

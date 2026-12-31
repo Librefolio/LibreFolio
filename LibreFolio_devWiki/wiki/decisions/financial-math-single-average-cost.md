@@ -116,7 +116,7 @@ asset currency, P the currency actually paid, d the acquisition's date.
 - **One batched `convert_bulk(..., raise_on_error=False)` per call**, for every position; none at all when nothing
   needs converting.
 - **Pool rules:** same-day additions before reductions; a reduction removes `C × q / Q` on both legs and the **whole**
-  C when it empties the pool (exact conservation of cost); oversold quantity is clamped and listed in
+  C when it empties the pool (exact conservation of cost); oversold quantity was clamped and listed (until 1.5, see below) in
   `oversold_movement_ids`; a split keeps the cost; an emptied pool restarts at zero and complete.
 - **Output** `AverageCost`: `quantity`, `cost_report` (C_T), `cost_asset` (C_A), `steps` — one `CostStep` per movement
   with its effect (`add | add_zero_cost | add_unknown_cost | add_missing_fx | reduce | split_rescale`), quantity and
@@ -127,7 +127,7 @@ asset currency, P the currency actually paid, d the acquisition's date.
   significant digit (realistic data: largest relative difference 1.3e-22 on the final WAC), the new one closer to the
   exact value in 569 cases against 163 (1 228 ties); the PAC suite passed with its expected values unchanged.
 
-*2026-12-23 (release 1.5, `18de69d9d`) — the pool carries a short position.* The units sold beyond those held are no longer
+*2026-12-23 (release 1.5, `d9e146f09`) — the pool carries a short position.* The units sold beyond those held are no longer
 clamped: they **open a short**, with its own basis (what their sale brought in), and quantity and cost go negative. The next
 arrivals buy it back first, and the gain is realized then. A step keeps the two apart (`ShortOpened`, `ShortCovered`), so a
 buy-back is never read as a purchase. Invented example: sell 10 at 5 with none held, then buy 10 at 4 → the short's basis is
@@ -151,7 +151,7 @@ buy-back is never read as a purchase. Invented example: sell 10 at 5 with none h
   of 0 computed by the facade and written as such — a known value, not an unknown one, so no `MISSING_COST_BASIS`.
   The developer kept it as the correct fallback; the user corrects that transaction if needed —
   [[decisions/auto-cost-basis-zero-without-position]].
-  *Superseded on 2026-10-17* (`3b6bc8e2d`, N88/J-57): an Auto cost whose pool has nothing to average is now refused
+  *Superseded on 2026-10-17* (`739107e8e`, N88/J-57): an Auto cost whose pool has nothing to average is now refused
   (`autoCostEmptyPool`, `autoCostUnknownPool`); a 0 typed by hand is still accepted (2026-11-07 lint).
 
 ### Who calls it
@@ -163,9 +163,9 @@ buy-back is never read as a purchase. Invented example: sell 10 at 5 with none h
 | `LotsAnalysisService` WAC lines — one position per broker plus `"__all__"` | The analysis target currency | `False` |
 | `BrokerService._holding_average_costs()` — `GET /brokers/{id}/summary` | The asset currency, one call per currency group | `False` |
 
-*2026-11-07 lint:* two of these callers' routes are gone. `POST /portfolio/wac` was removed in `d5e467847` (04/11; use
+*2026-11-07 lint:* two of these callers' routes are gone. `POST /portfolio/wac` was removed in `4474dede5` (04/11; use
 `POST /portfolio/lots/analysis`), and `GET /brokers/{id}/summary` with `BrokerService._holding_average_costs()` and
-`services/brokers/summary.py` in `dd9d0ce20` (05/11) — [[decisions/api-routes-removed-without-deprecation]],
+`services/brokers/summary.py` in `ffc0d3d6d` (05/11) — [[decisions/api-routes-removed-without-deprecation]],
 [[decisions/broker-page-is-a-portfolio-view]]. The facade `compute_wac_iterative()` still serves the transaction
 preview and Auto cost (`transactions/auto_cost.py`) and the PAC planner.
 
@@ -196,7 +196,7 @@ average cost comes from this one function.
   them — not every day of the transit.
 - **Broker summary:** `total_cost` / `average_cost_per_unit` are the historical cost in the asset currency from
   purchases, sales and transfers, `Optional` (`None` when incomplete), with `BRSummary.missing_fx_pairs`. *(The route
-  and its schemas were removed in `dd9d0ce20`, 05/11; the broker page reads the shared portfolio view.)*
+  and its schemas were removed in `ffc0d3d6d`, 05/11; the broker page reads the shared portfolio view.)*
 - **AI Export:** `portfolio.provenance` and `broker.provenance` moved to component version 2 (schema 1 unchanged) with
   a new `valuation_semantics` text — historical WAC in T; FIFO lot `original_cost` converted at the lot's opening
   date; market value at the valuation date's rate, so unrealized P&L includes the exchange-rate effect. The frontend
@@ -223,12 +223,14 @@ average cost comes from this one function.
 
 - ~~The **FIFO lot** conversions in `lots_analysis_service.py` still fall back to the unconverted amount when a rate is
   missing — e.g. `fx_resolver.convert(lot.original_cost, lot.currency, lot.opening_date) or lot.original_cost` in
-  `_build_value_history` and `_build_return_history`.~~ *Resolved 2026-10-11* by workstream T (B3a, `f8eb42aff`, "no
+  `_build_value_history` and `_build_return_history`.~~ *Resolved 2026-10-11* by workstream T (B3a, `24ceea075`, "no
   native fallback on missing FX"): a lot amount without a rate is unavailable, never the native amount. Since T-1 the two
   functions are `build_value_history()` and `build_return_history()` in `financial_math/lots/histories.py`.
-- ~~`oversold_movement_ids` is computed, but no caller surfaces it yet (still true at `4bc7be91b`).~~ *Gone in 1.5:* the units
+- ~~`oversold_movement_ids` is computed, but no caller surfaces it yet (still true at `248db0e61`).~~ *Gone in 1.5:* the units
   sold beyond those held are a short position, see the note under «The function».
-- *Decided, not built yet (1.5):* the debt of an open short position in the portfolio's value.
+- ~~*Decided, not built yet (1.5):* the debt of an open short position in the portfolio's value.~~ *Built in 1.5* (`7516f6f73f`):
+  what is sold short counts as a debt in the value, with its sign in rows, allocation and history
+  (`financial_math/portfolio/short_positions.py`).
 - ~~`roi_utils.py` and `valuation_utils.py` still live in `backend/app/utils/financial/` until the separate migration
   into the layer.~~ *Resolved 2026-10-12* by T-1: `financial_math/returns.py` and `financial_math/valuation.py`
   ([[decisions/financial-math-one-home]]).
@@ -259,13 +261,13 @@ average cost comes from this one function.
 | Lots WAC lines and gaps | `backend/app/services/portfolio/lots_analysis_service.py` |
 | Lots WAC line math (since 2026-10-12) | `backend/app/services/financial_math/lots/average_cost_lines.py` |
 | Lot value and return histories, no native fallback (since 2026-10-11/12) | `backend/app/services/financial_math/lots/histories.py` |
-| Broker summary holdings cost | the broker summary module (removed in `dd9d0ce20`, 05/11, with `GET /brokers/{id}/summary`) |
+| Broker summary holdings cost | the broker summary module (removed in `ffc0d3d6d`, 05/11, with `GET /brokers/{id}/summary`) |
 | FX service (`convert_bulk`) | `backend/app/services/fx/conversion.py` |
 | `MISSING_COST_BASIS`, `UnrealizedBreakdownRow` | `backend/app/schemas/portfolio/` |
-| `BRAssetHolding.total_cost` (removed in `33b66ba1c`, 28/10), `BRSummary.missing_fx_pairs` (removed in `dd9d0ce20`, 05/11) | `backend/app/schemas/brokers.py` |
+| `BRAssetHolding.total_cost` (removed in `185c2c0da`, 28/10), `BRSummary.missing_fx_pairs` (removed in `ffc0d3d6d`, 05/11) | `backend/app/schemas/brokers.py` |
 | Facade output (`WACPreviewResultItem`, `WACQualifyingTX`) | `backend/app/schemas/wac.py` |
 | PAC planner (passes T as override) | `backend/app/services/pac_allocator/source/wac.py` |
-| `POST /portfolio/wac` (removed in `d5e467847`, 04/11) | `backend/app/api/v1/portfolio_api.py` |
+| `POST /portfolio/wac` (removed in `4474dede5`, 04/11) | `backend/app/api/v1/portfolio_api.py` |
 | Batch auto cost basis | `backend/app/services/transactions/auto_cost.py` |
 | Dashboard tooltip | `frontend/src/lib/features/dashboard/KpiSection.svelte` |
 | AI Export provenance v2 | `backend/app/services/ai_export/components/portfolio_financial.py` |

@@ -25,7 +25,7 @@ Signal discriminator fields are required `Literal` fields with singleton-enum JS
 signal options, then AI Export's selections, snapshot requests and target references, among others), and a second
 list, `requiredLiteralDiscriminators`, keeps discriminators required.
 
-**Since 1.5 there is no list** (`a864b71cd`, 2026-12-23). The post-processor reads the unions and their tags from the OpenAPI
+**Since 1.5 there is no list** (`7c5f798ce`, 2026-12-23). The post-processor reads the unions and their tags from the OpenAPI
 document, so a new union or a new member needs nothing there; then it reads the client back and stops `api sync`, naming the union,
 if an option is still annotated or optionally tagged.
 

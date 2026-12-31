@@ -86,7 +86,7 @@ Each wave, before any commit:
   - R-6: the preview line;
   - R-7: two views that do not follow a live theme switch;
   - R-8: [[problems/colour-ratchet-resolve-drops-an-accept]].
-- *2026-11-07 lint:* phase B went ahead without waiting for the palette: `dc5e66c11` (16/10) moved the media, files and
+- *2026-11-07 lint:* phase B went ahead without waiting for the palette: `e785777cc` (16/10) moved the media, files and
   menu components onto roles, deleting `components/files.css` and `components/dialogs.css` and leaving `media.css`
   only the uploader's image-icon category; the role tokens live in `lib/theme/tokens.css` ([[features/F-007]]).
 - *2026-12-28:* the last `--lf-cmp-*` tokens are gone (the designer's round 5, D4): the uploader's image icon and the two
@@ -99,8 +99,8 @@ Each wave, before any commit:
 - [[problems/tailwind4-same-property-utilities-sorted-by-name]] — a trap met by the role migration (lot I1, D-T27)
 - [[problems/derived-css-properties-resolve-where-declared]] — the same roles read by the documentation
 - Source: `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.3/10_colorSystem/R-colorRefactor/plan-phase00ColorRefactor.prompt.md`
-- Entered `dev_release2` on 15/10 with `893df873a`, the four lots being `95a968811`, `c97833e6f`, `9199c2178` and
-  `8bae04c5c`.
+- Entered `dev_release2` on 15/10 with `e5032f057`, the four lots being `0de93a912`, `46bfcbff5`, `d13537c1a` and
+  `6fb861a54`.
 
 ## Source files
 | Role | Path |
@@ -111,7 +111,7 @@ Each wave, before any commit:
 | Chart palettes | `frontend/src/lib/theme/chartPalettes.ts` |
 | Chart colour formulas | `frontend/src/lib/theme/chartColorScales.ts` |
 | Tone classes | `frontend/src/lib/theme/toneClasses.ts` |
-| Component tokens | `files.css` and `dialogs.css` (removed in `dc5e66c11`, 16/10, when phase B moved them onto roles); `table.css` and `media.css` (removed on 28/12, release 1.5, with the last tokens) |
+| Component tokens | `files.css` and `dialogs.css` (removed in `e785777cc`, 16/10, when phase B moved them onto roles); `table.css` and `media.css` (removed on 28/12, release 1.5, with the last tokens) |
 | Role tokens (phase B, T) | `frontend/src/lib/theme/tokens.css` |
 | Colours drawn outside CSS | `frontend/src/lib/theme/drawnColors.ts` |
 | Theme reads | `frontend/src/lib/theme/themeMode.ts` |

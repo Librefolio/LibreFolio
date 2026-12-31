@@ -22,7 +22,7 @@
 
     import RiskBarsBeside from '../RiskBarsBeside.svelte';
     import RiskReturnLevel from '../RiskReturnLevel.svelte';
-    import type {RiskReturnRow} from '../riskReturnLevel';
+    import {A_YEAR_DAYS, type RiskReturnRow} from '../riskReturnLevel';
     import {portfolioReturn, type PortfolioReturn} from './riskLevelNav';
     import {usedRiskFreeRate} from '../riskFreeRate';
     import {buildL3Trajectory, buildL3TrajectoryRows, instantIndex, L3_WINDOW_PRESETS, outsideAt, pointsAt, windowStart, type AbsenceReason, type L3TrajectoryTexts} from './l3Trajectory';
@@ -54,11 +54,11 @@
 
     let {trajectory, assetNames = {}, assetIcons = new Map(), tableRef = $bindable(), portfolio = $bindable(null), bars, testIdPrefix = 'risk-l3', cellTestIdPrefix = 'risk-l3-row', returnAxis, relative = false, order, note}: Props = $props();
 
-    /** A short window: the dots' vertical movement is mostly chance. */
-    const A_YEAR = 365;
     const SPAN_KEYS: Record<number, string> = {91: 'months3', 182: 'months6', 365: 'year1'};
 
     let tracks = $derived(trajectory.tracks);
+    /** A short window: the dots' vertical movement is mostly chance, and an annual return is a projection. */
+    let underAYear = $derived((tracks?.windowDays ?? A_YEAR_DAYS) < A_YEAR_DAYS);
     /** The benchmark of the answer on screen, not the picker's: a new pick shows when its figures do (B29). */
     let benchmarkId = $derived(trajectory.benchmarkId);
     let instants = $derived(tracks?.instants ?? []);
@@ -89,6 +89,7 @@
     });
 
     let portfolioLabel = $derived($t('risk.levels.l3.scatter.portfolioName'));
+    let benchmarkLabel = $derived($t('risk.levels.l3.scatter.tooltip.benchmark'));
     const percent = (value: number): string => formatPercent(value, {scale: 100, signed: false, digits: 1});
 
     /** «3 months» for a preset, else the days. */
@@ -110,8 +111,8 @@
         absent: absentText,
     });
 
-    let rows = $derived(tracks && instant ? buildL3TrajectoryRows({tracks, instant, sortInstant: sortInstant || instant, benchmarkId, assetNames, portfolioLabel, texts, order}) : []);
-    let data = $derived(tracks ? buildL3Trajectory({tracks, benchmarkId, assetNames, portfolioLabel, order}) : null);
+    let rows = $derived(tracks && instant ? buildL3TrajectoryRows({tracks, instant, sortInstant: sortInstant || instant, benchmarkId, assetNames, portfolioLabel, benchmarkLabel, texts, order}) : []);
+    let data = $derived(tracks ? buildL3Trajectory({tracks, benchmarkId, assetNames, portfolioLabel, benchmarkLabel, order}) : null);
     let points = $derived(data && instant ? pointsAt(data, instant) : []);
 
     let centre = $derived<QuadrantCentre>(benchmarkId === null ? 'portfolio' : chosenCentre === 'portfolio' && !tracks?.portfolio ? 'benchmark' : chosenCentre);
@@ -204,6 +205,7 @@
                     capitalMarketLine: $t('risk.levels.l3.scatter.line'),
                 }}
                 riskFreeRate={chargedRate}
+                {underAYear}
                 {outside}
                 {bars}
                 chartTitle={bars ? $t('risk.levels.l3.scatter.chartTitle') : undefined}
@@ -233,7 +235,7 @@
                     <TimeBar dates={[...instants]} bind:position bind:moving testId="{testIdPrefix}-time" />
                 {/snippet}
                 {#snippet notesLead()}
-                    {#if (tracks?.windowDays ?? A_YEAR) < A_YEAR}
+                    {#if underAYear}
                         <li class="font-semibold text-lf-warning" data-testid="{testIdPrefix}-short-window">{$t('risk.levels.l3.trajectory.shortWindow')}</li>
                     {/if}
                 {/snippet}

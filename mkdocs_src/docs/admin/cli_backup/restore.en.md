@@ -70,6 +70,8 @@ Until a start applies it, a restore changes nothing: the checked copy waits in t
 
     The password of then and the links to the [provider](../configuration_accounts/sso.md#sso) of the owner's account stop working. The owner chooses a new password from the link sent to the address of `LIBREFOLIO_ADMIN_EMAIL`. If the email did not go, send a new link with [`user owner-link`](../users/command_line/owner_link.md#owner-link).
 
+    To keep the password of then, the owner restores [from the app](../backup_restore/restore_app.md#restore-owner) and types it there.
+
 ---
 
 ## ⚙️ Options {: #restore-options }

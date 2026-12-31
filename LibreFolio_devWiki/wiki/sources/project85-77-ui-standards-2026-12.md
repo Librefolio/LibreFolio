@@ -38,7 +38,7 @@ session (journal only, no code) and executed by lanes:
 ## Key takeaways
 
 - **One button, three layers, a ratchet that reached zero.** About 1 100 hand-written buttons became `Button` (or
-  `buttonClasses` + `pressable`); `button.baseline.tsv` has no line left on `b807ad21c`, only named exceptions —
+  `buttonClasses` + `pressable`); `button.baseline.tsv` has no line left on `5e243bd5f`, only named exceptions —
   [[decisions/standard-button-tap-acts-long-press-names]].
 - **Tap acts, long press names, mouse rest names, Tab names.** The bubble repeats the label only when the label is out
   of view; a help is the `aria-describedby` description, never the name.
@@ -76,7 +76,7 @@ session (journal only, no code) and executed by lanes:
   of view.
 - ANIM (01/12): path (a) keyed rows, threshold 50 rows.
 
-## What stayed open (on 04/12/2026, checked again on `b807ad21c`)
+## What stayed open (on 04/12/2026, checked again on `5e243bd5f`)
 
 - **Done after the closing:** BTN-1 (planner) and BTN-R (Dashboard, Allocation, portfolio view) — the baseline is
   empty; the planner's `HelpTip` labels became `ExplainLabel`.

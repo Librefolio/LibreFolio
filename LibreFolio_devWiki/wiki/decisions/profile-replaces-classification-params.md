@@ -54,17 +54,17 @@ price providers' code that filled it. Since 19/11/2026:
 - **The split.** A price provider prices an asset and names it (type, currency, name, identifiers). An enricher reads
   its profile. The docstring of `fetch_asset_metadata` in `backend/app/services/assets/base.py` says it: «Never the
   description, the countries or the sectors». Yahoo Finance no longer reads `funds_data`, four calls fewer per fund
-  (D6, `79b8c128b`, `cbc18c1ee`, `36e10de19`, `fa239c286`).
-- **The upgrade copy** (step `asset_profile_legacy_copy` of `006_release_1_4_0_schema.py`, `c48bda389`):
+  (D6, `a23a37cbd`, `a6f5ee8ec`, `6d3f66651`, `61497cdfa`).
+- **The upgrade copy** (step `asset_profile_legacy_copy` of `006_release_1_4_0_schema.py`, `77d1e2777`):
   - `short_description`, `geographic_area` and `sector_area` become rows with `source = "legacy"` and no author.
   - `read_on` is the asset's **first day**: the earliest of the day of `created_at`, its first price and its first
-    transaction (A4b, 17/11/2026, `5ce7b6153`). 1.3 held these values as true on every day; dating them on the day of
+    transaction (A4b, 17/11/2026, `6bda2d706`). 1.3 held these values as true on every day; dating them on the day of
     the upgrade would empty every export or allocation window that ends before it. Imported prices and back-dated
     transactions often go back years before `created_at`.
   - A value 1.3 could not read (not JSON, not an object, a weight not a number, weights that do not sum to 1 within
     0.01) makes no row. Each skip is a warning of logger `alembic.runtime.migration`, and it is lost with the column.
     No clean-up of the user's data was attempted (the rule of user data errors).
-- **The drop** (step `drop_classification_params`, D7b, `3089cb669`): a plain `ALTER TABLE assets DROP COLUMN`,
+- **The drop** (step `drop_classification_params`, D7b, `d5a253ccc`): a plain `ALTER TABLE assets DROP COLUMN`,
   after the copy. The downgrade adds the column back, last, and rebuilds it from the last row of each voice.
 - **No enricher is configured by the upgrade** (rounds 17 and 21). The first read happens when the user opens
   «Asset enrichers» and recognition proposes sources ([[decisions/enricher-recognition-seeded-by-price-source]]).

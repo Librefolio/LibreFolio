@@ -32,7 +32,8 @@ El panel **Últimos cambios**, en la parte inferior de la pestaña, está cerrad
 - **Antes** y **Después** — los dos valores, uno al lado del otro; un guion cuando no hay ninguno. Para los países y los sectores,
   solo aquellos cuyo peso ha cambiado, los tres cambios más grandes y luego cuántos más, y **Mostrar el gráfico** despliega bajo la
   fila el mismo gráfico que en el [historial](#data-history). Una breve nota bajo **Después** aclara lo que los dos valores no indican: *Primer valor leído*, *Escrito a mano*, *Corregido a mano*, *Dejado vacío a propósito*, *Vuelta al
-  valor de …*, *Dato de … (antes, de …)*;
+  valor de …*, *Confirmado por …* (una fuente lee el valor que habías escrito a mano), *Dato de … (antes, de …)*.
+  Un valor escrito a mano en un día distinto de aquel desde el que vale indica también *Escrito a mano el …*;
 - **Quién** — la persona que lo escribió a mano, o la fuente que lo proporcionó, con su icono; un valor que ya estaba ahí
   antes de que existiera el perfil aparece como **Sistema**.
 
@@ -61,7 +62,7 @@ distribución sectorial, la distribución geográfica y la descripción; hacer c
   **Área** muestra todo el historial, apilado, como en el panel. Una entrada tiene el mismo color en ambos gráficos. La
   ventana recuerda tu elección en este navegador.
   Una participación con un solo país o sector no tiene gráfico.
-- Debajo, la misma tabla que en **Últimos cambios**, con todos los cambios de este dato, y el mismo **Olvidar**.
+- Debajo, la misma tabla que en **Últimos cambios**, con todos los cambios de este dato, en el orden de **Cierto desde**: una corrección del pasado queda en su día. Tiene el mismo **Olvidar**.
 - Un texto no tiene gráfico.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">

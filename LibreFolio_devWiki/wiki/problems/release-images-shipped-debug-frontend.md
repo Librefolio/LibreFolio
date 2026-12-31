@@ -38,8 +38,8 @@ Two ordering faults in `.github/workflows/release.yml`, both invisible in a gree
 
 ## Solution
 
-M's commit `3dcd1fe7b` (2026-10-06, «fix(docker): production frontend, real light/full»), with the journal in
-`60245e4ac`:
+M's commit `0769a0cbf` (2026-10-06, «fix(docker): production frontend, real light/full»), with the journal in
+`89212edd3`:
 
 - **A guard stage.** The Dockerfile's `frontend` stage runs `scripts/docker/check_frontend_build.sh` on the build it
   copies. The image fails unless `index.html` and `200.html` (the SPA fallback) exist, the `.build-debug` marker that

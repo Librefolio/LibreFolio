@@ -24,7 +24,7 @@ related:
 > The 28/10 note that follows is true for the days an account file covers. The alternatives (one reconstructed deposit;
 > only the positions held on a day) and what a later import does: [[decisions/import-computed-opening-balance]].
 
-> **Superseded on 2026-10-28 (2026-11-07 lint).** Plugin 2.0.0 (`d0be8c7f2`, «Crédit Agricole 2.0.0 as a report-set
+> **Superseded on 2026-10-28 (2026-11-07 lint).** Plugin 2.0.0 (`86731c9e2`, «Crédit Agricole 2.0.0 as a report-set
 > plugin», W5-7) imports the securities export **together with** the account export (`Lista Movimenti Conto`) as a
 > report set ([[decisions/brim-report-sets]]): the two files are paired row by row (same kind of fact, same amount to
 > the cent, same value date) and the cash comes from what the account states, not from a synthesised DEPOSIT or

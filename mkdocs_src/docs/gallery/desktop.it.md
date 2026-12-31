@@ -145,6 +145,7 @@ Ripartizione per tipo, settore e area geografica — snapshot attuale o evoluzio
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-sector-history" data-title="📊 Per settore (storico)" alt="Allocazione per settore — Storico">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-now" data-title="📊 Per area geografica (attuale)" alt="Allocazione per area geografica — Attuale">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-history" data-title="📊 Per area geografica (storico)" alt="Allocazione per area geografica — Storico">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="short-allocation" data-title="📉 Venduto allo scoperto" alt="Allocazione — con un asset venduto allo scoperto">
 </div>
 
 ### 🗓️ Calendario delle cedole
@@ -164,6 +165,7 @@ La scheda Allocazione: la base del 100% e ciò che resta fuori, la ciambella con
     <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="allocation-tab" data-title="🥧 Scheda Allocazione" alt="Scheda Allocazione">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-filters" data-title="🎚️ Filtri" alt="Scheda Allocazione — Filtri">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-matrix" data-title="🔲 Classe per settore" alt="Scheda Allocazione — Matrice classe per settore">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="short-allocation-tab" data-title="📉 Venduto allo scoperto" alt="Scheda Allocazione — con un asset venduto allo scoperto">
 </div>
 
 ### 📋 Posizioni
@@ -177,6 +179,7 @@ Passa tra Portafoglio e Periodo, poi confronta i dati in viste tabella o mappa �
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-performance-map" data-title="📊 Periodo / Mappa" alt="Posizioni — Mappa periodo">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-yoc" data-title="💰 Rendimento sul costo" alt="Posizioni — Rendimento sul costo">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-fx-on-cash" data-title="💱 Effetto cambio sulla liquidità" alt="Posizioni — Effetto cambio sulla liquidità">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="short-positions" data-title="📉 Venduto allo scoperto" alt="Posizioni — con un asset venduto allo scoperto">
 </div>
 
 ### 📈 Rendimento delle posizioni
@@ -558,6 +561,14 @@ Quando al backup di sicurezza può mancare lo spazio: i backup che il ripristino
     <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="Rapporto di ripristino: backup da eliminare (Admin)">
 </div>
 
+### 🗝️ Il proprietario di un'istanza gestita (Admin)
+
+Su un'istanza gestita, l'ultima domanda prima del ripristino: quale account del backup diventa del proprietario, e la sua password.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="restore-owner" alt="Il proprietario di un'istanza gestita (Admin)">
+</div>
+
 ### ⏳ Ripristino in attesa di spazio (Admin)
 
 Un ripristino confermato che l'ultimo avvio ha lasciato in attesa: i backup che può eliminare per fare posto, e la casella da spuntare prima del riavvio.
@@ -848,6 +859,7 @@ Passa tra Portafoglio e Periodo, poi confronta i dati in viste tabella o mappa.
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="positions-performance-table" data-title="📈 Periodo / Tabella" alt="Posizioni broker — Tabella periodo">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="positions-performance-map" data-title="📊 Periodo / Mappa" alt="Posizioni broker — Mappa periodo">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="positions-yoc" data-title="💰 Rendimento sul costo" alt="Posizioni broker — Rendimento sul costo">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="short-positions" data-title="📉 Venduto allo scoperto" alt="Posizioni broker — con un asset venduto allo scoperto">
 </div>
 
 ### ℹ️ Informazioni broker
@@ -1205,6 +1217,18 @@ Come ci si muove fra le domande della scheda Rischio: un menu con le cifre princ
     <img class="gallery-img" data-category="dashboard" data-name="risk-questions" alt="🧭 Una domanda alla volta">
 </div>
 
+Su un tablet la barra con i nomi resta in alto mentre scorri.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-questions-tablet" alt="🧭 Una domanda alla volta — su un tablet">
+</div>
+
+Dove c'è spazio, ogni domanda del menu mostra tre cifre.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-questions-badges" alt="🧭 Una domanda alla volta — tre cifre per domanda">
+</div>
+
 Lo stesso sulla pagina di un asset, con le sue tre domande.
 
 <div class="screenshot-container">
@@ -1235,6 +1259,12 @@ Quali posizioni portano realmente il tuo rischio: le tre schede, il peso e il co
     <img class="gallery-img" data-category="dashboard" data-name="risk-diversification" alt="🧩 Sono diversificato quanto penso?">
 </div>
 
+Con un asset venduto allo scoperto nel portafoglio, la domanda dice perché non può rispondere.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="short-risk" alt="🧩 Sono diversificato quanto penso? — con un asset venduto allo scoperto">
+</div>
+
 ### ⚖️ Sono pagato per questo rischio?
 
 Il rendimento del tuo portafoglio e di ciascuna posizione rispetto alle sue oscillazioni, confrontato con un benchmark: la tabella aperta dalle righe Portafoglio e benchmark, e il grafico rischio/rendimento con la linea tratteggiata.
@@ -1253,6 +1283,12 @@ Gli anni del portafoglio accanto ai benchmark, sotto la tabella: un gruppo di ba
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="⚖️ Sono pagato per questo rischio? — rendimento per anno">
+</div>
+
+Quando a un benchmark mancano i prezzi di uno degli anni, il blocco lo dice e propone di scaricarli.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-sync" alt="⚖️ Sono pagato per questo rischio? — un anno senza prezzi">
 </div>
 
 ### 🔮 E se…?

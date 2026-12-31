@@ -48,7 +48,7 @@ filter (78 L10).
 | A broker's page | that broker | whole (R11: the broker page shows the broker whole) |
 | The broker comparison inside a broker export | the owned ones | **whole**, so the two sides have the same basis |
 
-1. **No list = owned** (`7f0447757`). `prepare_request` reads `_owned_broker_ids` and records the source in
+1. **No list = owned** (`c6e39dabb`). `prepare_request` reads `_owned_broker_ids` and records the source in
    `BuildScope.broker_scope_source`. Explicit ids still go through the access check (`broker_access_denied`).
 2. **An empty scope means «no broker», never «all»** (`broker_scope.py`). The services under AI Export read
    `broker_ids=None` or `[]` as «every accessible broker»; nine readers would have handed a user who owns nothing the
@@ -62,7 +62,7 @@ filter (78 L10).
    (`aiExport.noOwnedBrokers`) says the cause first. An export suggestion the user could not select is listed in the
    snapshot's `unavailable_dataset_ids` and never suggested (`renderAdditionalData`).
    - Rejected path (S): change services outside AI Export so an empty scope works — wider blast radius.
-4. **A filtered export says so** (78 L10, `856879e50`). When the Dashboard filter leaves out a broker the user owns,
+4. **A filtered export says so** (78 L10, `f62233151`). When the Dashboard filter leaves out a broker the user owns,
    every prompt opens with «Export Scope»: a fixed sentence (`AI_EXPORT_EXPORT_SCOPE_INSTRUCTIONS`: totals, weights,
    drawdown and risk refer to the included brokers only) and, as data under it, the names of the included **and** the
    excluded brokers (D12, 24/11 night: all brokers by name). Without a filter the prompt is byte-identical to before.
@@ -77,7 +77,7 @@ filter (78 L10).
   brokers; `asset.position_scope` v2 says `OWNED_BROKERS` / `REQUESTED_BROKERS` (before `WHOLE_ACCESSIBLE_PORTFOLIO` /
   `SCOPED_BROKERS`); `broker.concentration_comparison` v3 says `owned_brokers_whole` and is unavailable
   (`broker_not_owned`) on a broker the user does not own; a new 422 reason `no_owned_brokers`.
-- The probe's «all» portfolio scope became the owned brokers too (`164ff4977`), so the probe exercises D13.
+- The probe's «all» portfolio scope became the owned brokers too (`f30deb5ab`), so the probe exercises D13.
 - Open at 1.4, not decided: a user with **no** broker at all, not even shared, also gets the refusal on the four
   position and exposure selections; and the selection stays clickable, the reason arriving only after the click.
 

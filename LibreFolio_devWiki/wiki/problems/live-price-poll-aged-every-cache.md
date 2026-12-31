@@ -17,7 +17,7 @@ related:
 
 ## Symptom
 
-The Allocation tab got its session cache on 04/12/2026 (`27e9b9556`). The lane already warned that the saving would
+The Allocation tab got its session cache on 04/12/2026 (`502895250`). The lane already warned that the saving would
 last **at most one minute** on the Dashboard and on a broker's page. Coming back to the tab after a few minutes asked
 the server again, though nothing had changed. The same held for the report, risk and lots answers, and for every
 other cache that listened to the whole bus.
@@ -43,7 +43,7 @@ Two layers, both still in the code.
    - transaction rows (`transactionsFreshness`);
    - FX answers (`signalResultCache`, any non-FX mutation);
    - compared-asset returns (`calendarReturnAnswers`).
-2. **The bus asks whether a number changed** (ALLOC-2, `fe94bbb19`, 09/12/2026, approved by the coordinator).
+2. **The bus asks whether a number changed** (ALLOC-2, `224631f5a`, 09/12/2026, approved by the coordinator).
    `isPortfolioAffectingMutation` stays pure: `prices/current` is still «maybe a write». `notifyPortfolioMutation`
    then calls `currentPricesChanged()` (`currentPriceChange.ts`), which keeps `asset_id → {value, as_of_date}` for the
    session. The rules:
@@ -67,12 +67,12 @@ to **0**. Without a warm-up the first poll still invalidates once per session. T
 
 - **The comparison sees answers, not what the server wrote.** The day's first candle depends on the server's `today`.
   The same quote and date across a server midnight can write a candle and send no signal.
-- **A question can be born stale** (PERF-3, documented in the developer manual, `a70ad3561`). The Assets page polls
+- **A question can be born stale** (PERF-3, documented in the developer manual, `8899f7d30`). The Assets page polls
   as soon as it mounts when its period ends today, and so does an asset page with a provider. A question sent before
   that first answer lands is filed under the older mark and asked again on the next visit. The probe on 04/12 traced
   the asset lab: on a return, **0, 1 or 2** eligibility requests left, depending on the race. The lab waits for them,
   because `queryEligibility()` hands out no stale verdict. With a period that ends in the past nothing polls. That was
-  read in the code and not measured. Since `fe94bbb19` a poll ages the caches only when it counts: the first poll of a
+  read in the code and not measured. Since `224631f5a` a poll ages the caches only when it counts: the first poll of a
   session, the first poll after any other signal (a sync, «Refresh», a catch-up, which drop the held quotes), or a
   changed quote. Read in the code, not measured again after the fix.
 - **A probe trap:** the lane's request blocker `**/api/v1/assets/prices/current` did not match the URL with

@@ -22,7 +22,7 @@ falls back to the plugin's English text when the key is missing.
 
 | Text | Key | Since |
 |------|-----|-------|
-| Plugin name and description | `brimPlugins.<code>.name`, `brimPlugins.<code>.description` — every plugin, 33 today, brands identical in every language | plan 37, step 12b (`0b5644ab5`, 2026-10-10) |
+| Plugin name and description | `brimPlugins.<code>.name`, `brimPlugins.<code>.description` — every plugin, 33 today, brands identical in every language | plan 37, step 12b (`7c51e4ba4`, 2026-10-10) |
 | Notices | `importWizard.brimNotice.<code>` (`resolveBrimNotice.ts`) | before plan 37; Scalable added twelve codes |
 | Evidence captions | `importWizard.brimEvidence.<code>`; an empty caption in the plugin means «use the interface's» | step 12b |
 | Refusal reasons | `importWizard.parseRefusal.<code>` (`resolveParseRefusalMessage`) | step 10, with [[decisions/import-wizard-default-plugin-check]]; the Generic CSV's and DEGIRO's codes, five of them shared by any plugin, since release 1.3 (workstream W, lot K2a) |
@@ -41,7 +41,7 @@ Backlog C-39 split the catalogues by namespace after 1.2, starting with `brimPlu
 goes further: seventeen subsystem catalogues plus a `base`, and each plugin's translations in its own folder —
 [[decisions/plugin-folders-and-split-i18n]].
 
-> *2026-11-07 lint:* shipped. `651143e03` and `e47f45c98` (2026-10-12) build the catalogue from its sources: a `base`
+> *2026-11-07 lint:* shipped. `a4bb53414` and `d036e109e` (2026-10-12) build the catalogue from its sources: a `base`
 > plus one folder per subsystem under `frontend/src/lib/i18n/` (22 today), and each BRIM plugin's `brimPlugins.<code>`
 > keys in its own `backend/app/services/brim_providers/<plugin>/i18n/<lang>.json`; `en.json`… are the generated
 > catalogue (skill `devpy-i18n`).
@@ -50,8 +50,8 @@ goes further: seventeen subsystem catalogues plus a `base`, and each plugin's tr
 
 - An info note the user must read (a tax refund as interest, rows not settled, rows of another account, Revolut X's
   near-midnight rows) gets `importWizard.brimNotice.<code>` and `brimEvidence.<code>` in EN/IT/FR/ES whatever the
-  file's language (the developer, 11/11/2026, `33fe84540`); the plugin's English stays the fallback. Danske Bank's
-  commission notes followed (`c96c354ad`).
+  file's language (the developer, 11/11/2026, `f522cff44`); the plugin's English stays the fallback. Danske Bank's
+  commission notes followed (`cb64f53f9`).
 - Figures inside a keyed notice are sent as plain numbers in `context`; `resolveBrimNotice.ts` names which params are
   money, price or quantity (`BRIM_FIGURES`) and `utils/currency/messageFigures.ts` writes them like the rest of the
   app, masked under «Hide amounts» (project 66 IMP-AMT). Codes without a key keep the plugin's text —

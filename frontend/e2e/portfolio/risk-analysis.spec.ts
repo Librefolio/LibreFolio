@@ -2711,7 +2711,7 @@ test.describe('Risk analysis functional integration', () => {
             }
         });
 
-        test("the return's title is the short name, and resting on it opens the full name first", async ({page}) => {
+        test("the return's title is the short name, and resting on it says that under a year it is a projection", async ({page}) => {
             await installRiskMocks(page);
             const panel = await openDashboardRisk(page);
             const title = l3Table(panel).getByTestId('dt-sort-expectedReturn');
@@ -2724,8 +2724,9 @@ test.describe('Risk analysis functional integration', () => {
             // when the delay ends: `hoverUntilHelpOpens` rests on the title again until the help is open,
             // within a deadline.
             const help = await hoverUntilHelpOpens(page, title, "resting on the return's title must open its help");
-            const fullName = await catalogueSentence(page, 'risk.assetSet.levels.l3.expectedReturn');
-            await expect.poll(() => help.evaluate((element) => (element.textContent ?? '').split('\n')[0].trim()), {message: "the help does not open with the return's full name, on a line of its own"}).toBe(fullName);
+            // The mocks' answers were measured over 87 days (`risk-mocks.ts`): the help is the projection's, alone.
+            const projection = await catalogueSentence(page, 'risk.assetSet.levels.l3.columnHelp.expectedReturnUnderAYear');
+            await expect(help, 'under a year the help must say that the return is a projection').toHaveText(projection);
         });
 
         /**
@@ -4230,6 +4231,11 @@ test.describe('Risk analysis — the way among the questions (TJ-F8)', () => {
         await name.click();
         const menu = row.getByTestId('risk-level-nav-menu');
         await expect(menu.getByRole('option')).toHaveCount(5);
+        // A section's card counts up to its figure, a badge writes it at once: the badge is read, the card is waited for.
+        const badgeFigure = async (badge: string): Promise<string> => {
+            await expect(menu.getByTestId(`risk-level-nav-badge-${badge}`)).toHaveAttribute('data-measured', 'true');
+            return (await menu.getByTestId(`risk-level-nav-badge-${badge}-value`).textContent())!.trim();
+        };
         for (const [badge, value] of [
             ['worst', 'risk-l1-card-worst-value'],
             ['day', 'risk-l1-card-day-value'],
@@ -4237,11 +4243,11 @@ test.describe('Risk analysis — the way among the questions (TJ-F8)', () => {
             ['bestDay', 'risk-move-card-bestDay-value'],
             ['uncovered', 'risk-l2-card-uncovered-value'],
         ] as const) {
-            const written = (await panel.getByTestId(value).textContent())?.trim();
-            expect(written, `${badge}: its section has no figure to compare`).toMatch(/\d/);
-            await expect(menu.getByTestId(`risk-level-nav-badge-${badge}-value`)).toHaveText(written!);
+            await expect(panel.getByTestId(value), `${badge}: its section writes another figure`).toHaveText(await badgeFigure(badge));
         }
-        await expect(menu.getByTestId('risk-level-nav-badge-bets-value')).toContainText((await panel.getByTestId('risk-l2-card-effective-assets-value').textContent())!.trim());
+        const bets = (await badgeFigure('bets')).match(/^\d+[.,]\d+/)?.[0];
+        expect(bets, 'the bets badge does not start with its figure').toBeTruthy();
+        await expect(panel.getByTestId('risk-l2-card-effective-assets-value')).toHaveText(bets!);
         await expect(menu.getByTestId('risk-level-nav-badge-return')).toHaveAttribute('data-measured', 'true');
         const paid = (await menu.getByTestId('risk-level-nav-badge-return-value').textContent())!.trim();
         await expect(menu.getByTestId('risk-level-nav-badges-l4')).toHaveCount(0);

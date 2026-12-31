@@ -59,6 +59,19 @@ describe('the bar at rest', () => {
     });
 });
 
+describe('the two choices', () => {
+    it.each<[Language, string, string, string]>([
+        ['it', 'Installala da te', 'Voglio saperne di più', 'Prezzi simulati.'],
+        ['en', 'Install it yourself', 'Tell me more', 'Simulated prices.'],
+        ['fr', 'L’installer soi-même', 'Je veux en savoir plus', 'Prix simulés.'],
+        ['es', 'Instálala tú', 'Quiero saber más', 'Precios simulados.'],
+    ])('%s: the link, the button, and the short sentence beside them', async (language, link, button, short) => {
+        await locale.set(language);
+        const say = get(_);
+        expect([say('demoBar.install'), say('demoBar.cloud'), say('demoBar.simulated')]).toEqual([link, button, short]);
+    });
+});
+
 describe('a period that is not in the demo', () => {
     const month: DemoNotice = {kind: 'period', start: '2027-01-11', end: '2027-02-11'};
 
@@ -144,7 +157,7 @@ it.each<['it' | 'en' | 'fr' | 'es', string]>([
 describe('what else the demo does not do', () => {
     it.each<['filter' | 'example' | 'download' | 'signed_in', string, string]>([
         ['filter', 'Questo filtro non è nella demo.', 'Le voci escluse sono ancora contate.'],
-        ['example', 'Numeri di esempio.', 'La demo non ricalcola: il risultato è registrato e non segue i valori scritti.'],
+        ['example', 'Numeri di esempio.', 'La demo non ricalcola: il risultato è registrato e nell’app può essere diverso.'],
         ['download', 'Nella demo non si scarica.', 'Nell’app installata il file arriva sul tuo computer.'],
         ['signed_in', 'Nella demo non c’è un accesso.', 'Il portafoglio di esempio è aperto a tutti.'],
     ])('%s', async (kind, title, body) => {

@@ -28,7 +28,7 @@ unplaced body at (0, 0) → still visible after 31 s; placed first → hidden af
 An A/B with and without the lot then in review (85 FIX-1c) gave 9/9 both ways: not a regression of the lot, a test
 assumption plus a small product defect that predated it.
 
-## Fix (85 FIX-1d, `2ec85632a`)
+## Fix (85 FIX-1d, `aed62277d`)
 
 `Tooltip.svelte` keeps a `placed` state, true at the end of `calculateFixedPosition` (anchored and normal branch), reset
 when the tooltip closes by an `$effect` on `visible` — so it holds in the external-target mode used by `pressable` too.

@@ -40,8 +40,8 @@ it again after its `await`, when it already named another asset.
 
 ## Impact
 
-Rows of one asset could be written on another without a message. Fixed in 1.5 (`a3d931d85`, `fae36571d`, `314ec0a7b`,
-`facfaa064`).
+Rows of one asset could be written on another without a message. Fixed in 1.5 (`170bcba98`, `c9dd32a3d`, `5367d4006`,
+`1330954d3`).
 
 ## Source files
 

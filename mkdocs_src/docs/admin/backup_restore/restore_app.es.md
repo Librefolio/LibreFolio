@@ -11,7 +11,7 @@ La tarjeta **Restaurar un archivo**, bajo **Copia de seguridad de la instancia**
 3. **Deja que se compruebe.** El servidor comprueba el archivo de copia de seguridad sobre una copia, como hace `backup restore --dry-run` ([Comprobar una copia de seguridad](check.md#check)), fase por fase. **Detener la comprobación** la descarta; una comprobación aún en curso se descarta en cuanto termina.
 4. **Lee el informe**, en la ventana **Lo que haría esta restauración** ([más abajo](#what-the-report-says)). Cerrar la ventana, durante la comprobación o después, conserva la comprobación para más tarde.
 5. **Escribe la palabra.** La ventana muestra una palabra real, elegida al azar, de 6 a 10 letras en el idioma de la interfaz: escríbela a mano, ya que el campo rechaza el texto pegado y soltado. Encima, cuando hay datos que proteger, la ventana indica el espacio máximo que ocupa la copia de seguridad previa del inicio. Para un archivo de copia de seguridad que no se puede restaurar, no aparecen ni la palabra ni **Restaurar y reiniciar**: solo el botón que lo descarta. Si la ventana enumera copias de seguridad que eliminar, [marca también la casilla](#allow-removing).
-6. **Restaurar y reiniciar.** LibreFolio se reinicia de inmediato, para todos, y una ventana cubre la página: **LibreFolio se está reiniciando**. Ese inicio hace la copia de seguridad previa y luego aplica la restauración ([El inicio tras una restauración](next_start.md#next-start)).
+6. **Restaurar y reiniciar.** En una instancia gestionada, una ventana pregunta antes [quién es el propietario](#restore-owner). LibreFolio se reinicia de inmediato, para todos, y una ventana cubre la página: **LibreFolio se está reiniciando**. Ese inicio hace la copia de seguridad previa y luego aplica la restauración ([El inicio tras una restauración](next_start.md#next-start)).
 
 !!! tip "🗃️ Restaurar una copia de seguridad que conserva el servidor"
 
@@ -38,13 +38,32 @@ La comprobación se ejecuta sobre una copia y no cambia nada: la ventana muestra
 - 🗝️ **Las claves**: si la copia de seguridad lleva la clave de instancia de donde procede (en cualquier caso, este LibreFolio conserva la suya) y cuántas claves guardadas de los proveedores de datos se vuelven a cifrar o deben introducirse de nuevo ([La clave de instancia](instance_key.md#instance-key)).
 - 🧮 **Los totales del libro mayor**: los mismos que cuando se hizo la copia de seguridad, distintos en las líneas indicadas ([cómo leerlos](../backup_moving.md#check-refused)), no registrados, registrados por otra versión del método o ilegibles.
 - 👑 **Los administradores de la copia de seguridad**: después de la restauración, inicias sesión con uno de ellos, con la contraseña de entonces; todas las sesiones abiertas en este momento finalizan, y las invitaciones y los enlaces enviados antes caducan.
-    - 🗝️ En una instancia gestionada, el propietario, elegido cuando confirmas, es la excepción: su contraseña de entonces y sus vínculos con el [proveedor](../configuration_accounts/sso.md#sso) dejan de ser válidos. Elige una contraseña nueva desde el enlace enviado a su dirección. Si el correo no salió, quien aloja la instancia [envía un enlace nuevo](../users/command_line/owner_link.md#owner-link).
-- 🔑 **Comprueba una contraseña antes de restaurar**: elige un administrador en **Administrador de la copia de seguridad**, escribe **Su contraseña** y haz clic en **Verificar**. La contraseña solo se compara con la copia de seguridad: nunca se almacena, se escribe en el registro ni se devuelve.
+    - 🗝️ En una instancia gestionada el propietario es la excepción: lo [eliges cuando confirmas](#restore-owner).
+- 🔑 **Comprueba una contraseña antes de restaurar**: elige un administrador en **Administrador de la copia de seguridad**, escribe **Su contraseña** y haz clic en **Verificar**. La contraseña solo se compara con la copia de seguridad: nunca se almacena, se escribe en el registro ni se devuelve. En una instancia gestionada el informe no tiene este recuadro: quién pasa a ser el propietario, y con qué contraseña, se decide [cuando confirmas](#restore-owner).
     - 🪪 Un administrador que entra solo con el [proveedor](../configuration_accounts/sso.md#sso) no tiene una contraseña que probar. Después de la restauración entra del mismo modo, si este LibreFolio usa el mismo proveedor: si no, [crea un enlace en el servidor](../users/command_line/reset_link.md#reset-link).
 - 🚫 **Advertencias y bloqueos**: las advertencias permiten que la restauración continúe; en cambio, una copia de seguridad sin un administrador activo, o una restauración que superaría el [límite de espacio](space.md#past-the-limit), impiden restaurar. Una comprobación así libera su espacio de inmediato y el informe permanece en pantalla hasta que lo cierres.
 - ⏰ **Hasta cuándo** se conserva el archivo de copia de seguridad subido: 24 horas después de la comprobación.
 
 Debajo del informe: **Descartar este archivo** descarta la comprobación y su copia, y no se restaura nada. **Lo decido después** cierra la ventana y conserva la comprobación: la tarjeta muestra *Una restauración espera tu decisión hasta …*, con **Retomar**, que vuelve a abrir el mismo informe, y **Descartar**, desde cualquier pestaña o dispositivo de un administrador.
+
+### 🗝️ El propietario de una instancia gestionada {: #restore-owner }
+
+En una instancia gestionada, **Restaurar y reiniciar** abre la ventana **¿Quién es el titular de esta instancia?**. Elige la cuenta de la copia de seguridad que pasa a ser del propietario y haz clic en **Confirmar y restaurar**. La cuenta toma la dirección de correo del propietario; si una ya la tiene, es la única opción.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="restore-owner" alt="La ventana ¿Quién es el titular de esta instancia?: tres administradores de la copia de seguridad con su dirección de correo, el primero elegido, el campo de su contraseña, el enlace No tengo esta contraseña y la nota sobre lo que hará la restauración"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+| En la ventana | Después de la restauración |
+| --- | --- |
+| Escribe su contraseña, la que tenía en la copia de seguridad | El propietario entra con ella. Un correo a la dirección del propietario dice que se ha restaurado una copia de seguridad |
+| Haz clic en **No tengo esta contraseña** | La contraseña de entonces deja de funcionar: el propietario elige una nueva desde el enlace enviado a su dirección |
+
+- 👤 **Solo el propietario actual puede escribir la contraseña.** Para cualquier otro administrador, y para una cuenta que entra solo con el [proveedor](../configuration_accounts/sso.md#sso), el enlace es el único modo.
+- ❌ **Una contraseña incorrecta no confirma nada**: escríbela de nuevo, o usa el enlace. Después de diez incorrectas en quince minutos, la ventana te hace esperar.
+- 🪪 **Los vínculos de la cuenta con el proveedor se eliminan**, en ambos casos.
+- ✉️ **Si el enlace no ha llegado**, quien aloja la instancia [envía uno nuevo](../users/command_line/owner_link.md#owner-link).
 
 ### 🧹 Cuando pueden eliminarse copias de seguridad {: #allow-removing }
 
@@ -75,7 +94,7 @@ Cuando LibreFolio vuelve a responder, la página muestra el resultado.
 
 | Resultado | Lo que ves | Qué hacer |
 | --- | --- | --- |
-| ✅ **Funcionó** | La página de inicio de sesión, sin ningún mensaje: todas las sesiones han terminado | Inicia sesión con un administrador de la copia de seguridad, con la contraseña que este tenía cuando se hizo la copia de seguridad |
+| ✅ **Funcionó** | La página de inicio de sesión, sin ningún mensaje: todas las sesiones han terminado | Inicia sesión con un administrador de la copia de seguridad, con la contraseña que este tenía cuando se hizo la copia de seguridad. El propietario de una instancia gestionada: [según lo que elegiste](#restore-owner) |
 | ↩️ **No se llevó a cabo** | **La restauración no se completó**, con el motivo. *Los datos están como antes: …* significa que se revirtió, *… repuestos desde la copia de seguridad hecha antes de la restauración* cuando los datos volvieron desde ella | **Volver a la copia de seguridad** y después [Qué dice Configuración › Administración › Copia de seguridad](../backup_moving.md#restore-settings-problems) |
 | ⏳ **Sigue esperando** | **La restauración sigue en espera**, con *LibreFolio se reinició, pero la restauración no se aplicó.* y el motivo: ese inicio la dejó esperando | **Volver a la copia de seguridad**: la tarjeta dice qué necesita ([Una restauración en espera](#a-restore-waiting)) |
 | ⏳ **Tarda mucho** | Después de un minuto: *LibreFolio aún no ha vuelto …* o, si nunca se detuvo, *LibreFolio no se ha detenido …*, con **Volver a la copia de seguridad** | Inicia o reinicia LibreFolio tú mismo: la restauración se aplica en ese inicio ([Qué dice Configuración › Administración › Copia de seguridad](../backup_moving.md#restore-settings-problems)) |

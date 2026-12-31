@@ -1160,13 +1160,6 @@ def cmd_mkdocs_deploy(args):
     return _mkdocs_to_site("build") or pages_site.main(["guide"])
 
 
-def cmd_mkdocs_normalize_dashboard_fixture(args):
-    """Rescale the gallery dashboard fixture to a 50K net worth (privacy normalization)."""
-    from scripts.normalize_dashboard_fixture import normalize_file  # noqa: PLC0415 — CLI-only import
-
-    return normalize_file(Path(args.path), getattr(args, "dry_run", False))
-
-
 def _reuse_gallery_test_db() -> bool:
     """`mkdocs gallery --no-populate`: reuse the test database of an earlier run, as it is.
 
@@ -1282,7 +1275,8 @@ def cmd_mkdocs_demo_publish(args):
     from backend.app.utils.runtime.version import get_git_version  # noqa: PLC0415 — CLI-only import
 
     what = ["--links-only"] if args.links_only else ["--version", get_git_version()]
-    return pages_site.main(["demo", *what, *([] if args.cloud is None else ["--cloud", args.cloud])])
+    link = ["--no-cloud"] if args.no_cloud else [] if args.cloud is None else ["--cloud", args.cloud]
+    return pages_site.main(["demo", *what, *link])
 
 
 def cmd_mkdocs_gallery(args):
@@ -3148,14 +3142,11 @@ Examples:
     mk_p.set_defaults(func=cmd_mkdocs_gallery, demo=True, desktop_only=True)
 
     mk_p = mk_sub.add_parser("demo-publish", help="Publish the site made by `mkdocs demo` beside the guide on GitHub Pages, or only its «Cloud» link")
-    mk_p.add_argument("--cloud", default=None, metavar="URL", help="The https:// address «Cloud» opens (default: no such link)")
-    mk_p.add_argument("--links-only", action="store_true", help="Change only the link of the demo online, without recording or building")
+    mk_link = mk_p.add_mutually_exclusive_group()
+    mk_link.add_argument("--cloud", default=None, metavar="URL", help="The https:// address «Cloud» opens (default: the one online stays)")
+    mk_link.add_argument("--no-cloud", action="store_true", help="Take the «Cloud» address away")
+    mk_p.add_argument("--links-only", action="store_true", help="Change only that address, without recording or building: with --cloud or --no-cloud")
     mk_p.set_defaults(func=cmd_mkdocs_demo_publish)
-
-    mk_p = mk_sub.add_parser("normalize-dashboard-fixture", help="Rescale the gallery dashboard snapshot to a 50K net worth (anonymization)")
-    mk_p.add_argument("path", nargs="?", default="frontend/e2e/dashboard-report.json", help="Fixture path (default: the gallery dashboard snapshot)")
-    mk_p.add_argument("--dry-run", action="store_true", help="Report what would change without writing")
-    mk_p.set_defaults(func=cmd_mkdocs_normalize_dashboard_fixture)
 
     mk_p = mk_sub.add_parser("check-links", help="Validate cross-boundary links (frontend/backend → docs)")
     mk_p.set_defaults(func=cmd_mkdocs_check_links)

@@ -97,5 +97,10 @@
     "reason": "**Votre compte n'a pas de mot de passe**, ni aucun autre moyen de se connecter.",
     "remedy": "Demandez à un administrateur de ce LibreFolio un lien pour revenir : vos données sont toujours là.",
     "ignore": "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : rien n'a changé."
+  },
+  "instance_restored": {
+    "subject": "LibreFolio : une sauvegarde a été restaurée",
+    "reason": "**Une sauvegarde a été restaurée sur cette instance.** Le compte avec cette adresse e-mail est maintenant le titulaire et se connecte avec le mot de passe qu'il avait dans la sauvegarde.",
+    "remedy": "Si ce n'était pas vous, ou si quelqu'un d'autre a préparé la sauvegarde, choisissez un nouveau mot de passe : ouvrez la page de connexion et utilisez « Mot de passe oublié ? ». Le lien arrive à cette adresse."
   }
 }

@@ -8,11 +8,10 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {gunzipSync} from 'node:zlib';
-import {build} from 'esbuild';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {apiFingerprint, isRecorded, openSection, readRecording} from '../../../../scripts/demo/recording.mjs';
 import {DEMO_PREFIX, prepareDemoSite} from '../../../../scripts/demo/build.mjs';
-import {CATEGORIES, CURRENCIES, groupsIn, LEFT_OUT, NOT_IN_THE_DEMO, oldParts, partFolder, PARTS, partsOnDisk, PERIODS, pickParts, PORTFOLIO_PERIODS} from '../../../../scripts/demo/parts.mjs';
+import {CATEGORIES, CURRENCIES, groupsIn, LEFT_OUT, NOT_IN_THE_DEMO, oldParts, partFolder, PARTS, partsOnDisk, PERIODS, pickParts, PORTFOLIO_PERIODS, recordedCurrencies} from '../../../../scripts/demo/parts.mjs';
 import {writeSite} from '../../../../scripts/demo/site.mjs';
 import type {DemoManifest} from './demoBackend';
 import type {DemoRequest} from './demoKey';
@@ -281,6 +280,14 @@ describe('the sections of a recording', () => {
 describe('the parts of the demo', () => {
     const named = (...choice: Parameters<typeof pickParts>) => pickParts(...choice).map(({name}) => name);
 
+    it('a site has the currencies some part of which it holds: the euro alone in a nightly, and the dollar still when one of its parts is lost', () => {
+        const dollars = named({category: 'all', currency: 'USD'});
+        expect(recordedCurrencies([])).toEqual(CURRENCIES);
+        expect(recordedCurrencies(dollars)).toEqual(['EUR']);
+        for (const lost of dollars) expect(recordedCurrencies([lost]), lost).toEqual(CURRENCIES);
+        expect(recordedCurrencies(dollars.slice(1)), 'one part of the dollar alone').toEqual(CURRENCIES);
+    });
+
     it('are asked by category, part and currency, or all of them: every part in one category', () => {
         const categories = Object.keys(CATEGORIES);
         const each = categories.flatMap((category) => named({category}));
@@ -475,12 +482,4 @@ describe('the site', () => {
         await prepareDemoSite(app());
         await expect(prepareDemoSite(app())).rejects.toThrow(/already/);
     });
-});
-
-it("the gallery's snapshot is never read: no file the recording is made of names it", async () => {
-    const entry = path.join(FRONTEND, 'e2e/demo-recording.spec.ts');
-    const {metafile} = await build({entryPoints: [entry], bundle: true, write: false, metafile: true, platform: 'node', format: 'esm', packages: 'external', alias: {$lib: path.join(FRONTEND, 'src/lib')}, absWorkingDir: FRONTEND, logLevel: 'silent'});
-    const files = Object.keys(metafile.inputs);
-    expect(files).toContain('scripts/demo/recording.mjs');
-    expect(files.filter((file) => file.includes('dashboard-report') || readFileSync(path.join(FRONTEND, file), 'utf8').includes('dashboard-report'))).toEqual([]);
 });

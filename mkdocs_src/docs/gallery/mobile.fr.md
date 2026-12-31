@@ -149,6 +149,7 @@ Allocation par type, secteur et zone géographique — instantané actuel ou év
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-sector-history" data-title="📊 Par secteur (historique)" alt="Allocation par secteur — Historique">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-now" data-title="📊 Par zone géographique (actuel)" alt="Allocation par zone géographique — Actuelle">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-history" data-title="📊 Par zone géographique (historique)" alt="Allocation par zone géographique — Historique">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="short-allocation" data-title="📉 Vendu à découvert" alt="Allocation — avec un actif vendu à découvert">
 </div>
 
 ### 🗓️ Calendrier des coupons
@@ -168,6 +169,7 @@ L'onglet Allocation : la base des 100 % et ce qui reste en dehors, l'anneau avec
     <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="allocation-tab" data-title="🥧 Onglet Allocation" alt="Onglet Allocation">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-filters" data-title="🎚️ Filtres" alt="Onglet Allocation — Filtres">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-matrix" data-title="🔲 Classe par secteur" alt="Onglet Allocation — Matrice classe par secteur">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="short-allocation-tab" data-title="📉 Vendu à découvert" alt="Onglet Allocation — avec un actif vendu à découvert">
 </div>
 
 ### 📋 Positions
@@ -181,6 +183,7 @@ Basculez entre Portefeuille et Période, puis comparez les données en vue table
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-performance-map" data-title="📊 Période / Carte" alt="Positions — Carte de la période">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-yoc" data-title="💰 Rendement sur coût" alt="Positions — Rendement sur coût">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-fx-on-cash" data-title="💱 Effet de change sur les liquidités" alt="Positions — Effet de change sur les liquidités">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="short-positions" data-title="📉 Vendu à découvert" alt="Positions — avec un actif vendu à découvert">
 </div>
 
 ### 📈 Rendement des positions
@@ -570,6 +573,14 @@ Quand la sauvegarde de sécurité risque de manquer de place : les sauvegardes q
     <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="Rapport de restauration : sauvegardes à supprimer (Admin)">
 </div>
 
+### 🗝️ Le propriétaire d'une instance gérée (Admin)
+
+Sur une instance gérée, la dernière question avant la restauration : quel compte de la sauvegarde devient celui du propriétaire, et son mot de passe.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-owner" alt="Le propriétaire d'une instance gérée (Admin)">
+</div>
+
 ### ⏳ Restauration en attente d'espace (Admin)
 
 Une restauration confirmée que le dernier démarrage a laissée en attente : les sauvegardes qu'elle peut supprimer pour faire de la place, et la case à cocher avant le redémarrage.
@@ -860,6 +871,7 @@ Le sélecteur Portefeuille / Période change la vue ; les icônes Tableau / Cart
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="positions-performance-table" data-title="📈 Période / Tableau" alt="Positions du courtier — Tableau de la période">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="positions-performance-map" data-title="📊 Période / Carte" alt="Positions du courtier — Carte de la période">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="positions-yoc" data-title="💰 Rendement sur coût" alt="Positions du courtier — Rendement sur coût">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="short-positions" data-title="📉 Vendu à découvert" alt="Positions du courtier — avec un actif vendu à découvert">
 </div>
 
 ### ℹ️ Informations sur le courtier
@@ -1217,6 +1229,18 @@ Comment passer d'une question à l'autre dans l'onglet Risque : un menu avec les
     <img class="gallery-img" data-category="dashboard" data-name="risk-questions" alt="🧭 Une question à la fois">
 </div>
 
+Sur une tablette, la barre des noms reste en haut pendant le défilement.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-questions-tablet" alt="🧭 Une question à la fois — sur une tablette">
+</div>
+
+Quand la place le permet, chaque question du menu affiche trois chiffres.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-questions-badges" alt="🧭 Une question à la fois — trois chiffres par question">
+</div>
+
 La même chose sur la page d'un actif, avec ses trois questions.
 
 <div class="screenshot-container mobile">
@@ -1247,6 +1271,12 @@ Quelles positions portent réellement votre risque : la phrase sous le titre, le
     <img class="gallery-img" data-category="dashboard" data-name="risk-diversification" alt="🧩 Suis-je aussi diversifié que je le pense ?">
 </div>
 
+Avec un actif vendu à découvert dans le portefeuille, la question dit pourquoi elle ne peut pas répondre.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="short-risk" alt="🧩 Suis-je aussi diversifié que je le pense ? — avec un actif vendu à découvert">
+</div>
+
 ### ⚖️ Suis-je payé pour ce risque ?
 
 Le rendement de votre portefeuille et de chaque position contre ses fluctuations, comparé à un indice de référence : le tableau ouvert par les lignes Portefeuille et indice de référence, au-dessus du début du graphique risque/rendement.
@@ -1265,6 +1295,12 @@ Les années du portefeuille à côté de ses références, sous le tableau : un 
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="⚖️ Suis-je rémunéré pour ce risque ? — rendement par année">
+</div>
+
+Quand il manque à un benchmark les prix d'une des années, le bloc le dit et propose de les télécharger.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-sync" alt="⚖️ Suis-je rémunéré pour ce risque ? — une année sans prix">
 </div>
 
 ### 🔮 Et si… ?

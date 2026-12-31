@@ -41,8 +41,8 @@ stata rilasciata» (hand-off §0). Two days later, at Round 14, they asked for a
 
 **When**: the coordinator's decision (a) — the slice runs **before** the contract enters `dev_release2`, so «nessun
 fingerprint `1.0.0` pubblicato cambia senza cambiare versione»: «La versione resta `1.0.0`: non è mai stata
-rilasciata. Il fingerprint cambia **una volta**, qui.» Delivered in `b679661e0` (2026-10-05), merged with
-`677031cde`.
+rilasciata. Il fingerprint cambia **una volta**, qui.» Delivered in `0cf09a182` (2026-10-05), merged with
+`7badb0769`.
 
 **The rule: a compact wire, a resolved request.**
 - Defaults live in the schema, always as `Field(default=…)`, never `default_factory` — which emits no `default` in the

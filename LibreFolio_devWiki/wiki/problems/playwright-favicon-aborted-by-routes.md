@@ -33,11 +33,11 @@ Every one of those `<img>` failed.
 
 ## Solution
 
-> **The cause is gone from our pages since release 1.5** (`fc93241b4`): icons have the instance's own address, which does not
+> **The cause is gone from our pages since release 1.5** (`ec6414264`): icons have the instance's own address, which does not
 > end in `/favicon.ico`, and the workaround below was removed. The trap remains for any page that shows an image with
 > such an address: [[decisions/icons-served-by-the-instance]].
 
-Until 1.4, `keepFaviconImagesLoading` (`27b2834b8`, 2026-10-08), an init script installed before the first navigation, wrote
+Until 1.4, `keepFaviconImagesLoading` (`db9d49a41`, 2026-10-08), an init script installed before the first navigation, wrote
 those URLs with a query, `…/favicon.ico?lf-gallery`: Playwright no longer took them for the favicon, and every host
 involved answered with the same bytes. It rewrote only the URL written into an image — the `src` property,
 `setAttribute('src', …)` and `src` attributes in HTML set through `innerHTML` — so each logo is the same live image

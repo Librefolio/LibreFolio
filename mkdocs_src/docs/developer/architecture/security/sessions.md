@@ -54,7 +54,7 @@ by one, in the caller's transaction, and does not commit: the caller commits it 
 | Password change | `POST /api/v1/auth/change-password` (`PasswordChangeModal`, Profile tab) | Every other session: the same response sets a new cookie at the new version, so the device that made the change stays signed in |
 | Email change | `user_service.move_email()` (see below) | From the Profile tab: every other session, with a new cookie as for a password change. From the command line or the link: all of them |
 | Owner's email change | A link of the instance owner's address change, spent by `POST /api/v1/email/email-change/confirm` → `instance_owner.confirm_email_change()` | All of them |
-| Owner assignment | `instance_owner.assign_owner_and_send_reset()`, after a restore or the preparer of a backup | All of them |
+| Owner assignment | `instance_owner.assign_owner_and_send_reset()`, after a restore or the preparer of a backup; `instance_owner.assign_owner_keeping_password()`, after a restore that keeps the owner's password | All of them |
 | Owner's account created | `instance_owner.create_owner_and_send_reset()`, after a restore with no account to take | None to end: the account is new |
 | User limit | `user_service.deactivate_for_limit()`: an account deactivated because the user limit was lowered | All of them |
 | Password reset | `./dev.py user reset` → `user_service.reset_password()`; a [reset link](../access_control/reset_links.md#reset-links) spent by `POST /api/v1/auth/password-reset` → `user_service.complete_password_reset()` | All of them |
@@ -68,8 +68,8 @@ by one, in the caller's transaction, and does not commit: the caller commits it 
   → the same function; with email links working, the confirmation link of the new address
   (`email_change.confirm_profile_change()`). See [Changing the Email](#email-change).
 - **The link ends all sessions**, because it is spent from the new address, not from a session.
-- **Owner assignment.** The account gets the owner's address and an unusable password until the owner chooses one
-  with the link.
+- **Owner assignment.** The account gets the owner's address. Its password becomes unusable until the owner chooses one
+  with the link; when the owner proved it at the confirmation of the restore, it stays and no link is sent.
 
 ### ➕ One increment in SQL {: #session-version-increment }
 

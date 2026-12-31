@@ -116,7 +116,7 @@ reminder.
 The IMF's special drawing right is a currency for LibreFolio (pycountry lists it). **A provider serves XDR when its
 bank publishes it**, in the bank's convention and unit, like any other currency (developer, Q7 (a), 20/11/2026). Lot
 L39 removed the filters in eight plugins (BDI, NBU, NORGES, SNB with `XDR1`, BNR, NBP, BCRA, CBN with `"SDR": "XDR"`;
-`2ff52808b`…`1dc2f6b71`), joining BCB, BANXICO and CNB: eleven sources. A 14-day probe checked each at about 1.34 USD
+`f478a6865`…`325b51d9e`), joining BCB, BANXICO and CNB: eleven sources. A 14-day probe checked each at about 1.34 USD
 per XDR. Metals (XAU, XAG, XPT, XPD), indices (NORGES `I44`, `TWI`), CBN's WAUA and non-ISO codes stay out.
 
 ## What stayed out, and why

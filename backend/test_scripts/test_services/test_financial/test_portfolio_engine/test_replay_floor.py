@@ -35,7 +35,7 @@ centuries back costs the days of its rate changes, never a calendar of every day
   own date (the conversions it misses are recorded on ``0001-01-01``).
 - ``TestRowsBeforeTheFloorReplayedExactly`` — GREEN on HEAD and after (a guard of the cure): the numbers at
   ``date_from`` (quiet D2 and D3) pinned by hand, the 1890 rows included on their own dates and in their own order; and
-  a ``period_start`` before the floor (before 1900, and before ``date_from``: the engine's case when the caller's period starts long before its window) still snapshotted.
+  a ``date_from`` before the floor (1895, a quiet day), with the positions held that day.
   Mutation checks (applied in memory on top of a candidate cure): the 1890 rows folded onto 1900-01-01, the day-end
   clamp of K skipped before ``date_from``, the skip jumping over dirty days too, or from one movement day to the next —
   each turns it red.
@@ -73,6 +73,7 @@ import pytest
 from backend.app.db.models import TransactionType
 from backend.app.services.financial_math.portfolio.classifier import ScopeAwareTransactionClassifier
 from backend.app.services.financial_math.portfolio.daily_state import DailyStateBuilder
+from backend.app.services.financial_math.portfolio.held_spans import positions_held_on
 from backend.app.services.financial_math.portfolio.models import DailyPortfolioState, PortfolioCalculationResult, StateSegment
 from backend.app.services.financial_math.price_marks import build_asset_price_series
 from backend.test_scripts.test_services._engine_average_costs import engine_average_costs
@@ -448,15 +449,14 @@ class TestRowsBeforeTheFloorReplayedExactly:
 
     @pytest.mark.parametrize("date_from", [pytest.param(D2, id="quiet-date_from"), pytest.param(D3, id="rate-change-date_from")])
     def test_the_numbers_from_date_from_include_the_1890_rows(self, date_from):
-        result = _build(_old_book(), date_from)
+        result = _build(_old_book(), date_from, compute_position_frames=True)
 
         assert [s.date for s in result.daily_states] == _days(date_from, D6)
         d3 = _state(result, D3)
         assert (d3.cash_value, d3.open_cost_basis, d3.cumulative_external_cash_flow) == (Decimal("800"), Decimal("1075"), Decimal("1700"))
         assert (d3.market_value, d3.nav_value, d3.total_pnl) == (Decimal("1240"), Decimal("2040"), Decimal("340")), "X 6 x 120, Y 5 x 104 USD at 1.00"
-        start = {(position.asset_id, position.broker_id): (position.quantity, position.cost_basis) for position in result.position_states_start}
-        assert result.position_states_start_date == date_from
-        assert start == {(X, A): (Decimal("6"), Decimal("600")), (Y, A): (Decimal("5"), Decimal("475"))}
+        start = {key: (frame.quantity, frame.cost_basis) for key, frame in positions_held_on(result, date_from).items()}
+        assert start == {(A, X): (Decimal("6"), Decimal("600")), (A, Y): (Decimal("5"), Decimal("475"))}
         end = result.end_state
         assert (end.capital_pool, end.returns_pool, end.withdrawn_pool) == ({A: Decimal("1075")}, {A: Decimal("15")}, Decimal("0")), "K and R carry the 1890 rows' order and day-end clamps"
         assert (end.cumulative_cash, end.cumulative_ecf) == (Decimal("790"), Decimal("1700"))
@@ -471,18 +471,15 @@ class TestRowsBeforeTheFloorReplayedExactly:
 
         assert (d2.cash_value, d2.open_cost_basis, d2.market_value, d2.nav_value) == (Decimal("775"), Decimal("1075"), Decimal("1195"), Decimal("1970"))
 
-    def test_a_period_start_before_the_floor_is_still_snapshotted(self):
-        """``period_start`` 1895-01-01, a quiet day before the floor and before ``date_from`` (the engine's case when the
-        caller's period starts before its window: ``calculate(date_from=…, period_start=<the caller's start>)``): the snapshot is
-        taken at its end — 6 X at their cost of 600 — though no state is emitted there. A skip that jumped from one
-        movement to the next would pass it by."""
-        period_start = date(1895, 1, 1)
+    def test_a_date_from_before_the_floor_holds_that_days_positions(self):
+        """``date_from`` 1895-01-01, a quiet day before 1900: the run emits it and holds 6 X at their cost of 600 that day. A
+        skip that jumped from one movement to the next would pass it by."""
+        quiet = date(1895, 1, 1)
 
-        result = _build(_old_book(), D3, period_start=period_start)
+        result = _build(_old_book(), quiet, compute_position_frames=True)
 
-        assert result.position_states_start_date == period_start
-        assert [(p.date, p.asset_id, p.broker_id, p.quantity, p.cost_basis) for p in result.position_states_start] == [(period_start, X, A, Decimal("6"), Decimal("600"))]
-        assert result.daily_states[0].date == D3
+        assert result.daily_states[0].date == quiet
+        assert {key: (frame.start, frame.quantity, frame.cost_basis) for key, frame in positions_held_on(result, quiet).items()} == {(A, X): (quiet, Decimal("6"), Decimal("600"))}
 
 
 # =============================================================================

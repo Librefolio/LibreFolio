@@ -45,7 +45,7 @@ deduced. The gap only decides when the question is asked.
 
 ## What the code does today
 
-- `splitRowCharges.ts` (shipped in `ca69c1a25`, 12/08/2026; the plan's first form, `splitRowAmount`, had two fixed
+- `splitRowCharges.ts` (shipped in `1b7bd3d7f`, 12/08/2026; the plan's first form, `splitRowAmount`, had two fixed
   legs): the user lists the charges they can name, and the trade leg is the remainder. The user can only move money
   **between** legs, never into or out of the import. On a purchase the trade leg is smaller than the row; on a sale
   the credit is already net, so the trade leg is larger.
@@ -85,7 +85,7 @@ deduced. The gap only decides when the question is asked.
 | Split arithmetic | `frontend/src/lib/features/transactions/import/splitRowCharges.ts` |
 | Split tests | `frontend/src/lib/features/transactions/import/splitRowCharges.test.ts` |
 | Repair step | `frontend/src/lib/features/transactions/import/FixFlaggedStep.svelte` |
-| Hints, Crédit Agricole (since plugin 2.0.0, `d0be8c7f2`) | `backend/app/services/brim_providers/broker_credit_agricole/_booking.py` |
+| Hints, Crédit Agricole (since plugin 2.0.0, `86731c9e2`) | `backend/app/services/brim_providers/broker_credit_agricole/_booking.py` |
 | Hints, Danske Bank | `backend/app/services/brim_providers/broker_danske_bank/_parse.py` |
 | `INTEREST` cash rule | `backend/app/schemas/transactions/transactions.py` |
 | Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/06_betaTestingReportAndFixing/plan-phase00BrimCreditAgricoleTrades.prompt.md` |

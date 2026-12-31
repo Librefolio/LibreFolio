@@ -36,7 +36,7 @@ of 100 assets in one request, a row's figure would depend on its neighbours.
 
 ## Decision
 
-Option 3, no backend change (`d32c065b8`, `frontend/src/lib/features/risk/assetListRisk.ts`):
+Option 3, no backend change (`2c9be7d4c`, `frontend/src/lib/features/risk/assetListRisk.ts`):
 
 - **Historical wave**: `historical_kpi` (worst and best day) and `drawdown_summary` (max drawdown, largest rally), as L1
   and «How does it move?» read them. **Current-composition wave**: `historical_kpi` (Sharpe, Sortino) and

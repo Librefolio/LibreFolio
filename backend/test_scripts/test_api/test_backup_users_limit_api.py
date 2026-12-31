@@ -11,9 +11,9 @@ IS over the limit (so it is red today for that field).
     ``users_over_limit`` and the warning ``users_over_limit`` before ``credentials_from_backup``; nothing else new, no list of
     accounts, no username of a plain user.
 (b) ``POST .../confirm``: 202 with a plain ``RestoreStatus`` for the example (5 active accounts, limit 3), self-hosted and
-    managed with an owner; the body stays ``{owner_user_id}`` (``RestoreConfirmRequest``, ``extra="forbid"``); ``restore.json``
+    managed with an owner; the body names no account but the owner's (``RestoreConfirmRequest``, ``extra="forbid"``); ``restore.json``
     keeps today's fields; a limit changed after the check is not ``restore_stage_outdated``.
-(c) OpenAPI: the three fields and the code in the ``Literal``; the confirmation's body unchanged; no new route.
+(c) OpenAPI: the three fields and the code in the ``Literal``; the confirmation's body has no list of accounts; no new route.
 
 How. The fixtures of ``test_backup_restore_apply.py`` and ``test_backup_restore.py`` are imported (an app of each test holds
 ``backup_router``, ``get_current_user`` overridden; the data directory of the routes under ``tmp_path``; fake check threads).
@@ -242,14 +242,14 @@ async def test_a_limit_changed_since_the_check_is_not_stage_outdated(instance, b
 
 def test_openapi_documents_the_three_numbers_and_the_code_and_nothing_in_the_confirmation():
     """(c) B5-1k2: ``RestoreStageReport`` has the three fields and ``users_over_limit`` among the warnings; the confirmation's
-    body (``{owner_user_id}`` and, since L10, ``allow_removing_backups``) names no account to remove and forbids any other key; no route about removing accounts."""
+    body (``owner_user_id`` with its ``owner_password``, and the backups of ``allow_removing_backups``) names no account to remove and forbids any other key; no route about removing accounts."""
     document = api.restore_app().openapi()
     schemas = document["components"]["schemas"]
     properties = schemas["RestoreStageReport"]["properties"]
     assert set(USERS_FIELDS) <= set(properties), f"[new] B5-1k2: RestoreStageReport documents {USERS_FIELDS}: {sorted(properties)}"
     assert api.enum_of(properties["warnings"]["items"], schemas) >= {CODE}, f"[new] B5-1k2: the Literal of the warnings holds {CODE}: {properties['warnings']}"
     confirm_request = schemas["RestoreConfirmRequest"]
-    assert set(confirm_request.get("properties", {})) == {"owner_user_id", "allow_removing_backups"} and confirm_request.get("additionalProperties") is False, f"RestoreConfirmRequest gains nothing about the accounts: {confirm_request}"
+    assert set(confirm_request.get("properties", {})) == {"owner_user_id", "owner_password", "allow_removing_backups"} and confirm_request.get("additionalProperties") is False, f"RestoreConfirmRequest gains nothing about the accounts: {confirm_request}"
     removal_routes = [path for path in document["paths"] if "removal" in path or "trim" in path]
     assert removal_routes == [], f"no route about removing accounts: {removal_routes}"
     print_success("OpenAPI: three fields, the code, nothing else")

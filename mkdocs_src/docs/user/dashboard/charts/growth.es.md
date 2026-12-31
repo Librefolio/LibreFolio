@@ -56,7 +56,8 @@ La brecha entre MWRR y TWRR es el [Efecto timing](../../../financial-theory/tech
 
 ??? info "📉 Días sin línea"
 
-    - **MWRR** tiene un hueco en los días que no tienen MWRR —un valor de cero o menos, o retiros netos que no dejan capital invertido—, según la misma regla que las tarjetas de MWRR ([MWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)). Cuando el último día del periodo no lo tiene, el [banner de calidad de datos](../index.md#data-quality-banner) indica *No se puede calcular el MWRR para este periodo*.
+    - **MWRR** tiene un hueco en los días que no tienen MWRR, según la misma regla que las tarjetas de MWRR ([MWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)): un valor de cero o menos, retiros netos que no dejan capital invertido, o un valor desconocido. Después de venderlo todo y retirar el efectivo, en cambio, se queda plano.
+      Cuando el último día del periodo no lo tiene, el [banner de calidad de datos](../index.md#data-quality-banner) indica *No se puede calcular el MWRR para este periodo*.
     - **TWRR** tiene un hueco en los días en que tus deudas superan lo que posees, según la misma regla que la tarjeta de TWRR. Después de venderlo todo y retirar el efectivo se queda plano, y los nuevos depósitos retoman desde ahí. Un periodo sin depósitos ni retiros no tiene TWRR en ningún día, así que la línea está vacía ([Cuándo no se muestra TWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
     - **ROI** no tiene huecos.
 

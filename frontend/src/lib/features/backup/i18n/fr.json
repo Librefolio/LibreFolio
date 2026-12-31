@@ -147,6 +147,7 @@
         "admins": "Administrateurs de la sauvegarde : {names}.",
         "signInAgain": "Après la restauration, on se connecte avec l'un d'eux, avec le mot de passe de l'époque ; toutes les sessions ouvertes maintenant se ferment.",
         "ownerSignIn": "Le futur titulaire de l'instance, lui, se connecte avec un nouveau mot de passe : il le choisit depuis le lien qu'il reçoit par e-mail.",
+        "ownerSignInPassword": "Vous choisissez le titulaire de l'instance à la confirmation. Si vous saisissez son mot de passe, il se connecte avec ; sinon, il en choisit un nouveau depuis le lien qu'il reçoit par e-mail.",
         "linksExpired": "Les invitations et les liens envoyés avant la restauration auront expiré : renvoyez-les si nécessaire.",
         "warningsTitle": "La restauration peut continuer, mais :",
         "warning": {
@@ -256,6 +257,7 @@
         "owner_choice_invalid": "Le compte choisi ne peut pas devenir celui du propriétaire : choisissez-en un parmi ceux proposés.",
         "owner_email_not_set": "LIBREFOLIO_ADMIN_EMAIL n'est pas définie : le compte du propriétaire ne peut pas être choisi. Demandez à l'hébergeur.",
         "owner_conflict": "La sauvegarde contient deux comptes avec la même adresse ou le même nom, l'adresse du titulaire comme nom d'un autre compte, ou un administrateur qui attend encore son lien de configuration : elle ne peut pas être restaurée ici.",
+        "owner_password_not_owner": "Seul le titulaire actuel peut confirmer avec le mot de passe. Vous pouvez quand même confirmer : le titulaire choisira un nouveau mot de passe depuis le lien qu'il reçoit par e-mail.",
         "backups_not_removable_restart": "La liste des sauvegardes a changé pendant que vous la lisiez : LibreFolio n'a donc pas redémarré. Relisez la liste, puis réessayez."
       },
       "password": {
@@ -328,7 +330,14 @@
     "ownerChoice": {
       "title": "Qui est le titulaire de cette instance ?",
       "intro": "Choisissez quel utilisateur de cette sauvegarde devient l'administrateur qui paie l'instance.",
+      "introPassword": "Choisissez votre utilisateur parmi ceux de cette sauvegarde et saisissez son mot de passe : il devient le titulaire, l'administrateur qui paie l'instance.",
       "notice": "Cet utilisateur recevra l'adresse e-mail du titulaire ({email}) et deviendra administrateur protégé. Son mot de passe actuel et ses associations avec un fournisseur de connexion ne seront plus valables : un lien pour choisir un nouveau mot de passe est envoyé à cette adresse. Si l'e-mail ne peut pas partir, demandez à l'hébergeur de cette instance de vous envoyer un nouveau lien.",
+      "passwordLabel": "Mot de passe de {username} dans cette sauvegarde",
+      "keepsNotice": "{username} reçoit l'adresse e-mail du titulaire ({email}) et devient administrateur protégé. Après la restauration, la connexion se fait avec ce mot de passe ; ses associations avec un fournisseur de connexion ne seront plus valables. Un e-mail le dit à cette adresse.",
+      "noPassword": "Je n'ai pas ce mot de passe",
+      "havePassword": "J'ai le mot de passe",
+      "withoutPassword": "{username} n'a pas de mot de passe : la connexion se faisait avec un fournisseur. Pour en faire le titulaire, on utilise le lien envoyé par e-mail.",
+      "wrongPassword": "Ce n'est pas le mot de passe de {username} dans cette sauvegarde. Rien n'a été confirmé.",
       "locked": "Un utilisateur de cette sauvegarde a déjà l'adresse e-mail du titulaire : c'est lui le titulaire.",
       "adminBadge": "Administrateur",
       "inactiveBadge": "Désactivé",

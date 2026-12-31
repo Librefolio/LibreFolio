@@ -54,7 +54,7 @@ it for good ([[problems/stamps-hide-stale-translations]]).
 
 ## Links
 
-- Commits: `2b5740ae0` (Aphra only for large changes), `97002a3cf` (checks for light translations), `f7c6e1014`
+- Commits: `767c8d4ce` (Aphra only for large changes), `13b138fed` (checks for light translations), `5f928c3b2`
   (workers match jobs in flight).
 
 ## Source files

@@ -71,7 +71,7 @@ A second pass, searching the primitives for the suffix composition, found every 
 for `{testId}-` catches both spellings (it is a substring of `${testId}-`); make it
 case-insensitive, since `AssetSelect` spells the prop `testid`.
 
-*Recount for this page, on `9d87ad80e`*: F's plan counts 12 ids composed by those two primitives.
+*Recount for this page, on `d7d498768`*: F's plan counts 12 ids composed by those two primitives.
 Eleven are (ten by `RiskLevelSection`, one by `TornadoChart`); the twelfth id of that shape in the
 spec, `risk-asset-set-l1-row`, is a literal in `AssetSetLossComparisonSection.svelte` — a suffix
 match is not a composition either. Five more `getByTestId` literals are composed by interpolation
@@ -90,10 +90,10 @@ A sibling zero, R2-112 (21/09): `grep -E` read `max(date)` as "max followed by t
 returned nothing on a file that contained it; `grep -F` found it. *"A grep that returns zero does not
 say 'absent': it says 'my pattern found nothing'."* For the presence of a literal, use `-F`.
 
-The `AssetSelect` gap described above is closed at `9d87ad80e`: the wrapper forwards `testId={testid}`
-to `SearchSelect` and no longer carries its own id — the fix this page prescribed (`2ff8207e1`, 18/09).
+The `AssetSelect` gap described above is closed at `d7d498768`: the wrapper forwards `testId={testid}`
+to `SearchSelect` and no longer carries its own id — the fix this page prescribed (`4cc898b49`, 18/09).
 
-*Release 1.5*: `AssetSelect` itself is gone (`0bc1b2c05`, 17/12). `AssetPickerPanel` in `mode="single"` took its place, and it
+*Release 1.5*: `AssetSelect` itself is gone (`7dd9ede94`, 17/12). `AssetPickerPanel` in `mode="single"` took its place, and it
 composes its own ids the same way: `{testId}-trigger`, `{testId}-search`, `{testId}-create-new` (another name with
 `createTestId`). The rows keep the fixed `search-select-option-{id}`, as in `SearchSelect`. The search rule above still
 applies.

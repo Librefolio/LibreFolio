@@ -204,6 +204,36 @@ def test_the_module_ships_ten_per_identifier_and_fifty_per_address_in_fifteen_mi
     print_success("10 per identifier, 50 per address, in 15 minutes")
 
 
+def test_the_passwords_of_a_backup_have_ten_tries_of_their_own_per_account_and_address(monkeypatch: pytest.MonkeyPatch) -> None:
+    """161-H1 — ``check_restored_password`` counts in ``RESTORE_BY_ACCOUNT``, 10 in 900 s as shipped, by the account's id and
+    the address (its /64 for IPv6), by the id alone without one, and in the address's limit; ``record_success`` empties
+    none of it. The identifier's limit has nothing of it. The routes: ``test_backup_owner_password_api.py``."""
+    print_section("161-H1: the passwords of a backup")
+    throttle = _throttle_module()
+    shipped = getattr(throttle, "RESTORE_BY_ACCOUNT", None)
+    assert shipped is not None, "[new] 161-H1: login_throttle.RESTORE_BY_ACCOUNT does not exist yet"
+    assert (shipped.limit, shipped.window_seconds) == (10, WINDOW_SECONDS) and shipped not in (throttle.LOGIN_BY_IDENTIFIER, throttle.LOGIN_BY_ADDRESS), "ten in fifteen minutes, a limiter of its own"
+    clock = FakeClock()
+    own, by_identifier, by_address = (SlidingWindowLimiter(limit, WINDOW_SECONDS, clock=clock) for limit in (10, IDENTIFIER_LIMIT, ADDRESS_LIMIT))
+    for name, limiter in (("RESTORE_BY_ACCOUNT", own), ("LOGIN_BY_IDENTIFIER", by_identifier), ("LOGIN_BY_ADDRESS", by_address)):
+        monkeypatch.setattr(throttle, name, limiter)
+
+    def wrong(account_id: int, address: str | None) -> bool:
+        return throttle.check_restored_password(account_id, address, lambda: False)
+
+    assert [wrong(7, "2001:db8:1:2::1") for _ in range(10)] == [False] * 10
+    throttle.record_success("7", "2001:db8:1:2::1")
+    for address in ("2001:db8:1:2::1", "2001:db8:1:2:ffff::9"):
+        with pytest.raises(throttle.TooManyAttemptsError) as refused:
+            throttle.check_restored_password(7, address, lambda: pytest.fail("a refused attempt looks at no password"))
+        assert refused.value.retry_after == WINDOW_SECONDS
+    assert [wrong(7, "203.0.113.9"), wrong(8, "2001:db8:1:2::1"), wrong(7, None)] == [False] * 3, "another address, another account, no address: counts apart"
+    assert (own.count(7), len(own), len(by_identifier)) == (1, 4, 0), "one key each, nothing in the identifier's limit"
+    assert (by_address.count(client_rate_key("2001:db8:1:2::1")), by_address.count(client_rate_key("203.0.113.9"))) == (11, 1), "each wrong one also counts for its address"
+    assert throttle.check_restored_password(8, "203.0.113.9", lambda: True) is True and own.count((8, client_rate_key("203.0.113.9"))) == 0, "a right one is given back"
+    print_success("ten of their own")
+
+
 IDENTIFIER_KEYS = [
     pytest.param("alice", "alice", id="lower"),
     pytest.param("ALICE", "alice", id="upper"),

@@ -81,11 +81,11 @@ via `CHANGED_POINTS_PAYLOAD_CAP`). Semantics:
 Backend implementation in `backend/app/schemas/refresh.py` + `backend/app/services/asset_source.py` (today
 `backend/app/services/assets/refresh.py`).
 Frontend's live-poll now merges the polled point directly into the chart store
-without triggering a full series reload (commit `6a9c41b47` — "silent-sync detour
+without triggering a full series reload (commit `8b1434a10` — "silent-sync detour
 removed"). The previous "silent sync" pattern compared the provider fetch with the
 freshly-written DB row and produced spurious `changed_points=None`.
 
-### 4.g — #9 ErasableNumberCell `null` semantics (commit `9e56a28b5`)
+### 4.g — #9 ErasableNumberCell `null` semantics (commit `60c7a2ea4`)
 
 `ErasableNumberCell` was rendering "0" instead of the empty placeholder when a
 draft value was cleared. Fix: declare the draft as `$state<number | null>` (not
@@ -119,7 +119,7 @@ Full backend test coverage for Phase 07 Part 3. Scope after audit:
 
 Trigger: a full coverage run after G-batch5 closed showed **8 production functions
 still at 0% coverage** despite contracts shipped. G-batch6 added 17 tests in three
-new files (commit `ef8b93e0c`):
+new files (commit `3d375fdcb`):
 
 | Test file | Area | Tests |
 |-----------|------|-------|
@@ -132,7 +132,7 @@ and `backup_fx_rates` from 0% to ~95–100%, plus `services/asset_source.py::wip
 
 ### 🐛 Production bug #1 — discovered & fixed in G-batch6
 
-`backend/app/api/v1/assets.py` (split into the `backend/app/api/v1/assets/` package in `37d8273a9`) — both `market_data_summary` and `wipe_market_data`
+`backend/app/api/v1/assets.py` (split into the `backend/app/api/v1/assets/` package in `bedc28380`) — both `market_data_summary` and `wipe_market_data`
 caught `AssetSourceError` and read `e.code`, but the exception class only exposes
 `e.error_code`. Result: any failure path raised `AttributeError`, masking real
 errors as **HTTP 500** instead of the intended 404.
@@ -141,7 +141,7 @@ errors as **HTTP 500** instead of the intended 404.
 - **Filed as**: [[problems/assets-wipe-error-attr-mismatch]]
 - **Test that caught it**: `test_market_data_wipe.py::test_wipe_unknown_asset_returns_404`
 
-## G-batch7 — Audit-driven gap-fill (2026-04-25, commit `ac40b75bd`)
+## G-batch7 — Audit-driven gap-fill (2026-04-25, commit `28147005e`)
 
 After G-batch6, an audit identified 6 partially-covered production hotspots worth
 covering (high value/cost ratio). 22 new tests added across 6 suites, taking
@@ -210,7 +210,7 @@ with matching currency instead.
 | BrokerSharingModal | `frontend/src/lib/features/brokers/BrokerSharingModal.svelte` |
 | CsvEditor | `frontend/src/lib/components/ui/data-editor/CsvEditor.svelte` |
 | Transaction validate test | `backend/test_scripts/test_api/test_transactions_validate.py` |
-| Events suggest test — removed with its route `POST /transactions/events/suggest` in `d5e467847` ([[decisions/api-routes-removed-without-deprecation]]) | `test_events_suggest.py` (removed) |
+| Events suggest test — removed with its route `POST /transactions/events/suggest` in `4474dede5` ([[decisions/api-routes-removed-without-deprecation]]) | `test_events_suggest.py` (removed) |
 | OHLC sentinel test | `backend/test_scripts/test_api/test_ohlc_sentinel.py` |
 | Prices currency coherence test | `backend/test_scripts/test_api/test_prices_currency_coherence.py` |
 | Asset currency change test | `backend/test_scripts/test_api/test_asset_currency_change.py` |

@@ -82,7 +82,7 @@ equivalence, a passed secret scan, and unchanged source and production databases
 ## 1.4: only Compact reduces the Signal set (78 L7, developer D5 of 23/11/2026)
 
 The computed set never changes; at Compact the history components publish 10 of the 20 Asset instances and 7 of the
-12 FX ones (`ASSET_/FX_COMPACT_HISTORY_INSTANCE_IDS`, `history_publication()` in `technical_shared/bundles.py`, `e9f56bc86`)
+12 FX ones (`ASSET_/FX_COMPACT_HISTORY_INSTANCE_IDS`, `history_publication()` in `technical_shared/bundles.py`, `9a7cb9366`)
 and say which are left out. Summaries read every result at every detail. The Asset set keeps MACD (its events), the FX
 set PPO. Standard and Full are unchanged. A Compact history prompt is about a third shorter (a quarter for FX).
 
@@ -96,7 +96,7 @@ set PPO. Standard and Full are unchanged. A Compact history prompt is about a th
 - Portfolio Full 1Y falls from **2,676,781** to **1,990,718** characters (**-25.630151%**). Indicator characters fall **19.934224%** and event characters **49.662553%**; **1,615** events are detected and **707** exported.
 - FX remains blocked by the known `fx.rate_ohlc` warm-up coupling; all nine optional FX matrix probes fail before a measurable payload and remain outside this decision's repair scope.
 - The public analysis catalog contains 16 analyses until deterministic Risk drawdown data supports reinstatement.
-  *2026-11-07 lint:* the focused V3 catalog (`5fa147532`, 04/08) reduced the public catalog to 11 analyses;
+  *2026-11-07 lint:* the focused V3 catalog (`22f5cb3ee`, 04/08) reduced the public catalog to 11 analyses;
   `asset.drawdown_recovery` has not been reinstated.
 
 ## Validation

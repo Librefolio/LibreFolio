@@ -43,7 +43,7 @@ engine:
 - `engine.py` (1 258 at the cut; 1 331 on 2026-11-07; 1 779 on 2026-12-10) — `FifoLotEngine`, `run_fifo_lot_engine()` and the private helpers.
 
 Until 2026-10-12 one file, `backend/app/services/fifo_lot_engine.py` (~1550 lines; 1 604 before the move). Moved by
-T-1's rename commit (`5dcfdec4f`, so `git log --follow` on `fifo/engine.py` keeps the history), then cut (`94901d98a`)
+T-1's rename commit (`b212746f9`, so `git log --follow` on `fifo/engine.py` keeps the history), then cut (`7728a4d66`)
 — [[decisions/financial-math-one-home]].
 
 ## Key Interfaces
@@ -99,7 +99,7 @@ T-1's rename commit (`5dcfdec4f`, so `git log --follow` on `fifo/engine.py` keep
   code still calling them needs to move to the qbq-aware service paths instead.
 - ~~**`net_metrics_status` (`LotNetMetricsStatus`) is currently unreachable in practice**: the implemented service
   always falls back to the native amount on an FX miss and always computes a net value, so no real code path
-  emits `UNAVAILABLE` today.~~ *2026-11-07 lint:* reachable since 2026-10-11 (`c171402d8`, "withhold pools without a
+  emits `UNAVAILABLE` today.~~ *2026-11-07 lint:* reachable since 2026-10-11 (`e9751f3d6`, "withhold pools without a
   rate"): `lots_analysis_service.py` sets `UNAVAILABLE` on every lot that a withheld economic pool reaches
   (`withheld_economics(...)`), and a missing rate no longer falls back to the native amount.
 - **Portfolio Engine reconciliation is not implemented here**: this engine's fee/tax/income totals are not
@@ -111,14 +111,14 @@ T-1's rename commit (`5dcfdec4f`, so `git log --follow` on `fifo/engine.py` keep
 | Date | Change |
 |------|--------|
 | v3 | Quantitative-only replay (open/closed lots, custody, quantity). No income/cost allocation. |
-| 2026-07 (v4/v5, commits `ff7479a3b`, `e4d417381`) | Added economic pooling/allocation (D-1/broker-scoped income, deterministic FEE/TAX ladders, gross/net metrics, 3-state status, inline 3-level audit). Became the single canonical FIFO path — the old service-level income allocator was deleted. See [[sources/fifo-v4-fee-tax-integration]]. |
-| 2026-10-12 (`5dcfdec4f`, `94901d98a`) | T-1: moved into the financial math layer as `financial_math/fifo/`, then cut into `models`, `eligibility`, `engine`; no behaviour change (`roi-fifo-utils` 652 before and after). See [[decisions/financial-math-one-home]]. |
-| 2026-11-12 (`7020ca121`) | Project 69: `LotMatchingMethod` FIFO/LIFO; inflows before outflows within a day, in both methods. |
+| 2026-07 (v4/v5, commits `055db0b6f`, `8cd7ab1cc`) | Added economic pooling/allocation (D-1/broker-scoped income, deterministic FEE/TAX ladders, gross/net metrics, 3-state status, inline 3-level audit). Became the single canonical FIFO path — the old service-level income allocator was deleted. See [[sources/fifo-v4-fee-tax-integration]]. |
+| 2026-10-12 (`b212746f9`, `7728a4d66`) | T-1: moved into the financial math layer as `financial_math/fifo/`, then cut into `models`, `eligibility`, `engine`; no behaviour change (`roi-fifo-utils` 652 before and after). See [[decisions/financial-math-one-home]]. |
+| 2026-11-12 (`8065fcb4c`) | Project 69: `LotMatchingMethod` FIFO/LIFO; inflows before outflows within a day, in both methods. |
 | 2026-12-14 (K8 of 1.5) | LIFO-1: a departure bought on its own day waits for the day's inflows (`_waits_for_the_days_inflows`); before, `FIFO_SOURCE_QUANTITY_MISSING` and a FAILED analysis. |
-| 2026-11-23/24 (`df52415ef`, `2fb54c46a`) | Project 79: REWARD opens a lot at its value on receipt, income on D-1 lots or its own (`REWARD_OWN_LOT`); MERGED view (`REWARD_MERGE`, phase 3). |
-| 2026-11-20 (`caeebf709`, `b8d3d43aa`, `714b8fb44`, `deee90d87`) | Project 66: step 0 for linked charges (M1, M1b, M2, M2b), before the pools; conservation unchanged. See [[decisions/linked-charge-lots-step-zero]]. |
-| 2026-12-15 (`c0b9094c7`) | 1.5: income paid after the last sale goes to the lots of the last day held, up to 90 days — [[concepts/d1-income-eligibility-window]]. |
-| 2026-12 (`5fdf9ce18`, `ed4682470`) | 1.5: a charge linked to a reward, and a free TAX of its day or the day after, follow the reward's income; the lots apart and joined give the same totals. |
+| 2026-11-23/24 (`a04593249`, `b144f6bda`) | Project 79: REWARD opens a lot at its value on receipt, income on D-1 lots or its own (`REWARD_OWN_LOT`); MERGED view (`REWARD_MERGE`, phase 3). |
+| 2026-11-20 (`b71d60cd9`, `b39c7d57d`, `9fc1ff2f2`, `71e4a3918`) | Project 66: step 0 for linked charges (M1, M1b, M2, M2b), before the pools; conservation unchanged. See [[decisions/linked-charge-lots-step-zero]]. |
+| 2026-12-15 (`7035ec753`) | 1.5: income paid after the last sale goes to the lots of the last day held, up to 90 days — [[concepts/d1-income-eligibility-window]]. |
+| 2026-12 (`220a3461c`, `f2d522f2d`) | 1.5: a charge linked to a reward, and a free TAX of its day or the day after, follow the reward's income; the lots apart and joined give the same totals. |
 
 ## Source files
 

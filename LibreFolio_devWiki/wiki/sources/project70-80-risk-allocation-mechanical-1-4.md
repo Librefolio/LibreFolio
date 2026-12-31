@@ -48,7 +48,7 @@ documented here.
   `financial_math/bond_duration.py` — [[decisions/rates-scenario-from-profile-duration]].
 - **Simulation** (already in [[features/F-111]], RN-16/16b/16c): estimated on all the holdings' common history, the
   path count falling to the largest power of two that fits (at least 1 024) instead of refusing. New since: «Days drawn
-  from» (RSK-SIM1, 23/11, `0107410d6`, `47c8a7ab1`) — `SimulationParams.history_start`/`history_end`, `None` = all the
+  from» (RSK-SIM1, 23/11, `04325e010`, `f1a7f44ee`) — `SimulationParams.history_start`/`history_end`, `None` = all the
   common history; a start before the common history moves to its first day with the warning
   `simulation_history_start_moved`, not a 422 (the user cannot know the common start before running); the period
   chooses which days are drawn, never who takes part.
@@ -66,18 +66,18 @@ documented here.
 - **Allocation after the testlist** (86, ALLOC): two-level filters, Now/History side by side from a measured 672 px
   column, a double press finds the row, a solid sticky class column —
   [[decisions/allocation-tab-layout-and-pointing]], [[problems/sticky-column-painted-over-by-positioned-cells]].
-- **Same-day income before purchases** (lane 80B, STK1-1, `f122de87d`): inside a day the engine now applies cash income
+- **Same-day income before purchases** (lane 80B, STK1-1, `43c955014`): inside a day the engine now applies cash income
   (`income.CASH_INCOME_TYPES`) before purchases and other rows, so a dividend spent the same day counts as reinvested
   returns, as it did when the income came the day before; NAV, P&L and income do not change —
   [[problems/same-day-income-counted-as-new-capital]], [[concepts/3-pool-cash-model]].
 - **Backup, lane 58**: the backup CLI reads `--password-file` and `--instance-key-file` on one open —
   [[problems/secret-file-checked-then-reopened]]; on a blocked instance the administrator can list the kept backups
-  (FB-24: `list_instance_backups` joins `ALLOWED_WHEN_BLOCKED` and the admin-only set, `ed658bf9c`; the storage figures
+  (FB-24: `list_instance_backups` joins `ALLOWED_WHEN_BLOCKED` and the admin-only set, `40227d5e9`; the storage figures
   stay 423, a statistic is no way out for the data; the block page shows `BackupList` with `allowRestore={false}`).
 - **Smaller lane-58 lots**: an uploaded `.json` lost its data to its own metadata sidecar written on the same path — the
   data file is now `{id}.json.dat`, one leaf decides the suffix (`utils/runtime/upload_names.py::stored_suffix`,
-  `8e3c5f627`); three functions that merged day spans became one, `merged_spans(…, skip_reversed=)` (cut in `series_steps`, today in
-  the leaf `utils/day_spans.py`), proved against an oracle on 400 random inputs (`50b9be4fa`, `99109c746`); lot 8 (populate once for all `front-utility`
+  `4b39548d4`); three functions that merged day spans became one, `merged_spans(…, skip_reversed=)` (cut in `series_steps`, today in
+  the leaf `utils/day_spans.py`), proved against an oracle on 400 random inputs (`067a958c9`, `6d0668efc`); lot 8 (populate once for all `front-utility`
   invocations) was **withdrawn**: shared state left by earlier invocations broke five specs, so the 14 minutes saved were
   not worth it.
 - **Lane 59 (E2E hygiene)**: specs moved to throw-away accounts and their own brokers (`e2e/fixtures/onboarding-accounts.ts`),

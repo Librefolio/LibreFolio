@@ -127,6 +127,19 @@ export const ERROR_KEYS: Record<string, string> = {
     unexpected: 'backup.restore.errors.unexpected',
 };
 
+/**
+ * The refusals of a confirmation that carries the owner's password and that are about that password alone. Nothing was
+ * confirmed and the check still stands: the owner's window stays open and says them, the card never does. `{username}`: the
+ * account chosen.
+ */
+export const OWNER_PASSWORD_KEYS: Record<string, string> = {
+    owner_password_wrong: 'backup.ownerChoice.wrongPassword',
+    TOO_MANY_ATTEMPTS: 'settings.tooManyPasswordAttempts',
+    // Both only when something changed after the check: the account's sign-in, or who owns the instance.
+    owner_no_password: 'backup.ownerChoice.withoutPassword',
+    owner_password_not_owner: 'backup.restore.errors.owner_password_not_owner',
+};
+
 function keyFor(keys: Record<string, string>, code: string | null | undefined, fallback: string): string {
     return code !== null && code !== undefined && Object.hasOwn(keys, code) ? keys[code] : fallback;
 }

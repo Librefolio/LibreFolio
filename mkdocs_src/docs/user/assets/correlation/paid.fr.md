@@ -27,6 +27,8 @@ Cette section met le risque face à la récompense — l'ampleur des variations 
 
     Sur un actif très volatil, le rendement réellement vécu est plus faible : ne lisez pas la hauteur d'un point comme ce que l'actif a rapporté. Il provient en outre des seuls cours — coupons et dividendes ne sont pas encore inclus.
 
+    Sur moins d'un an, le chiffre est une projection, et non ce que l'actif a réellement rapporté, et il peut descendre sous −100 % : l'aide de la colonne le dit alors.
+
 ## ⏳ Les mêmes chiffres dans le temps {: #through-time }
 
 1. Choisissez la **Fenêtre** : 3 mois, 6 mois, 1 an, toute la **Période** de la page, ou une durée de votre choix, de 3 mois à 3 ans.

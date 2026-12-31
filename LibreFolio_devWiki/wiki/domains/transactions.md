@@ -37,7 +37,7 @@ The primary user-facing flow for entering transactions is through the BRIM pipel
 | [[F-048]] | Transaction Modals (Form / Bulk / Delete / Promote Wizard) | frontend | core — FormModal (single + dual-form), BulkModal (mode-less, DataTable-based), DeleteModal (3 layouts), PickerModal, TagInput; CASH_TRANSFER, broker access gating, context menu, 48+ E2E tests | documented |
 | [[F-049]] | BRIM Import UI (asset matching wizard, bulk commit) | frontend | core — wizard to match extracted assets + commit | documented |
 | [[F-050]] | File Preview System (image/text/table/md/code) | fullstack | support — inline preview of uploaded broker report files | documented |
-| [[F-051]] | Transaction ↔ AssetEvent Link | backend | support — FK between transactions and asset events + suggest endpoint *(2026-11-07 lint: suggest removed in `d5e467847`; successor `GET /transactions/event-reconciliation`)* | implemented |
+| [[F-051]] | Transaction ↔ AssetEvent Link | backend | support — FK between transactions and asset events + suggest endpoint *(2026-11-07 lint: suggest removed in `4474dede5`; successor `GET /transactions/event-reconciliation`)* | implemented |
 
 ## Architecture at a glance
 

@@ -21,7 +21,7 @@ The frontend consumes backend catalog JSON Schema to build controls and uses one
 
 > 2026-11-07 lint: the catalog has grown to 22 plugin folders in `backend/app/services/signal_plugins/` (drawdown,
 > rolling beta/Sharpe/volatility and calendar rolling return added to the 17 above), and the TypeScript fallback is gone:
-> `EmaSignal.ts`, `RsiSignal.ts`, `MacdSignal.ts` and `BollingerSignal.ts` were deleted in `a332884f0` (2026-07-27).
+> `EmaSignal.ts`, `RsiSignal.ts`, `MacdSignal.ts` and `BollingerSignal.ts` were deleted in `fb57edea7` (2026-07-27).
 > AI Export reads the backend signals (`backend/app/services/ai_export/components/technical_shared/`,
 > [[entities/ai-export-snapshot-service]]).
 >
@@ -77,7 +77,7 @@ graph LR
 
 - Gate E automated validation is complete, but manual chart review is still required before deleting the TypeScript technical fallback.
 - AI Export still uses its old TypeScript technical calculations until F1.
-  *2026-11-07 lint: both points above are closed — the TypeScript fallback was deleted (`a332884f0`) and AI Export
+  *2026-11-07 lint: both points above are closed — the TypeScript fallback was deleted (`fb57edea7`) and AI Export
   computes with the backend plugins.*
 
 ## What comes next

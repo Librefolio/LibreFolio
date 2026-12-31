@@ -1,5 +1,17 @@
 # 🐳 Installazione con Docker (utente)
 
+<div class="lf-cloud-offer" hidden data-search-exclude markdown>
+
+!!! tip "Questa guida è per installare LibreFolio da te"
+
+    È gratis e completo, e i dati restano sul tuo computer. Serve un po’ di pratica con Docker e con il terminale; aggiornamenti e backup li curi tu.
+
+    **Preferisci non occupartene?** LibreFolio Cloud è pensato per questo: la stessa app, ma a installazione, aggiornamenti e backup pensiamo noi.
+
+    [Voglio saperne di più](https://librefolio.eu/?da=guida){ .md-button .md-button--primary }
+
+</div>
+
 Questa guida installa LibreFolio con l'immagine Docker ufficiale precompilata: il modo più semplice e consigliato per eseguirlo a casa.
 
 Ti serve solo Docker: niente Python, Node.js o Pipenv, e nulla da compilare.
@@ -201,6 +213,30 @@ Ogni release è pubblicata con questi tag:
     ```
 
     Poi esegui `docker compose up -d`: Docker scarica quell'immagine e riavvia LibreFolio su di essa. Se il tuo `docker-compose.yml` ha una riga `image:` fissa, senza `LIBREFOLIO_IMAGE`, metti il tag su quella riga.
+
+---
+
+## 🧠 Memoria {: #memory }
+
+LibreFolio non ha bisogno di un limite di memoria: Docker non ne mette se non lo chiedi, e nemmeno il file Compose, quindi il server usa quella che gli serve.
+
+**Se metti un limite, che sia di almeno 2 GB.** Misure in Docker, con dati inventati:
+
+| Che cosa sta facendo LibreFolio | Memoria |
+| --- | --- |
+| Niente: è in attesa | circa 260 MB |
+| Un [AI Export](ai-export/index.md) di 40 asset | circa 900 MB con un solo core del processore, 1,1 GB con quattro o più |
+| Un piano grande del [Ribilanciatore](tools/portfolio-rebalancer/index.md): 40 asset, 5 broker | circa 1 GB |
+
+Un solo lavoro così può riempire 1 GB, e due insieme possono volerne di più: allora Docker può fermare il server.
+
+Per mettere un limite, aggiungi questa riga al servizio `librefolio` in `docker-compose.yml`, poi esegui `docker compose up -d`:
+
+```yaml
+services:
+  librefolio:
+    mem_limit: 2g  # facoltativo: senza questa riga non c'è nessun limite
+```
 
 ---
 

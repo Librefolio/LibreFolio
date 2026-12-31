@@ -65,14 +65,16 @@ describe('lagMs', () => {
 });
 
 describe('lateDate', () => {
-    const NOW = Date.UTC(2027, 2, 31, 10, 20, 30, 400);
+    // Six days late, with no change of the legal hour in between.
+    const NOW = new Date(2027, 5, 16, 10, 20, 30, 400).getTime();
     const LAG = 6 * DAY_MS;
-    const Late = lateDate(frozenAt(NOW), LAG);
+    const DAY = '2027-06-10';
+    const Late = lateDate(frozenAt(NOW), LAG, DAY);
 
     it('is late when it is asked what time it is', () => {
         expect(Late.now()).toBe(NOW - LAG);
         expect(new Late().getTime()).toBe(NOW - LAG);
-        expect(new Late().toISOString()).toBe('2027-03-25T10:20:30.400Z');
+        expect(localIso(new Late())).toBe(DAY);
     });
 
     it('called without «new» gives the late time as text', () => {
@@ -86,19 +88,24 @@ describe('lateDate', () => {
         expect(now()).toBe(NOW - LAG);
     });
 
-    it('follows the real clock, late by the same amount', () => {
-        const LateNow = lateDate(Date, LAG);
+    it('as a number it follows the real clock, late by the same amount', () => {
         const before = Date.now();
-        const read = [LateNow.now(), new LateNow().getTime()];
+        const read = lateDate(Date, LAG, DAY).now();
         const after = Date.now();
-        for (const time of read) {
-            expect(time).toBeGreaterThanOrEqual(before - LAG);
-            expect(time).toBeLessThanOrEqual(after - LAG);
-        }
+        expect(read).toBeGreaterThanOrEqual(before - LAG);
+        expect(read).toBeLessThanOrEqual(after - LAG);
+    });
+
+    it.each(['2024-02-29', '2027-03-28', '2027-10-31', '2027-12-31'])('as a date it is %s at any hour of any day', (day) => {
+        inEuropeRome(() => {
+            for (const visit of [new Date(2027, 2, 28, 0, 0), new Date(2027, 2, 28, 3, 30), new Date(2027, 9, 31, 2, 30), new Date(2028, 1, 29, 23, 59, 59, 999)]) {
+                expect(localIso(new (lateDate(frozenAt(visit.getTime()), 0, day))()), String(visit)).toBe(day);
+            }
+        });
     });
 
     it('makes real dates, and knows the ones made before it', () => {
-        const LateNow = lateDate(Date, LAG);
+        const LateNow = lateDate(Date, LAG, DAY);
         expect(new LateNow()).toBeInstanceOf(Date);
         expect(new LateNow()).toBeInstanceOf(LateNow);
         expect(new LateNow(0)).toBeInstanceOf(LateNow);

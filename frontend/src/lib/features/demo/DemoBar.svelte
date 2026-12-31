@@ -7,15 +7,18 @@
   - When the notice changes it gives the app the signal of «Aggiorna»: what the app holds stays on screen, and is asked
     again at the next choice. The first script sees only what is asked, so a page drawn again from the app's memory would
     keep a notice no longer true, or lack one.
-  - «Cloud» is a link only when `/demo/links.json`, published beside the demo, gives `{"cloud": "https://…"}`: it can be
-    turned on without recording again.
+  - The green button is there only when `/demo/links.json`, published beside the demo, gives `{"cloud": "https://…"}`: it
+    can be turned on without recording again. Without it the bar is the one of a single link.
+  - With the button, below 1024 px the short sentence takes the place of the one with the day; on a phone the two choices
+    have a row of their own, and under a notice the button leaves its place to the notice.
   - While it is on screen `<html>` carries `lf-demo-bar` and `--lf-demo-bar` (its height), and the style below moves
     what starts at the top of the screen under it. Those rules travel with this file, so no other build has them.
 -->
 <script lang="ts">
     import {onMount} from 'svelte';
     import {onNavigate} from '$app/navigation';
-    import {BookOpen, ExternalLink, Info} from 'lucide-svelte';
+    import {BookOpen, Info} from 'lucide-svelte';
+    import {buttonClasses} from '$lib/components/ui/button/buttonClasses';
     import {_} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
     import {uiLocale} from '$lib/stores/app/uiLocale';
@@ -44,6 +47,9 @@
     // At rest the sentence the sidebar already says follows: not advice. A notice may be one sentence only: no line under it.
     const sentence = $derived([text.body ? say(text.body) : '', notice ? '' : $_('legal.disclaimerShort')].join(' ').trim());
 
+    // Beside the button there is no room for the day, but on a wide screen: its place is the period's own field.
+    const short = $derived(cloudUrl && !notice ? `${$_('demoBar.simulated')} ${$_('legal.disclaimerShort')}` : '');
+
     /** Every answer the app holds is old: at once, because a new page asks right after the notices are taken away. */
     function askAgain(): void {
         requestPortfolioRefresh();
@@ -63,7 +69,7 @@
             const cloud = answer.ok ? ((await answer.json()) as {cloud?: unknown}).cloud : null;
             if (typeof cloud === 'string' && cloud.startsWith('https://')) cloudUrl = cloud;
         } catch {
-            // No file, or a page in its place: there is no Cloud link to show.
+            // No file, or a page in its place: there is no button to show.
         }
     }
 
@@ -106,22 +112,28 @@
     data-state={notice?.kind ?? 'normal'}
 >
     <Info class="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true" />
-    <!-- On a phone the bold sentence and the links share the first line, and the second sentence goes under both. -->
+    <!-- On a phone the bold sentence and the link share the first line, and the second sentence goes under both; with the button too, one line each. -->
     <div class="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-wrap sm:items-baseline sm:gap-x-2.5">
-        <strong class="min-w-0 flex-1 text-[13px] sm:flex-none sm:text-sm" data-testid="demo-bar-title">{say(text.title)}</strong>
+        <strong class="min-w-0 {short ? 'basis-full sm:basis-auto' : 'flex-1'} text-[13px] sm:flex-none sm:text-sm" data-testid="demo-bar-title">{say(text.title)}</strong>
         {#if sentence}
-            <span class="order-2 basis-full sm:basis-auto" data-testid="demo-bar-body">{sentence}</span>
+            <span class="order-2 basis-full sm:basis-auto {short ? 'max-lg:hidden' : ''}" data-testid="demo-bar-body">{sentence}</span>
+        {/if}
+        {#if short}
+            <span class="order-2 basis-full sm:basis-auto lg:hidden" data-testid="demo-bar-short">{short}</span>
         {/if}
     </div>
-    <div class="flex shrink-0 gap-3.5">
+    <div class="flex shrink-0 items-center gap-3.5 {short ? 'order-3 basis-full justify-between sm:order-none sm:basis-auto' : ''}">
         <a class={LINK} href={installUrl} target="_blank" rel="noopener noreferrer" data-testid="demo-bar-install">
             <BookOpen class="h-3.5 w-3.5" aria-hidden="true" />
             {$_('demoBar.install')}
+            <span class="sr-only">({$_('demoBar.newTab')})</span>
         </a>
         {#if cloudUrl}
-            <a class={LINK} href={cloudUrl} target="_blank" rel="noopener noreferrer" data-testid="demo-bar-cloud">
+            <a class="{buttonClasses({variant: 'primary', size: 'sm'})} {notice ? 'max-sm:hidden' : ''}" href={cloudUrl} target="_blank" rel="noopener noreferrer" data-testid="demo-bar-cloud">
+                <!-- The logo on its tile, as in the side menu. -->
+                <span class="mr-1 flex h-4.5 w-4.5 items-center justify-center rounded-sm bg-lf-logo p-px"><img src="/logo.png" alt="" class="max-h-full max-w-full object-contain" /></span>
                 {$_('demoBar.cloud')}
-                <ExternalLink class="h-3.5 w-3.5" aria-hidden="true" />
+                <span class="sr-only">({$_('demoBar.cloudNewTab')})</span>
             </a>
         {/if}
     </div>

@@ -137,7 +137,7 @@ Les blocages arrêtent la restauration :
 
 - 🚦 Une archive à la fois : si un autre contrôle est en cours, `❌ Another archive is being checked (from the web interface or another command): try again when it ends`.
 - 🆕 Seul le répertoire de données est nécessaire, sinon `❌ No data directory at <path>`. Comme avec `-o`, un chemin relatif part de la racine du projet.
-- 🔗 Gardez `.restore/` et `.restore/stage/`, où est conservé le rapport de la vérification, comme de vrais dossiers : un lien, ou un fichier, à leur place → `❌ <path> is not a plain folder (a link, or a file): the copy is made in a folder of the data directory`.
+- 🔗 Gardez comme de vrais dossiers `.restore/` et `.restore/stage/` dans le répertoire de données, et `jobs/` dans le [dossier de travail](../filesystem.md#work-folder) : un lien, ou un fichier, à leur place → `❌ <path> is not a plain folder (a link, or a file): the check needs plain folders in the data and work folders`.
 
 ---
 

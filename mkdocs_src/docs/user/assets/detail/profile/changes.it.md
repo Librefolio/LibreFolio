@@ -33,7 +33,8 @@ ultime modifiche dell'asset, dalla più recente, venti per pagina (le pagine son
   solo quelli il cui peso è cambiato, le tre variazioni più grandi, poi quante altre, e **Mostra il grafico** fa comparire sotto la
   riga lo stesso grafico della [cronologia](#data-history). Una breve nota sotto **Dopo** dice
   ciò che i due valori non dicono: *Primo valore letto*, *Scritto a mano*, *Corretto a mano*, *Lasciato vuoto di proposito*, *Ritorno
-  al valore di …*, *Dato di … (prima, di …)*;
+  al valore di …*, *Confermato da …* (una fonte legge il valore che avevi scritto a mano), *Dato di … (prima, di …)*.
+  Un valore scritto a mano in un giorno diverso da quello da cui vale riporta anche *Scritto a mano il …*;
 - **Chi** — la persona che l'ha scritto a mano, o la fonte che l'ha fornito, con la sua icona; un valore che era già presente
   prima che il profilo esistesse riporta **Sistema**.
 
@@ -62,7 +63,7 @@ distribuzione settoriale, della distribuzione geografica e della descrizione; an
   **Area** mostra l'intera cronologia, impilata, come nella dashboard. Una voce ha lo stesso colore in entrambi i grafici. La
   finestra ricorda la tua scelta in questo browser.
   Una quota con un solo paese o settore non ha grafico.
-- Sotto, la stessa tabella di **Ultime variazioni**, con ogni modifica di questa singola voce, e lo stesso comando **Dimentica**.
+- Sotto, la stessa tabella di **Ultime variazioni**, con ogni modifica di questa singola voce, in ordine di **Vero dal**: una correzione del passato sta al suo giorno. C'è lo stesso comando **Dimentica**.
 - Un testo non ha grafico.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">

@@ -61,7 +61,7 @@ Options 2, both directions, one asset:
 - [[features/F-113]] — the Asset Detail risk tab; [[features/F-110]] — the engine.
 - [[entities/asset-profile-enrichers]] — where the duration and its freshness come from.
 - [[decisions/financial-math-one-home]] — the formula's home.
-- Commits: `6b366a44b` (the scenario), `028e232a0` (D1c), `67ae82f09` and `8858c4a1e` (docs).
+- Commits: `93681470c` (the scenario), `d552b1cec` (D1c), `a6237f0fc` and `7d89e40a9` (docs).
 - Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/70_riskNext/plan-phase02RiskNext.prompt.md` (RN-25, D1c).
 
 ## Source files

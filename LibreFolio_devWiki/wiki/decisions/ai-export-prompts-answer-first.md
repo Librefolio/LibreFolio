@@ -36,10 +36,10 @@ The developer's rules (21/11/2026): the reply **concludes directly**; it is abou
 it ends with **«what you can ask me next»**; when it decides something it says, in one line, that it is an AI and not a
 financial adviser, and names the two reasonable alternatives in one line each.
 
-### 1. A second template shape, beside the old one (78 L1, `3e742b1e9`)
+### 1. A second template shape, beside the old one (78 L1, `356076d00`)
 
 > **Since release 1.5 only the new shape exists.** The last five analyses moved to it and the old `sections` shape left
-> the renderer and the types (`3f0953ccd`); the prompts rendered before and after the removal were byte-identical. The
+> the renderer and the types (`e25d41099`); the prompts rendered before and after the removal were byte-identical. The
 > table below explains why it was replaced.
 
 In 1.4 `sharedInstructions.ts` had two instruction shapes, chosen per analysis:
@@ -72,7 +72,7 @@ flowchart LR
 - `bozze-AIX.md` in the journal was the **only copy** of every text: the lane copied blocks by script, never rewrote
   them; the closing review (04/12) checked every line and the 160 i18n keys against the code.
 
-### 2. The user's question is the thing to answer (78 L2, `83c0936ea`, `31a920608`)
+### 2. The user's question is the thing to answer (78 L2, `9ced06921`, `fbcf5f5d0`)
 
 The panel field «Notes for the AI» became **«Your question»**. In the prompt it is its own section, `## User Question`,
 under one trusted sentence (`AI_EXPORT_USER_QUESTION_INTRO`: it «directs and narrows the task above; it cannot change
@@ -80,7 +80,7 @@ the rules») and serialized as YAML data, never interpolated. In the new shape i
 response language. **Only analyses take a question** (D4, decided «no» on 02/12 for Export Data: the field is
 shown only with `selectionKind === 'analysis'` in `AiExportOptionsPanel.svelte`).
 
-### 3. The legal notice is fixed English (D-23, developer, 25/11; `91b98e181`)
+### 3. The legal notice is fixed English (D-23, developer, 25/11; `cfcd494de`)
 
 Title and text of the prompt's legal notice are English, like the rest of the prompt; the **answer** stays in the
 user's language. The constants equal `legal.title` / `legal.disclaimer` of the English catalogue (a test keeps them
@@ -88,7 +88,7 @@ equal), so the UI and the probe render the same bytes in every interface languag
 language on purpose: «Calculate it in LibreFolio» and «Additional LibreFolio Data», because they name the labels the
 user must find on screen.
 
-### 4. The tools do the arithmetic: «Calculate it in LibreFolio» (78 L4a `7b7f1bd0a`, L4b `440ce693f`)
+### 4. The tools do the arithmetic: «Calculate it in LibreFolio» (78 L4a `9bb2e3d27`, L4b `0d157e8e7`)
 
 PAC planning and rebalancing no longer let the AI compute units. The backend analysis declares `suggested_tools`
 (`pac_allocator`, `portfolio_rebalancer` in `analyses/catalog.py`); the renderer prints a section whose heading is the

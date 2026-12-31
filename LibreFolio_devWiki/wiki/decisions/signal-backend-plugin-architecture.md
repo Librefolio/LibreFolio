@@ -35,7 +35,7 @@ The frontend keeps `SignalConfig` and all local style/view behavior. Backend cat
 - The old TypeScript technical classes remain only as rollback until Gate E visual review, then are removed.
   *2026-11-07 lint:* removed — `frontend/src/lib/features/signals/` holds only the comparison, measure and synthetic signals and
   the backend catalogue, request and renderer modules.
-- *Delivered on 2026-10-12* (U-1, `0848f26bf`): each signal plugin is a folder (`<plugin>/plugin.py`) with its own
+- *Delivered on 2026-10-12* (U-1, `7b24b0694`): each signal plugin is a folder (`<plugin>/plugin.py`) with its own
   translations —
   [[decisions/plugin-folders-and-split-i18n]].
 

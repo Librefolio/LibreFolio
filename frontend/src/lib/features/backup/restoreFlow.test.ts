@@ -186,7 +186,7 @@ interface RestoreApi {
     getCheck(stageId: string): Promise<RestoreStage>;
     dropCheck(stageId: string): Promise<void>;
     /** B5-1b (interface §8): `ownerUserId`, the owner's account chosen in the report, `null` when none. */
-    confirm(stageId: string, ownerUserId?: number | null, removableBackups?: string[]): Promise<RestoreStatus>;
+    confirm(stageId: string, ownerUserId?: number | null, removableBackups?: string[], ownerPassword?: string): Promise<RestoreStatus>;
     cancelPending(): Promise<void>;
     restart(): Promise<RestoreRestartAccepted>;
     probeServer(): Promise<'up' | 'down'>;
@@ -223,7 +223,9 @@ interface RestoreFlowController {
     abortUpload(): void;
     dropCheck(): Promise<void>;
     /** B5-1b (interface §8): passed to `api.confirm(stage_id, ownerUserId)` unchanged, `null` when not given. */
-    confirm(ownerUserId?: number | null, removableBackups?: string[]): Promise<void>;
+    confirm(ownerUserId?: number | null, removableBackups?: string[], ownerPassword?: string | null): Promise<string | null>;
+    /** A confirmation with the owner's password is out: the report stays on the page, its owner's window waits. */
+    readonly ownerChecking: boolean;
     cancelPending(): Promise<void>;
     restartNow(removableBackups?: string[]): Promise<void>;
     retry(): Promise<void>;
@@ -3416,7 +3418,7 @@ describe('B5-1b — confirm(ownerUserId): the owner chosen in the report goes wi
         expect(api.restart).not.toHaveBeenCalled();
     });
 
-    it.each<[string, (controller: RestoreFlowController) => Promise<void>, number | null]>([
+    it.each<[string, (controller: RestoreFlowController) => Promise<string | null>, number | null]>([
         ['confirm(): null', (controller) => controller.confirm(), null],
         ['confirm(null): null', (controller) => controller.confirm(null), null],
         [`confirm(${OWNER_ID}): ${OWNER_ID}`, (controller) => controller.confirm(OWNER_ID), OWNER_ID],
@@ -3497,6 +3499,135 @@ describe('B5-1b — confirm(ownerUserId): the owner chosen in the report goes wi
 
     it('409 owner_conflict is worded by backup.restore.errors.owner_conflict', () => {
         expect(restoreErrorKey('owner_conflict')).toBe('backup.restore.errors.owner_conflict');
+    });
+});
+
+/*
+ * The owner chosen with the password of the backup. The contract: `confirm(ownerUserId, removableBackups, ownerPassword)`
+ * passes the password to `api.confirm` as its fourth argument, only when there is one, and answers with the refusal the
+ * owner's window has to show, `null` otherwise.
+ *   - Meanwhile the state is `confirming`, and `ownerChecking` says that the report stays on the page.
+ *   - Four refusals are about the password alone — `owner_password_wrong`, `TOO_MANY_ATTEMPTS`, `owner_no_password`,
+ *     `owner_password_not_owner` —: back to `report`, the same check, no error and no event (the window words them).
+ *   - Any other refusal is the card's, as without a password.
+ *   - The password is in no event, in no storage and in no field of the controller.
+ */
+const OWNER_PASSWORD = 'a-password-of-the-backup';
+
+/** Every field the controller shows (its runes are getters of the class), as text. */
+function fieldsOf(controller: RestoreFlowController): string {
+    const getters = Object.entries(Object.getOwnPropertyDescriptors(Object.getPrototypeOf(controller) as object)).filter(([, descriptor]) => descriptor.get !== undefined);
+    return JSON.stringify(getters.map(([name, descriptor]) => [name, descriptor.get?.call(controller) as unknown]));
+}
+
+describe('confirm(ownerUserId, removableBackups, ownerPassword): the owner proved with the password of the backup', () => {
+    it.each<[string, string[]]>([
+        ['with no backup to delete', []],
+        ['with the backups it may delete', ['b1', 'b2']],
+    ])('%s: the password goes with the confirmation, the report stays until the answer, then the restart as today', async (_case, removable) => {
+        const {controller, api, events, storage} = await reportShown();
+        const answer = deferred<RestoreStatus>();
+        api.confirm.mockReturnValueOnce(answer.promise);
+        api.restart.mockResolvedValueOnce(accepted());
+        api.probeServer.mockResolvedValue('down');
+        expect(controller.ownerChecking, 'nothing is out yet').toBe(false);
+
+        const refused = vi.fn();
+        void controller.confirm(OWNER_ID, removable, OWNER_PASSWORD).then(refused);
+        await flush();
+
+        expect(api.confirm.mock.calls).toEqual([[STAGE_ID, OWNER_ID, removable, OWNER_PASSWORD]]);
+        expect([controller.state, controller.ownerChecking, controller.busy]).toEqual(['confirming', true, true]);
+        expect(controller.report, 'the report left the page before the answer').toEqual(report());
+        expect(fieldsOf(controller), 'positive control: the fields are read').toContain(STAGE_ID);
+        expect(fieldsOf(controller), 'the password is a field of the controller').not.toContain(OWNER_PASSWORD);
+
+        answer.resolve(pending());
+        await flush();
+
+        expect([controller.state, controller.outcome, controller.ownerChecking]).toEqual(['restarting', 'waiting', false]);
+        expect(refused.mock.calls, 'nothing refused').toEqual([[null]]);
+        expect(events()).toEqual([
+            ['backup.restore.confirmed', {stage_id: STAGE_ID}],
+            ['backup.restore.restart.requested', {}],
+        ]);
+        expect(JSON.stringify([events(), [...storage.items]]) + fieldsOf(controller), 'the password was kept somewhere').not.toContain(OWNER_PASSWORD);
+    });
+
+    it.each<[number, string]>([
+        [400, 'owner_password_wrong'],
+        [429, 'TOO_MANY_ATTEMPTS'],
+        [409, 'owner_no_password'],
+        [403, 'owner_password_not_owner'],
+    ])('%s %s: answered to the window — back to the same report, nothing announced, nothing restarted, and it can be confirmed again', async (status, code) => {
+        const {controller, api, storage, events} = await reportShown();
+        api.confirm.mockRejectedValueOnce(refusal(status, code));
+
+        const refused = await controller.confirm(OWNER_ID, [], OWNER_PASSWORD);
+
+        expect(refused, 'the window is not told why').toBe(code);
+        expect([controller.state, controller.ownerChecking, controller.busy]).toEqual(['report', false, false]);
+        expect([controller.errorCode, controller.failure], 'an error of the card for a refusal the window shows').toEqual([null, null]);
+        expect(controller.report).toEqual(report());
+        expect(storage.items.get(KEY), 'the check was forgotten').toBe(STAGE_ID);
+        expect(events(), 'announced: the page would raise a message beside the one of the window').toEqual([]);
+        expect(api.restart).not.toHaveBeenCalled();
+
+        api.confirm.mockResolvedValueOnce(pending());
+        api.restart.mockResolvedValueOnce(accepted());
+        api.probeServer.mockResolvedValue('down');
+        void controller.confirm(OWNER_ID);
+        await flush();
+        expect(api.confirm.mock.calls[1], 'the second confirmation, by the link').toEqual([STAGE_ID, OWNER_ID]);
+        expect(controller.state).toBe('restarting');
+    });
+
+    it.each<[string, () => unknown, string]>([
+        ['409 restore_stage_outdated', () => refusal(409, 'restore_stage_outdated'), 'restore_stage_outdated'],
+        ['409 owner_choice_invalid', () => refusal(409, 'owner_choice_invalid'), 'owner_choice_invalid'],
+        ['no answer', () => noAnswer(), 'network'],
+        ['an answer without a code', () => codelessAnswer(), 'unexpected'],
+    ])('%s: not about the password — failed on the card, announced, as without one', async (_case, error, code) => {
+        const {controller, api, events} = await reportShown();
+        api.confirm.mockRejectedValueOnce(error());
+
+        const refused = await controller.confirm(OWNER_ID, [], OWNER_PASSWORD);
+
+        expect(refused, 'a refusal of the card was given to the window').toBeNull();
+        expect([controller.state, controller.errorCode, controller.failure, controller.ownerChecking]).toEqual(['failed', code, 'confirm', false]);
+        expect(events()).toEqual([['backup.restore.failed', {code, what: 'confirm'}]]);
+    });
+
+    it('while the answer is out the check cannot be left for later, dropped or confirmed again', async () => {
+        const {controller, api} = await reportShown();
+        const answer = deferred<RestoreStatus>();
+        api.confirm.mockReturnValueOnce(answer.promise);
+        const first = controller.confirm(OWNER_ID, [], OWNER_PASSWORD);
+        await flush();
+
+        await (controller as unknown as {later(): Promise<void>}).later();
+        await controller.dropCheck();
+        await controller.confirm(OWNER_ID, [], OWNER_PASSWORD);
+
+        expect([controller.state, controller.ownerChecking]).toEqual(['confirming', true]);
+        expect(api.confirm, 'a second attempt was sent').toHaveBeenCalledTimes(1);
+        expect(api.dropCheck).not.toHaveBeenCalled();
+        answer.reject(refusal(400, 'owner_password_wrong'));
+        expect(await first).toBe('owner_password_wrong');
+    });
+
+    it("without a password the report leaves the page at once, and a refusal of the password codes is the card's (green today: the guard)", async () => {
+        const {controller, api} = await reportShown();
+        const answer = deferred<RestoreStatus>();
+        api.confirm.mockReturnValueOnce(answer.promise);
+        void controller.confirm(OWNER_ID);
+        await flush();
+
+        expect(controller.state).toBe('confirming');
+        expect(controller.ownerChecking ?? false, 'only a password keeps the report').toBe(false);
+        answer.reject(refusal(409, 'owner_choice_required'));
+        await flush();
+        expect([controller.state, controller.errorCode]).toEqual(['failed', 'owner_choice_required']);
     });
 });
 

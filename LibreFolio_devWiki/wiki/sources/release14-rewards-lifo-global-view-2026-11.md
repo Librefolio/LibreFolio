@@ -47,7 +47,7 @@ Three project folders of the release 1.4 journal (`Release_2/Phase_1.4/`), with 
 - Comparing a REWARD with DIVIDEND + BUY exposed a defect of the K/R split, fixed in 1.4 —
   [[problems/same-day-income-counted-as-new-capital]].
 
-## What the code confirms (10/12/2026, `b807ad21c`)
+## What the code confirms (10/12/2026, `5e243bd5f`)
 
 - `RewardAllocation`, `LotMatchingMethod`, `_EVENT_PHASES` with REWARD in phase 4 and REWARD_MERGE in phase 3 (the plan
   said phase 3 for REWARD before STK-3 moved the phases).

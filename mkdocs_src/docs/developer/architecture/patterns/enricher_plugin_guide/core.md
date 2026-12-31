@@ -152,12 +152,12 @@ So a source that goes silent shows up within a month, while one that gives the s
 
 ## 🧾 Latest Changes and «Dimentica» {: #changes }
 
-`POST /assets/profile/query` with `changes` adds one page of changes (twenty, newest first in (`read_on`, `id`) order):
+`POST /assets/profile/query` with `changes` adds one page of changes (twenty, newest first):
 
-| Request | What it lists |
-|---|---|
-| `changes: {}` | The «Latest changes» panel of the «Profile» tab. For a volatile voice, only the rows written by hand and the source row that replaces one |
-| `changes: {"key": k}` | Every row of one voice («History of the data») |
+| Request | What it lists | Order |
+|---|---|---|
+| `changes: {}` | The «Latest changes» panel of the «Profile» tab. For a volatile voice, only the rows written by hand and the source row that replaces one | When each row was written (`created_at`, `id`): a correction of the past, made today, is on top |
+| `changes: {"key": k}` | Every row of one voice («History of the data») | The day each value is true from (`read_on`, `id`), as its lane draws it |
 
 Each change (`FAProfileChange`) carries:
 
@@ -201,6 +201,29 @@ Which syncs read the enrichers with the prices:
 [Sync modals](../../../frontend/components/core-ui/modals.md#sync-modals). Without bindings the tab shows «No enricher
 configured», whose «Configure» opens the asset window with `enrichersOnOpen`: the enrichers' window on top, for that
 opening only.
+
+---
+
+## ✍️ Writing by Hand {: #by-hand }
+
+Two requests write a value in the user's name.
+
+**`POST /assets` and `PATCH /assets`** take `profile` (voice → value) and, beside it, `profile_since` (voice → the day
+that value is true from). A voice without a day takes today.
+
+On `PATCH /assets` a day is refused (`profileSinceInvalid`) when it is in the future, when `profile` has no value for
+that voice, or when the value was taken from a source.
+
+**`PATCH /assets/profile`** («Correct») changes a row that is already there: `value`, `since`, or both. A `value` of
+`null` empties it on purpose.
+
+| The row | What happens |
+|---|---|
+| Written by hand, or from before the profile | Changed in place; a new day writes it again, with a new id |
+| Written by a source | Left as it is: a row by hand is written beside it |
+
+The answer's `row_id` is the row the value is in now. As «Dimentica» does, the request sends back `as_of`, and a row
+written after it is refused (409 `PROFILE_UPDATES_NEWER`). The whole request is applied, or none of it.
 
 ---
 

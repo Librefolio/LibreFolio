@@ -7,7 +7,7 @@
     import {resultByCode} from '../riskAnalysisHelpers';
     import RiskBarsBeside from '../RiskBarsBeside.svelte';
     import RiskReturnLevel from '../RiskReturnLevel.svelte';
-    import type {RiskReturnRow} from '../riskReturnLevel';
+    import {measuredUnderAYear, type RiskReturnRow} from '../riskReturnLevel';
     import {portfolioReturn, type PortfolioReturn} from './riskLevelNav';
     import {buildRiskAdjusted, uncoveredWeight} from './levelHelpers';
     import {buildRiskReturnPoints, buildRiskReturnRows, kpiPerimeter} from './l3Helpers';
@@ -144,6 +144,7 @@
                 capitalMarketLine: $t('risk.levels.l3.scatter.line'),
             }}
             riskFreeRate={chargedRate}
+            underAYear={measuredUnderAYear([riskReturnResult, portfolioReturnResult, comparisonResult])}
             {outside}
             bind:tableRef
             {bars}

@@ -56,8 +56,9 @@
     });
 
     // A10 (T-15): every restore goes on in a window. Before its report: the password of a secure backup, the archive sent, its
-    // check; a request out to drop it or to confirm it. A cancel of a confirmed restore stays on the card.
-    const stepsOpen = $derived(controller.state === 'password' || controller.state === 'uploading' || controller.state === 'checking' || controller.state === 'confirming' || (controller.state === 'cancelling' && controller.stage !== null));
+    // check; a request out to drop it or to confirm it (with the owner's password the report itself waits for the answer). A
+    // cancel of a confirmed restore stays on the card.
+    const stepsOpen = $derived(controller.state === 'password' || controller.state === 'uploading' || controller.state === 'checking' || (controller.state === 'confirming' && !controller.ownerChecking) || (controller.state === 'cancelling' && controller.stage !== null));
 
     /** The window closed: a secure backup forgets its password, an upload stops, a check under way goes on, listed to resume. */
     function closeSteps() {
@@ -216,13 +217,13 @@
     <RestoreStepsModal {controller} title={$_('backup.restore.title')} subtitle={controller.state === 'uploading' || controller.state === 'password' ? chosenName : null} testIdPrefix="restore" onClose={closeSteps} />
 {/if}
 
-{#if controller.state === 'report' && controller.report}
+{#if controller.reportOpen && controller.report}
     <!-- A10 (T-15): closing the report leaves its check for later: the card lists it, and «Resume» opens it again. -->
     <RestoreReportModal
         open
         report={controller.report}
-        busy={false}
-        onConfirm={(ownerUserId, removableBackups) => controller.confirm(ownerUserId, removableBackups)}
+        busy={controller.ownerChecking}
+        onConfirm={(ownerUserId, removableBackups, ownerPassword) => controller.confirm(ownerUserId, removableBackups, ownerPassword)}
         onDrop={() => controller.dropCheck()}
         onLater={() => void controller.later()}
         stageId={controller.stage?.stage_id ?? null}

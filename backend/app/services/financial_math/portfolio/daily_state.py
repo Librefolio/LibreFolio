@@ -90,7 +90,6 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
         target_currency: str,
         date_from: date_type,
         date_to: date_type,
-        period_start: date_type | None = None,
         split_linked_tx_ids: set[int] | None = None,
         split_history: dict[int, SplitHistory] | None = None,
         mark_series: dict[int, AssetPriceSeries] | None = None,
@@ -124,9 +123,6 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
         # needed but could not get (pair "FROM/TO" -> dates). Reset by build().
         self._cost_cursor: dict[tuple[int, int], int] = {}
         self._missing_fx: dict[str, set[date_type]] = defaultdict(set)
-        # period_start: the day whose end the position_states_start snapshot is taken at (MF-A: the start of the
-        # caller's period, while the states run from date_from). None → date_from.
-        self.period_start = period_start if period_start is not None else date_from
         # The first day replayed: date_from, or an earlier movement's date (set by build()).
         self._replay_from = date_from
         # L10: the first day each asset moves (the engine's, outside legs of transfers included). An asset's quotes and
@@ -246,8 +242,7 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
         W: Decimal = zero  # withdrawn returns (global, exits system)
         # J2: the K/R split of each linked cash departure, by its transaction id, until its arrival takes it up.
         transfer_splits: dict[int, tuple[Decimal, Decimal]] = {}
-        # Position state snapshots
-        position_states_start: list[DailyPositionState] = []
+        # The positions held at the end of date_to
         position_states_end: list[DailyPositionState] = []
         # Universe of broker ids in this scope — used to fan out the date-only
         # cash/ECF aggregates above into their per-broker components below.
@@ -589,14 +584,6 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
                     from_reinvested=day_acq_from_r,
                 )
 
-            # 4b2. Position state snapshot at the end of the period's start day
-            if current == self.period_start:
-                for (aid, bid), qty in cumulative_qty.items():
-                    if not is_open(qty):
-                        continue
-                    ps = self._build_position_state(aid, bid, qty, current, cost_pool)
-                    position_states_start.append(ps)
-
             # 4h. Allocation: cash as Liquidity (type + sector, not geography)
             by_type["Liquidity"] = by_type.get("Liquidity", zero) + cumulative_cash + it_cash
             by_sector["Liquidity"] = by_sector.get("Liquidity", zero) + cumulative_cash + it_cash
@@ -667,8 +654,6 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
             position_frames=position_frames,
             position_days=position_money.days,
             in_transit_assets=in_transit_assets,
-            position_states_start=position_states_start,
-            position_states_start_date=self.period_start,
             position_states_end=position_states_end,
             internal_asset_transfers=self._internal_asset_transfers(),
             native_cash=self.native_cash,

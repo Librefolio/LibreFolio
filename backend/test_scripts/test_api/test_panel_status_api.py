@@ -64,7 +64,7 @@ CLD-6 (OL-1 to OL-6): ``owner_link``, the thirteenth key: whether the owner's pe
 confirm, or the password after a restore) was emailed and whether it expired, or null when none waits. What counts as
 pending: ``test_services/test_owner_link.py``.
 
-OC-1 to OC-4 (after it): ``owner_email_confirmed``, the fourteenth key: whether the owner opened a link sent to the address
+OC-1 to OC-5 (after it): ``owner_email_confirmed``, the fourteenth key: whether the owner opened a link sent to the address
 the variable has now, or null when nothing can be said. The rule: ``test_services/test_owner_link.py``; on real restores:
 ``test_services/test_backup_owner_real.py``.
 
@@ -103,9 +103,11 @@ from backend.app.db.base import SQLModel  # imports every model: the in-memory d
 from backend.app.db.models import AccountTokenPurpose, User, UserSettings
 from backend.app.db.session import get_session_generator
 from backend.app.logging_config import get_logger
-from backend.app.services.accounts import instance_owner, registration_service, token_service, user_limit_service
+from backend.app.services.accounts import instance_owner, registration_service, token_service, user_limit_service, user_service
 from backend.app.services.accounts.auth_service import create_jwt_token
 from backend.app.services.accounts.token_service import DEFAULT_TTL
+from backend.app.services.email import delivery, flows
+from backend.app.services.email.messages import EmailContent
 from backend.app.services.platform import data_mark
 from backend.app.services.platform.instance_backup import apply as restore_apply
 from backend.app.services.platform.instance_backup import space_needed
@@ -2119,6 +2121,46 @@ async def test_owner_email_confirmed_is_null_while_the_restore_does_not_allow_an
     response, body = await _status_body(in_process, monkeypatch)
     assert CONFIRMED_KEY in body and body[CONFIRMED_KEY] is None, f"{why}: {CONFIRMED_KEY} null: {response.text}"
     print_success("null")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("back_in", ["restore-link", "forgotten-password"])
+async def test_owner_email_confirmed_after_a_restore_whichever_link_brings_the_owner_back(in_process, monkeypatch, back_in):
+    """OC-5: a restore hands the instance over and emails its link; the owner opens it, or asks «forgot password» and uses that
+    one instead. The answer ends the same: true, and no link waits."""
+    print_section(f"OC-5: owner_email_confirmed after a restore, {back_in}")
+    session = in_process.session
+    monkeypatch.setenv("LIBREFOLIO_PROFILE", "managed")
+    monkeypatch.setenv("LIBREFOLIO_ADMIN_EMAIL", LINK_NEW_EMAIL)
+    monkeypatch.setenv("LIBREFOLIO_SMTP_HOST", "smtp.canary.example")
+    monkeypatch.setenv("LIBREFOLIO_SMTP_FROM", "LibreFolio <noreply@canary.example>")
+    monkeypatch.setenv("LIBREFOLIO_PUBLIC_URL", "https://folio.canary.example")
+    monkeypatch.setattr(user_service, "_recorded_owner", user_service._recorded_owner)
+    monkeypatch.setattr(delivery, "INSTANCE_BUDGET", SlidingWindowLimiter(50, 3600, max_keys=1))
+    monkeypatch.setattr(flows, "FORGOT_BY_MAILBOX", SlidingWindowLimiter(3, 3600, max_keys=10))
+    tokens: list[str] = []
+
+    async def send_email(content: EmailContent, *, to: str, user_id: int | None = None) -> None:
+        assert to == LINK_NEW_EMAIL
+        tokens.append(next(line for line in content.text.splitlines() if line.startswith("http")).split("token=", 1)[1].strip())
+
+    monkeypatch.setattr(instance_owner, "send_email", send_email)
+    monkeypatch.setattr(flows, "send_email", send_email)
+    chosen = User(username=LINK_USERNAME, email=LINK_OLD_EMAIL, hashed_password="x", is_superuser=True, is_active=True)
+    session.add(chosen)
+    await session.commit()
+    await instance_owner.assign_owner_and_send_reset(session, chosen.id, now=utcnow() - timedelta(minutes=10))
+    _response, body = await _status_body(in_process, monkeypatch)
+    assert body[CONFIRMED_KEY] is False and body[LINK_KEY]["purpose"] == "reset", f"Barrier: the restore's link waits: {body}"
+    if back_in == "forgotten-password":
+        await flows.forgotten_password_work(LINK_NEW_EMAIL, engine=session.bind)
+        assert len(tokens) == 2, "Barrier: «forgot password» sent another link"
+        _response, body = await _status_body(in_process, monkeypatch)
+        assert (body[CONFIRMED_KEY], body[LINK_KEY]) == (False, None), f"asked, not used: {body}"
+    assert await user_service.complete_password_reset(session, tokens[-1], "Chosen-Pass-2026!") is not None
+    response, body = await _status_body(in_process, monkeypatch)
+    assert (body[CONFIRMED_KEY], body[LINK_KEY]) == (True, None), f"back in with {back_in}: {response.text}"
+    print_success("true, no link waits")
 
 
 def test_openapi_documents_owner_email_confirmed_as_a_nullable_boolean(app):

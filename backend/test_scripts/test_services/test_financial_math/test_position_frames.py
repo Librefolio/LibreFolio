@@ -1,8 +1,8 @@
 """MF5-1b — position frames: every position's daily values as maximal runs, from the engine's own replay.
 
-Today the engine gives a position's values on two days only: ``position_states_start`` (the end of ``period_start``)
-and ``position_states_end`` (``date_to``), each a ``DailyPositionState`` built by
-``DailyStateBuilder._build_position_state(asset_id, broker_id, qty, day, cost_pool)``. Workstreams J and Y need them on
+The engine gives a position's values on one day only: ``position_states_end`` (``date_to``), each a
+``DailyPositionState`` built by ``DailyStateBuilder._build_position_state(asset_id, broker_id, qty, day, cost_pool)``.
+Workstreams J and Y need them on
 every day of the period; asking the engine once per day replays the whole history once per day. The cure (contract):
 
 ```python
@@ -35,13 +35,11 @@ class PositionFrame:            # financial_math/portfolio/models.py
   is ``daily_states.state_on(d).market_value`` (value and ``as_tuple()``);
 - off by default, and the flag changes nothing else.
 
-The reference (the choice the brief left open). For each day d the oracle is the engine's own snapshot at the end of d:
-the same book built with ``period_start=d`` — same ``date_from``, same ``date_to`` — whose ``position_states_start`` is,
-by construction, ``_build_position_state(aid, bid, qty, d, cost_pool)`` for every position with qty > 0 after d's
-movements (``build()`` step 4b2), on the very replay the frames come from. It asks nothing private, it is exact to the
-exponent, and it cannot drift from the method the contract names. (``position_states_end`` of builds with
-``date_to=d`` was the alternative: it changes ``date_to``, hence the average costs and the native cash handed to the
-builder, so it is a near oracle, not the same replay.)
+The reference. For each day d the oracle is ``position_states_end`` of the same book run up to d (``date_to=d``, same
+``date_from``): ``_build_position_state(aid, bid, qty, d, cost_pool)`` of every position open after d's movements. It
+knows nothing of the frames nor of what comes after d, so it also proves that a frame holds no value of a later day.
+Until release 1.5 the oracle was a snapshot the replay took on a day of the caller's choice (``period_start``): the two
+were equal field by field, exponents included, on every day of these books, and the snapshot went (EX-P9b).
 
 The books (pure: the builder fed by hand, helpers copied from ``test_engine_state_segments.py``):
 
@@ -201,6 +199,11 @@ def _build(ledger: dict, *, date_from: date, **overrides) -> PortfolioCalculatio
     return DailyStateBuilder(**_builder_kwargs(**ledger, date_from=date_from, **overrides)).build()
 
 
+def _held_when_it_stops(ledger: dict, date_from: date, day: date) -> list[DailyPositionState]:
+    """The positions at the end of ``day`` as the run that stops on it values them: it knows nothing of the days after."""
+    return _build(ledger | {"date_to": day}, date_from=date_from).position_states_end
+
+
 def _key(value: Any) -> Any:
     """A value compared to the exponent: a Decimal by ``as_tuple()``."""
     return ("Decimal", value.as_tuple()) if isinstance(value, Decimal) else value
@@ -335,14 +338,12 @@ def _with_frames(name: str) -> PortfolioCalculationResult:
 
 @cache
 def _reference(name: str) -> dict[date, dict[tuple[int, int], DailyPositionState]]:
-    """For each day d: the engine's snapshot at the end of d (``period_start=d``), by (broker_id, asset_id)."""
+    """For each day d: the positions at the end of the run that stops on d, by (broker_id, asset_id)."""
     book = BOOKS[name]
     reference: dict[date, dict[tuple[int, int], DailyPositionState]] = {}
     for day in _days(book.date_from, book.date_to):
-        result = _build(book.ledger(), date_from=book.date_from, period_start=day)
-        assert result.position_states_start_date == day
         snapshot: dict[tuple[int, int], DailyPositionState] = {}
-        for ps in result.position_states_start:
+        for ps in _held_when_it_stops(book.ledger(), book.date_from, day):
             assert ps.date == day and ps.quantity > 0
             assert (ps.broker_id, ps.asset_id) not in snapshot
             snapshot[(ps.broker_id, ps.asset_id)] = ps
@@ -640,7 +641,7 @@ class TestPositionsHeldOn:
     """The positions at the end of any day, read from a run that knows no period: the Performance table's start."""
 
     @pytest.mark.parametrize("name", BOOK_IDS)
-    def test_every_day_gives_the_engines_own_snapshot(self, name):
+    def test_every_day_gives_the_positions_of_the_run_that_stops_on_it(self, name):
         book = BOOKS[name]
         result = _with_frames(name)
         for day in _days(book.date_from, book.date_to):
@@ -650,7 +651,7 @@ class TestPositionsHeldOn:
     def test_a_position_sold_short_is_held_below_zero(self):
         result = _build(_sold_short(), date_from=SHORT_FROM, compute_position_frames=True)
         for day in _days(SHORT_FROM, SHORT_TO):
-            snapshot = _build(_sold_short(), date_from=SHORT_FROM, period_start=day).position_states_start
+            snapshot = _held_when_it_stops(_sold_short(), SHORT_FROM, day)
             held = positions_held_on(result, day)
             assert {key: _values(frame) for key, frame in held.items()} == {(ps.broker_id, ps.asset_id): _values(ps) for ps in snapshot}, day
             assert [frame.quantity for frame in held.values()] == ([Decimal("-5")] if SOLD_SHORT <= day < BOUGHT_BACK else []), day
@@ -659,7 +660,7 @@ class TestPositionsHeldOn:
         """The same asset at two brokers, one at a share of 60 %: each broker's position apart, at its own share."""
         result = _build(_dust_and_two_brokers(), date_from=SHORT_FROM, compute_position_frames=True)
         for day in _days(SHORT_FROM, SHORT_TO):
-            snapshot = _build(_dust_and_two_brokers(), date_from=SHORT_FROM, period_start=day).position_states_start
+            snapshot = _held_when_it_stops(_dust_and_two_brokers(), SHORT_FROM, day)
             held = positions_held_on(result, day)
             assert {key: _values(frame) for key, frame in held.items()} == {(ps.broker_id, ps.asset_id): _values(ps) for ps in snapshot}, day
             at_a = {(A, X): Decimal("2.4")} if date(2025, 4, 3) <= day < date(2025, 4, 8) else {}

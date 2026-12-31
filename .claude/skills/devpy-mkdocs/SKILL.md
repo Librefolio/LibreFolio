@@ -11,9 +11,13 @@ description: "Use this skill when the user needs to build, serve, or deploy MkDo
 ./dev.py mkdocs build                  # Build docs (strict mode, checks admonitions)
 ./dev.py mkdocs serve                  # Dev server on port 6042
 ./dev.py mkdocs clean                  # Remove build artifacts
-./dev.py mkdocs deploy                 # Deploy to GitHub Pages
+./dev.py mkdocs deploy                 # PUBLISHES on the public site, at once (GitHub Pages)
 ./dev.py mkdocs check-links           # Validate cross-boundary links (frontend/backend → docs)
 ```
+
+**`build` to check, `deploy` only to publish** (developer decision, 30/12/2026). To see whether the guide builds, or to try
+it on this machine, use `build` (and `serve` to look at it). `deploy` asks nothing and replaces the public site: it is not a
+check, no test runs it, and an agent runs it only when the developer asks for that publication.
 
 A full build takes about 2 min and 550 MB. With several sessions on one machine, docs runs take their own lock through
 `~/.cache/librefolio-test-tmp/docs.sh` (one at a time), not the heavy lock of the test suites; the gallery stays on the
@@ -37,20 +41,7 @@ the gallery runs under `heavy.sh` with `-w 3` at most: the default, 60 % of the 
 ./dev.py mkdocs gallery --test-port 8099         # Custom port
 ```
 
-### Dashboard fixture (privacy normalization)
-
-The gallery's dashboard shots replay `frontend/e2e/dashboard-report.json` — a REAL user
-capture. When a fresh capture lands (or before committing a new one), renormalize it:
-
-```bash
-./dev.py mkdocs normalize-dashboard-fixture            # rescale to 50K net worth
-./dev.py mkdocs normalize-dashboard-fixture --dry-run  # preview, no write
-```
-
-The script (`scripts/normalize_dashboard_fixture.py`) scales every monetary figure by
-the ratio to 50,000 (currency objects and money-named plain numbers), leaves percents /
-quantities / ids / dates untouched, and **fails loudly** if its invariant checks break
-(schema drift) — then update the script, same logic, until it passes.
+The gallery's dashboards come from «Demo» (`demo_year.py`), on its live report: no real capture in the repo.
 
 ### Gallery Pipeline
 1. Populates test DB with deterministic data (`--with-static --with-reports`)

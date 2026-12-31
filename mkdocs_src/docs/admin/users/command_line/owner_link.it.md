@@ -4,7 +4,7 @@
 pipenv run ./dev.py user owner-link
 ```
 
-Su un'istanza `managed` il proprietario riceve due link solo per email: quello che conferma un nuovo indirizzo dopo un cambio di `LIBREFOLIO_ADMIN_EMAIL`, e quello per scegliere una password dopo un ripristino. Se quell'email non è partita, o il link è scaduto, questo comando ne invia uno nuovo, senza riavvio.
+Su un'istanza `managed` il proprietario riceve due link solo per email: quello che conferma un nuovo indirizzo dopo un cambio di `LIBREFOLIO_ADMIN_EMAIL`, e quello per scegliere una password dopo un ripristino che ha chiuso la sua. Se quell'email non è partita, o il link è scaduto, questo comando ne invia uno nuovo, senza riavvio.
 
 1. Leggi nel log perché l'email non è partita: `The instance owner's link was not sent`, con un `reason`.
 2. Ripara l'email ([Configurazione dell'email](../../configuration/email.md)).
@@ -21,6 +21,7 @@ Su un'istanza `managed` il proprietario riceve due link solo per email: quello c
 
 - **`null` dopo un ripristino non significa che il proprietario sia rientrato.** Una richiesta di **Password dimenticata?**, da parte di chiunque conosca l'indirizzo del proprietario, annulla il link del ripristino, scaduto o no. `owner_link` non mostra mai il link di quella richiesta.
 - **Se l'email di quella richiesta non parte, anche il suo link viene annullato.** Il proprietario non ha né link né password, e questo comando risponde `no_pending_link`. Quando l'email funziona, il proprietario usa di nuovo **Password dimenticata?**.
+- **Un ripristino che tiene [la password del backup](../../backup_restore/restore_app.md#restore-owner) non invia nessun link**: `owner_link` è `null`, e questo comando risponde `no_pending_link`.
 
 ??? info "`sent` è `false`, ma l'email è partita"
 
@@ -32,13 +33,15 @@ Nella stessa risposta, `owner_email_confirmed` dice se il proprietario legge la 
 
 | Valore | Significato |
 | --- | --- |
-| `true` | Ha aperto un link inviato per email a quell'indirizzo: la conferma di un nuovo indirizzo, o il link per la password di un ripristino |
-| `false` | L'indirizzo è richiesto, o è già il suo, ma il proprietario non ha aperto nessun link di questo tipo |
-| `null` | Non si può dire nulla: l'indirizzo non è mai cambiato, nessuno è registrato come proprietario, oppure i dati ripristinati aspettano ancora il loro proprietario |
+| `true` | Ha usato un link inviato per email a quell'indirizzo: la conferma di un nuovo indirizzo, il link per la password di un ripristino, o quello chiesto con **Password dimenticata?** |
+| `false` | L'indirizzo è richiesto, o è già il suo, ma il proprietario non ha usato nessun link di questo tipo |
+| `null` | Non si può dire nulla: l'indirizzo non è mai cambiato e il proprietario non ha usato nessun link di questo tipo, nessuno è registrato come proprietario, oppure i dati ripristinati aspettano ancora il loro proprietario |
 
-- **Conta solo un link che LibreFolio invia per email per quell'indirizzo.** Un link stampato dalla riga di comando, o chiesto con **Password dimenticata?**, non cambia la risposta.
+- **Conta solo un link che LibreFolio invia per email per quell'indirizzo.** Un link stampato dalla riga di comando, o creato da un amministratore, non cambia la risposta.
+- **Un link chiesto con Password dimenticata? conta quando viene usato.** Chiederlo non basta: può farlo chiunque conosca l'indirizzo.
 - **Un nuovo valore di `LIBREFOLIO_ADMIN_EMAIL` riparte da `false`**, anche quando il proprietario aveva già confermato quell'indirizzo in passato.
-- **Dopo un ripristino che riconsegna l'account al proprietario, vale `false`** finché il proprietario non apre il nuovo link, anche se aveva confermato l'indirizzo prima del backup.
+- **Dopo un ripristino che riconsegna l'account al proprietario, vale `false`**, anche se aveva confermato l'indirizzo prima del backup. Diventa `true` quando il proprietario apre il link che ha ricevuto, o uno chiesto con **Password dimenticata?**.
+- **Un proprietario che ha tenuto la password del backup non ha ricevuto nessun link**: la risposta resta `false` finché non usa **Password dimenticata?**.
 - **Un ripristino dal pannello di hosting che lascia al proprietario la sua password lascia anche la risposta che aveva il backup.** Non invia nessun nuovo link.
 
 ??? info "Un indirizzo confermato prima di LibreFolio 1.5"

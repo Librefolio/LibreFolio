@@ -21,14 +21,14 @@ related:
 
 Issue #80 (Daneltones8): in Dashboard › Your Positions the Portfolio and Period views showed the same asset on one row
 per broker, and the return chart drew one line per asset × broker in the same colour, solid and dashed, overlapping.
-The lots analysis already worked across brokers. Project 74 (16/11/2026, merged `379228ec8`) added a «Global /
+The lots analysis already worked across brokers. Project 74 (16/11/2026, merged `8cbd11310`) added a «Global /
 Broker» selector to the panel.
 
 ## Decision
 
 **P3 (developer): the group is the sum of its brokers, never a recomputation as if they were one broker.** Each
 broker keeps its own cost, lots and sales; amounts are summed and every ratio is derived **from the sums**, never
-averaged. Every formula lives in `financial_math/portfolio/asset_groups.py` (`bcf68f082`) and reuses the layer's one
+averaged. Every formula lives in `financial_math/portfolio/asset_groups.py` (`03ebfe565`) and reuses the layer's one
 formula for each ratio ([[decisions/financial-math-one-home]]). **A sum with an unknown part is unknown** («—»): a
 partial sum would understate in silence.
 

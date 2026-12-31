@@ -3,7 +3,7 @@ title: "Source Code v0.9.0 Batch"
 category: "source"
 source_type: commits
 date_ingested: 2026-06-17
-original_path: (source files up to commit 9cd86c823 — no single plan file)
+original_path: (source files up to commit 286cc4f8c — no single plan file)
 tags: ["source-code", "v0.9.0", "remotion", "ui", "gallery"]
 ---
 
@@ -13,7 +13,7 @@ tags: ["source-code", "v0.9.0", "remotion", "ui", "gallery"]
 > This page describes v0.9.0 as it was.
 
 ## Summary
-Ingest of the newly created and modified source files up to commit `9cd86c823` (v0.9.0). This includes the newly bootstrapped Remotion project for the Video Promo, an interactive pros/cons slider in the MkDocs homepage, and the overhaul of the E2E gallery generation script to support Phase 7 and 8 features.
+Ingest of the newly created and modified source files up to commit `286cc4f8c` (v0.9.0). This includes the newly bootstrapped Remotion project for the Video Promo, an interactive pros/cons slider in the MkDocs homepage, and the overhaul of the E2E gallery generation script to support Phase 7 and 8 features.
 
 ## Key Takeaways
 - **Remotion Video Promo**: A new React-based project within `mkdocs_src/videoClipPrject/video_promo` designed to programmatically generate promotional videos with i18n support and AI-generated audio/assets.
@@ -27,6 +27,6 @@ Ingest of the newly created and modified source files up to commit `9cd86c823` (
 ## Source files
 | File | Git Hash | Date |
 |------|----------|------|
-| `mkdocs_src/videoClipPrject/video_promo/*` | `9cd86c823` | 2026-06-17 |
-| `mkdocs_src/docs/index.en.md` | `9cd86c823` | 2026-06-17 |
-| `frontend/e2e/gallery.spec.ts` | `9cd86c823` | 2026-06-17 |
+| `mkdocs_src/videoClipPrject/video_promo/*` | `286cc4f8c` | 2026-06-17 |
+| `mkdocs_src/docs/index.en.md` | `286cc4f8c` | 2026-06-17 |
+| `frontend/e2e/gallery.spec.ts` | `286cc4f8c` | 2026-06-17 |

@@ -94,8 +94,8 @@ Every other file under `/mkdocs/` stays `no-cache, must-revalidate`.
 
 ## Links
 
-- Commits: `d6696c91e` (minify), `32e138330` (English-only developer manual), `b42bc50c1` (shared menu), `d8c842368`
-  (one-year cache of the menu file), `b28622149` (hreflang).
+- Commits: `60d5c3516` (minify), `5e4cf2da4` (English-only developer manual), `3d33dcdf0` (shared menu), `4835bef91`
+  (one-year cache of the menu file), `34d98c4b4` (hreflang).
 - Summary: [[sources/project88-docs-style-site-weight-2026-12]]
 
 ## Source files

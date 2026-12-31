@@ -19,9 +19,9 @@ related:
 
 > Authoritative semantics for `PATCH /assets/{id}` when the request changes
 > `currency` and the asset has any price/event history. Implemented in
-> commit `4dc4ac8da` (2026-04-24, Phase 7 Part 3 Closure Batch 3 / R3-3 / R3-3b).
+> commit `8994252e1` (2026-04-24, Phase 7 Part 3 Closure Batch 3 / R3-3 / R3-3b).
 
-> **2026-11-07 lint — amended by N68** (the developer's decision of 19/10/2026; `f62e303a8`, 2026-10-24): the currency
+> **2026-11-07 lint — amended by N68** (the developer's decision of 19/10/2026; `32aa1b0c8`, 2026-10-24): the currency
 > change is never refused and needs no second call. `PATCH /api/v1/assets` changes the currency and, in the same
 > transaction, deletes the prices and every event **except the SPLITs**, unlinks the transactions of the deleted events
 > and keeps each SPLIT with the transactions linked to it, so the position maths does not move. The 409 of

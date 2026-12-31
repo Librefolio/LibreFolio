@@ -7,7 +7,7 @@
  */
 import {afterEach, beforeAll, describe, expect, it, onTestFinished, vi} from 'vitest';
 import {createRawSnippet, flushSync} from 'svelte';
-import {fromStore, writable} from 'svelte/store';
+import {fromStore, get, writable} from 'svelte/store';
 
 const chart = vi.hoisted(() => {
     type ChartProps = {testId?: string; trajectory?: {position: number; centre?: string; zoomKey?: string; data: {subjects: {id: string; role: string}[]}}};
@@ -27,7 +27,9 @@ const memory = vi.hoisted(() => ({query: vi.fn(), snapshot: vi.fn()}));
 vi.mock('$lib/features/risk/trajectoryStore.svelte', () => ({queryTrajectory: memory.query, getTrajectorySnapshot: memory.snapshot}));
 
 import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {longPress, mouseRest} from '$test/longPress';
 import {effectRoot} from '$test/runes.svelte';
+import {_} from '$lib/i18n';
 import {schemas} from '$lib/api';
 import type {RiskCatalogResponse} from '$lib/features/risk/riskStore.svelte';
 import type {TrajectoryPoint, TrajectoryQuestion, TrajectoryTracks} from '$lib/features/risk/trajectoryLayers';
@@ -142,6 +144,36 @@ describe('L3Trajectory — one instant of the time bar', () => {
         mount({...TRACKS, windowDays: 365}, 9);
         expect(screen.queryByTestId('risk-l3-short-window')).toBeNull();
         expect(screen.getByTestId('risk-l3-centre')).toHaveAttribute('data-centre', 'benchmark');
+    });
+
+    it.each([
+        {windowDays: 91, key: 'expectedReturnUnderAYear'},
+        {windowDays: 365, key: 'expectedReturn'},
+    ])('over $windowDays days, the return’s title is explained by $key', async ({windowDays, key}) => {
+        mount({...TRACKS, windowDays});
+
+        const help = await mouseRest(screen.getByTestId('dt-sort-expectedReturn'));
+        expect(help.textContent).toContain(get(_)(`risk.assetSet.levels.l3.columnHelp.${key}`));
+    });
+
+    it('a long press and the keyboard open the projection’s help too', async () => {
+        const projection = get(_)('risk.assetSet.levels.l3.columnHelp.expectedReturnUnderAYear');
+        mount();
+        expect(await longPress(screen.getByTestId('dt-sort-expectedReturn'))).toContain(projection);
+
+        cleanup();
+        mount();
+        const title = screen.getByTestId('dt-sort-expectedReturn');
+        await fireEvent.keyDown(document.body, {key: 'Tab'});
+        title.focus();
+        expect((await screen.findByRole('tooltip', {}, {timeout: 3_000})).textContent).toContain(projection);
+    });
+
+    it('hands the chart the benchmark’s short name, in the reader’s language', () => {
+        mount({...TRACKS, subjects: {...TRACKS.subjects, 'asset:9': {assetId: 9, label: 'World index, all countries', role: 'benchmark', absent: [], points: {[MARCH_20]: at(0.15)}}}}, 9);
+
+        const benchmark = chart.given.props?.trajectory?.data.subjects.find((subject) => subject.role === 'benchmark');
+        expect(benchmark).toMatchObject({name: 'World index, all countries', shortName: get(_)('risk.levels.l3.scatter.tooltip.benchmark')});
     });
 
     it('hands the reader’s window back to the state', async () => {

@@ -35,7 +35,7 @@ The decorator is co-located with the class — you cannot create a provider with
 - [[F-106]] — the Tool platform reuses the discovery for `tool_plugins/` but changes the collision rule: every claimant
   of a duplicate code is quarantined, and a failed import leaves no partial registration
   ([[decisions/tool-contract-from-pydantic-compiled-renderer]])
-- *Delivered on 2026-10-12* (U-1, `0848f26bf`; the translations with U-2 and U-3): every plugin is a folder,
+- *Delivered on 2026-10-12* (U-1, `7b24b0694`; the translations with U-2 and U-3): every plugin is a folder,
   `<plugin>/plugin.py` loaded by convention (`PLUGIN_MODULE_NAME`), with its own translations —
   [[decisions/plugin-folders-and-split-i18n]]
 - *2026-11-07 lint:* the signal and risk plugin families use the same base (`AbstractPluginRegistry`, `@register_plugin`) —

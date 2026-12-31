@@ -22,11 +22,11 @@ workstream S's test author while writing PC2 (plan 37), confirmed by P's reds on
 
 `fieldEq` (`txPayloadHelpers.ts`) compared `cost_basis_override` with `(a || '') === (b || '')` — on `{code, amount}`
 objects — so two equal costs were always different. `buildUpdateDiff` and `diffDualItem` use it. It dated from
-`ccca17514` (2026-05-05); no existing test compared two costs.
+`d5371f150` (2026-05-05); no existing test compared two costs.
 
 ## Solution
 
-Commit `ff449bffe` (train 34): a branch of `fieldEq` for `cost_basis_override` (`costBasisValue`). An absent value, or one
+Commit `ed79703e8` (train 34): a branch of `fieldEq` for `cost_basis_override` (`costBasisValue`). An absent value, or one
 whose amount is empty or blank, means «no cost»; otherwise the `code` and the amount compare with `exactDecimalEqual`, as
 for `cash`. `description` stays a string comparison.
 

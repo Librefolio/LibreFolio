@@ -590,11 +590,12 @@ async def forget_updates(session: AsyncSession, asset_id: int, update_ids: Seque
 
 
 async def recent_changes(session: AsyncSession, asset_id: int, *, key: str | None = None, page: int = 0, page_size: int = CHANGES_PAGE_SIZE) -> ProfileChangesPage:
-    """The changes of ``asset_id``, newest first in **writing order** (``created_at``, ``id``), one page: a correction of
-    the past is the newest change (PF-D5). ``previous`` and ``before`` stay the row before it in validity order.
+    """The changes of ``asset_id``, newest first, one page. ``previous`` and ``before`` are the row before it in validity
+    order (``read_on``, ``id``).
 
-    Without ``key``, the panel: every voice, but for a volatile voice only the rows written by hand and the first source
-    row after one. With ``key``, the history of that voice: all its rows.
+    Without ``key``, the panel, in **writing order** (``created_at``, ``id``): a correction of the past is the newest
+    change (PF-D5). Every voice, but for a volatile voice only the rows written by hand and the first source row after one.
+    With ``key``, the history of that voice, in **validity order** as its lane shows it: all its rows.
     """
     records = await _rows_of(session, [asset_id], None if key is None else _checked_keys([key]))
     changes: list[ProfileChange] = []
@@ -606,9 +607,11 @@ async def recent_changes(session: AsyncSession, asset_id: int, *, key: str | Non
             continue
         prior = _row(before) if before is not None else None
         changes.append(ProfileChange(row=_row(record), previous=prior.value if prior is not None else None, has_previous=prior is not None, before=prior))
-    # Newest first, across voices: the moment each row was written, then its id (``created_at`` of a row just written is aware,
-    # one read back is naive: both are UTC)
-    changes.sort(key=lambda change: (ensure_utc(change.row.created_at), change.row.id), reverse=True)
+    if key is None:
+        # Across voices: the moment each row was written, then its id (``created_at`` of a row just written is aware, one read
+        # back is naive: both are UTC)
+        changes.sort(key=lambda change: (ensure_utc(change.row.created_at), change.row.id))
+    changes.reverse()
     first = page * page_size
     return ProfileChangesPage(items=changes[first : first + page_size], total=len(changes))
 

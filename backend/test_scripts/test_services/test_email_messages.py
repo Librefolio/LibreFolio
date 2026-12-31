@@ -4,9 +4,9 @@ Every e-mail of release 1.3 — password reset, invitation, e-mail verification,
 test message — is built by one typed builder from the texts of ``templates/{en,it,fr,es}.json`` and the HTML layout
 ``templates/layout.html``, then composed into a ``multipart/alternative`` message. The contract pinned here:
 
-1. ``EMAIL_LANGUAGES`` are the four languages ``default_language`` accepts; ``EmailKind`` has twelve values (lot E4a adds
+1. ``EMAIL_LANGUAGES`` are the four languages ``default_language`` accepts; ``EmailKind`` has thirteen values (lot E4a adds
    ``email_changed``, A5-1b ``email_change_confirmation``, project 71 ``email_change_request``, OD-4 ``provider_sign_in``, ``provider_linked``,
-   ``provider_email_changed`` and ``no_way_in``);
+   ``provider_email_changed`` and ``no_way_in``, 161-H2 ``instance_restored``);
    ``email_language`` reduces any language tag to one of them (``it-IT``, ``IT``, ``it_IT`` → ``it``), English when it
    is unknown, empty or missing.
 2. ``EmailContent(kind, language, subject, text, html)`` is frozen.
@@ -110,6 +110,7 @@ from backend.app.services.email.messages import (
     build_email_change_requested,
     build_email_changed,
     build_email_changed_new_address,
+    build_instance_restored,
     build_invite,
     build_no_way_in,
     build_password_reset,
@@ -149,7 +150,7 @@ OLD_ADDRESS = "zq.old-alice.secret@zq-old-home.example.net"
 #: What may never reach a subject, in any case: the cores of the user's values, and any trace of the link.
 NOT_IN_A_SUBJECT = ("zq-alice", "zq family", "brien", "://", "folio.example.com", TOKEN.lower(), "example.org", "zq-casa")
 
-PASSWORD_RESET, INVITE, EMAIL_VERIFICATION, ADMIN_SETUP, TEST, EMAIL_CHANGED, EMAIL_CHANGE_CONFIRMATION, EMAIL_CHANGE_REQUEST, PROVIDER_SIGN_IN, PROVIDER_LINKED, PROVIDER_EMAIL_CHANGED, NO_WAY_IN = (
+PASSWORD_RESET, INVITE, EMAIL_VERIFICATION, ADMIN_SETUP, TEST, EMAIL_CHANGED, EMAIL_CHANGE_CONFIRMATION, EMAIL_CHANGE_REQUEST, PROVIDER_SIGN_IN, PROVIDER_LINKED, PROVIDER_EMAIL_CHANGED, NO_WAY_IN, INSTANCE_RESTORED = (
     EmailKind.PASSWORD_RESET,
     EmailKind.INVITE,
     EmailKind.EMAIL_VERIFICATION,
@@ -162,8 +163,9 @@ PASSWORD_RESET, INVITE, EMAIL_VERIFICATION, ADMIN_SETUP, TEST, EMAIL_CHANGED, EM
     EmailKind.PROVIDER_LINKED,
     EmailKind.PROVIDER_EMAIL_CHANGED,
     EmailKind.NO_WAY_IN,
+    EmailKind.INSTANCE_RESTORED,
 )
-ALL_KINDS = (PASSWORD_RESET, INVITE, EMAIL_VERIFICATION, ADMIN_SETUP, TEST, EMAIL_CHANGED, EMAIL_CHANGE_CONFIRMATION, EMAIL_CHANGE_REQUEST, PROVIDER_SIGN_IN, PROVIDER_LINKED, PROVIDER_EMAIL_CHANGED, NO_WAY_IN)
+ALL_KINDS = (PASSWORD_RESET, INVITE, EMAIL_VERIFICATION, ADMIN_SETUP, TEST, EMAIL_CHANGED, EMAIL_CHANGE_CONFIRMATION, EMAIL_CHANGE_REQUEST, PROVIDER_SIGN_IN, PROVIDER_LINKED, PROVIDER_EMAIL_CHANGED, NO_WAY_IN, INSTANCE_RESTORED)
 LINK_KINDS = (PASSWORD_RESET, INVITE, EMAIL_VERIFICATION, ADMIN_SETUP, EMAIL_CHANGE_CONFIRMATION, EMAIL_CHANGE_REQUEST, PROVIDER_SIGN_IN)
 #: The link kinds whose link expires; the one of ``provider_sign_in`` is the instance's own address.
 TTL = {
@@ -192,6 +194,8 @@ BUILDERS = {
     PROVIDER_LINKED: (build_provider_linked, {"provider": PROVIDER, "instance": INSTANCE}),
     PROVIDER_EMAIL_CHANGED: (build_provider_email_changed, {"provider": PROVIDER, "instance": INSTANCE}),
     NO_WAY_IN: (build_no_way_in, {"instance": INSTANCE}),
+    # 161-H2: the usernames of a backup are the words of whoever prepared it, and the notice is about that very case
+    INSTANCE_RESTORED: (build_instance_restored, {"instance": INSTANCE}),
 }
 #: The user's values each kind shows.
 SHOWN_VALUES = {
@@ -207,6 +211,7 @@ SHOWN_VALUES = {
     PROVIDER_LINKED: (PROVIDER, INSTANCE),
     PROVIDER_EMAIL_CHANGED: (PROVIDER, INSTANCE),
     NO_WAY_IN: (INSTANCE,),
+    INSTANCE_RESTORED: (INSTANCE,),
 }
 #: The parameters of each builder, all keyword-only, and the defaults of the optional ones.
 SIGNATURES = {
@@ -224,6 +229,7 @@ SIGNATURES = {
     "build_provider_linked": ({"language", "provider", "instance"}, {}),
     "build_provider_email_changed": ({"language", "provider", "instance"}, {}),
     "build_no_way_in": ({"language", "instance"}, {}),
+    "build_instance_restored": ({"language", "instance"}, {}),
 }
 #: The arguments of each builder that an e-mail shows to its reader (the kinds an untrusted party can address
 #: show no username, and the notice no part of the new address: EMM-036 to EMM-041).
@@ -240,6 +246,7 @@ SHOWN_FIELDS = {
     PROVIDER_LINKED: ("provider", "instance"),
     PROVIDER_EMAIL_CHANGED: ("provider", "instance"),
     NO_WAY_IN: ("instance",),
+    INSTANCE_RESTORED: ("instance",),
 }
 SHOWN_FIELD_CASES = [pytest.param(kind, field, id=f"{kind.value}-{field}") for kind, fields in SHOWN_FIELDS.items() for field in fields]
 #: Characters that would break a line of the plain-text part, or hide in it: control characters (Cc), the line and
@@ -362,7 +369,7 @@ def test_the_email_languages_are_those_of_default_language() -> None:
 
 
 def test_the_kinds_of_email_have_their_values() -> None:
-    """EMM-002 — contract 1: twelve kinds, a StrEnum of lowercase values (``email_changed`` since lot E4a, ``email_change_confirmation`` since A5-1b, ``email_change_request`` since project 71, ``provider_sign_in``, ``provider_linked``, ``provider_email_changed`` and ``no_way_in`` since lot OD-4 of release 1.5)."""
+    """EMM-002 — contract 1: thirteen kinds, a StrEnum of lowercase values (``email_changed`` since lot E4a, ``email_change_confirmation`` since A5-1b, ``email_change_request`` since project 71, ``provider_sign_in``, ``provider_linked``, ``provider_email_changed`` and ``no_way_in`` since lot OD-4 of release 1.5, ``instance_restored`` since 161-H2)."""
     print_section("EMM-002: EmailKind")
 
     assert issubclass(EmailKind, StrEnum)
@@ -379,8 +386,9 @@ def test_the_kinds_of_email_have_their_values() -> None:
         "PROVIDER_LINKED": "provider_linked",
         "PROVIDER_EMAIL_CHANGED": "provider_email_changed",
         "NO_WAY_IN": "no_way_in",
+        "INSTANCE_RESTORED": "instance_restored",
     }
-    print_success("12 kinds")
+    print_success("13 kinds")
 
 
 @pytest.mark.parametrize(
@@ -1027,7 +1035,7 @@ CRAFTED_USERNAME = '<a href="http://zq-spam.example/x">zq-claim-your-prize</a>\r
 #: Its pieces: any of them in an e-mail would be text its writer chose.
 CRAFTED_PIECES = ("zq-spam.example", "zq-claim-your-prize", "zq-spy")
 #: The kinds an untrusted party can address — a stranger's «forgot password», a sign-up, an email change, a change asked from Profile —: no username.
-UNTRUSTED_KINDS = (PASSWORD_RESET, EMAIL_VERIFICATION, EMAIL_CHANGED, EMAIL_CHANGE_REQUEST, PROVIDER_SIGN_IN, PROVIDER_LINKED, PROVIDER_EMAIL_CHANGED, NO_WAY_IN)
+UNTRUSTED_KINDS = (PASSWORD_RESET, EMAIL_VERIFICATION, EMAIL_CHANGED, EMAIL_CHANGE_REQUEST, PROVIDER_SIGN_IN, PROVIDER_LINKED, PROVIDER_EMAIL_CHANGED, NO_WAY_IN, INSTANCE_RESTORED)
 #: The kinds whose sender is trusted — the operator, an administrator writing to themselves —: they keep the username.
 TRUSTED_KINDS = (ADMIN_SETUP, TEST)
 #: A paragraph of the HTML body; the first one is where the greeting goes.
@@ -1375,9 +1383,9 @@ def test_the_two_emails_about_the_provider_say_why_then_what_to_do(language: str
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
-@pytest.mark.parametrize("kind", [PROVIDER_EMAIL_CHANGED, NO_WAY_IN], ids=lambda kind: kind.value)
+@pytest.mark.parametrize("kind", [PROVIDER_EMAIL_CHANGED, NO_WAY_IN, INSTANCE_RESTORED], ids=lambda kind: kind.value)
 def test_an_email_that_only_says_whom_to_tell(kind: EmailKind, language: str) -> None:
-    """EMM-056 — the notice to the address an account had, and the answer to «forgot password» when no way in is left: reason, remedy, no link and no address; only the second was asked for, so only it says it may be ignored."""
+    """EMM-056 — the notice to the address an account had, the answer to «forgot password» when no way in is left, and the notice of a restore that kept the owner's password (161-H2): reason, remedy, no link and no address; only the second was asked for, so only it says it may be ignored."""
     print_section(f"EMM-056: {kind.value} in {language}")
     catalogue = _catalogue(language)
     texts, values = catalogue[kind.value], {"provider": PROVIDER, "instance": INSTANCE}
@@ -1390,3 +1398,13 @@ def test_an_email_that_only_says_whom_to_tell(kind: EmailKind, language: str) ->
     assert content.text == "\n\n".join([catalogue["common"]["greeting_anonymous"], *(_plain(texts[part], values) for part in parts)]) + footer
     assert _hrefs(content.html) == [] and "://" not in content.text
     print_success("reason and remedy, nothing to open")
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_notice_of_a_restore_names_the_way_back_as_the_sign_in_page_does(language: str) -> None:
+    """EMM-057 (161-H2) — the owner who did not ask for the restore finds on the page the very words the email quotes: the ones the email with the link of a restore quotes too."""
+    notice, quoted = _catalogue(language)["instance_restored"]["remedy"], _catalogue(language)["password_reset"]["restore_fallback"]
+    words = re.search(r"[“«]\s?(.+?)\s?[”»]", quoted)
+    assert words is not None, f"precondition: the email with the link quotes the page: {quoted!r}"
+    assert words.group(0) in notice, f"{words.group(0)!r} is not in {notice!r}"
+    print_success(words.group(0))

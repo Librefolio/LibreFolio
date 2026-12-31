@@ -79,7 +79,7 @@ tooltips and the gallery shots that want none.
 
 A help is the element's **description**, not part of its name: `describedBy.ts` puts the text in a hidden span at the
 end of `body` and adds its id to the element's `aria-describedby` beside the ids the caller set. One mechanism for
-`pressable`, the plain `Tooltip` wrapper and the hand-built help buttons (85 BTN-9b, `746c4aeb9`).
+`pressable`, the plain `Tooltip` wrapper and the hand-built help buttons (85 BTN-9b, `a3dcaa328`).
 
 ### Disabled, busy, toggle, menu
 
@@ -108,7 +108,7 @@ controls no variant can draw are the ratchet's named `EXCEPTIONS` (below).
 ### The gate: a ratchet that only goes down
 
 `frontend/src/button.gate.test.ts` runs `frontend/scripts/button/button-ratchet.mjs` against
-`frontend/src/button.baseline.tsv` (85 BTN-0, `c6a77d826`):
+`frontend/src/button.baseline.tsv` (85 BTN-0, `7db178295`):
 
 - **B1** a file never rises above its line plus its exception allowance (a new hand-written `<button>` fails, a
   `<button` inside a script string — a cell written as HTML — included, comments excluded);
@@ -118,7 +118,7 @@ controls no variant can draw are the ratchet's named `EXCEPTIONS` (below).
 - a `<button>` whose role is one literal of `OTHER_ROLES` (`option`, `tab`, `menuitem*`, `treeitem`, `radio`,
   `checkbox`, `switch`, `combobox`) is another control and is not counted (85 C11).
 
-The baseline started at about 1 100 buttons and on `dev_release2` @ `b807ad21c` holds **no line**: the last 138
+The baseline started at about 1 100 buttons and on `dev_release2` @ `5e243bd5f` holds **no line**: the last 138
 (the planner, BTN-1 in lane 67; Dashboard, Allocation and portfolio view, BTN-R) were migrated on 04/12/2026, after the
 developer reopened them («we migrated 1 000 of them!»). What stays hand-written is the `EXCEPTIONS` list, each with its
 reason (the button itself, `ExplainLabel`, the head's help, `HelpTip`, the calendar day, the support share buttons in

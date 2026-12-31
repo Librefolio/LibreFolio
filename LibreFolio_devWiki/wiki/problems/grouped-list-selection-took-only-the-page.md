@@ -27,7 +27,7 @@ already every row.
 `DataTable.svelte`: `selectedRows` reads `fullData ?? selectionData ?? data`, in the order of the source (before: the
 order of the clicks). The bar actions, their count and the footer sums read the same rows the counter counts. The bulk
 editor (`selectionData` without `fullData`) is unchanged. An existing test that pinned the old behaviour was rewritten.
-Commit `ea9863393`, Fixed line in the CHANGELOG.
+Commit `edc36bc9d`, Fixed line in the CHANGELOG.
 
 ## Prevention
 
@@ -40,7 +40,7 @@ Lot TL-19 (developer's choice (b), 02/12/2026): in the grouped list a page of N 
 open charges are added under their parent without taking room (`countsOnPage` in `txTableRows.ts`,
 `paginateFlat(…, 'openers')` in `dataTableLogic.ts`), and the item count counts the same rows. Opening a parent's
 charges never pushes a transaction to the next page. The bulk editor's grid keeps the default fill (`'rows'`). It
-reversed F5 (19/11), where open charges took room on the page. Commit `af85d1827`.
+reversed F5 (19/11), where open charges took room on the page. Commit `f2c10f294`.
 
 ## Source files
 

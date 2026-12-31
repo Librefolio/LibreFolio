@@ -73,7 +73,7 @@ a 10-year bond, whose yield also pays for duration and country risk. Built 18–
 ## Consequences
 
 - C4 and C5 are closed: the Dashboard and broker pages measure Sharpe and Sortino above the reader's rate.
-- A new rate keeps the answers on screen until the new ones arrive (D-24, project 78 TL-D, `9d2b93448`): the
+- A new rate keeps the answers on screen until the new ones arrive (D-24, project 78 TL-D, `45cab4f2c`): the
   benchmark's row, beta and correlation stay, and the rate-dependent figures move when their answer lands.
 - The correlation and the replay do not read the rate and are not re-asked.
 - The first store wrote a `$state` inside its getter and broke readers inside `$derived`
@@ -85,8 +85,8 @@ a 10-year bond, whose yield also pays for duration and country risk. Built 18–
 - [[domains/signals]] — the rolling risk signals.
 - Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/70_riskNext/plan-phase02RiskNext.prompt.md`
   (RN-21, «A», «A2»), `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/70_riskNext/domande-RISK.md` (Q9, Q9 bis).
-- Commits: `88fd1e14e`, `0286f95a5`, `45132a820`, `43391177e` (RN-21); `724d4fbc1`, `c09de3ccb` («A»); `3da5efd5d` («A2»);
-  `9badf205e` (U25); `9d2b93448` (D-24).
+- Commits: `1becb17ce`, `73e595feb`, `1cf5a902a`, `2ced8be4f` (RN-21); `a9ff29357`, `1a178fae6` («A»); `2861edf08` («A2»);
+  `6a1374df2` (U25); `45cab4f2c` (D-24).
 
 ## Source files
 

@@ -1,5 +1,17 @@
 # 🐳 Installation with Docker (User)
 
+<div class="lf-cloud-offer" hidden data-search-exclude markdown>
+
+!!! tip "This guide is for installing LibreFolio yourself"
+
+    It is free and complete, and your data stays on your computer. You need some practice with Docker and the terminal; updates and backups are up to you.
+
+    **Rather not deal with it?** That is what LibreFolio Cloud is for: the same app, with installation, updates and backups handled by us.
+
+    [Tell me more](https://librefolio.eu/?da=guida){ .md-button .md-button--primary }
+
+</div>
+
 This guide installs LibreFolio with the official pre-built Docker image: the simplest and recommended way to run it at home.
 
 You only need Docker: no Python, Node.js or Pipenv, and nothing to compile.
@@ -201,6 +213,30 @@ Each release is published with these tags:
     ```
 
     Then run `docker compose up -d`: Docker downloads that image and restarts LibreFolio on it. If your `docker-compose.yml` has a fixed `image:` line, without `LIBREFOLIO_IMAGE`, put the tag on that line instead.
+
+---
+
+## 🧠 Memory {: #memory }
+
+LibreFolio needs no memory limit: Docker sets none unless you ask, and neither does the Compose file, so the server takes what it needs.
+
+**If you set a limit, make it at least 2 GB.** Measured in Docker, with invented data:
+
+| What LibreFolio is doing | Memory |
+| --- | --- |
+| Nothing: it waits | about 260 MB |
+| An [AI Export](ai-export/index.md) of 40 assets | about 900 MB on one processor core, 1.1 GB on four or more |
+| A large [Rebalancer](tools/portfolio-rebalancer/index.md) plan: 40 assets, 5 brokers | about 1 GB |
+
+One such job can fill 1 GB, and two at once may need more: Docker may then stop the server.
+
+To set a limit, add this line to the `librefolio` service in `docker-compose.yml`, then run `docker compose up -d`:
+
+```yaml
+services:
+  librefolio:
+    mem_limit: 2g  # optional: without this line there is no limit
+```
 
 ---
 

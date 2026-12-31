@@ -30,7 +30,7 @@ data and show a spinner) is backlog item **N-1**.
 | `riskStore` | `markRiskStale()` marks query and eligibility answers stale and keeps them; the risk catalogs are not marked |
 | `lotsAnalysisStore` | new: the lots analysis is cached per key like the report |
 | `dashboardViewStore` | the Dashboard's currency and broker filter are kept per session |
-| `portfolioMutation` | the signal bus: a successful response is a *write* only when it changed something — a sync counts only if `points_changed`/`events_changed` > 0, so an empty sync and the live-price poll no longer refresh every view (an empty delta is the expected answer after `/prices/current`, [[problems/prices-current-sync-chain-empty-delta]]); `/prices/current` stays a write ([[concepts/prices-current-side-effect]]) but its effect is now "mark stale", not "throw away"; since `fe94bbb19` (09/12/2026) it is a write only when a quote changed since the last one seen ([[problems/live-price-poll-aged-every-cache]]) |
+| `portfolioMutation` | the signal bus: a successful response is a *write* only when it changed something — a sync counts only if `points_changed`/`events_changed` > 0, so an empty sync and the live-price poll no longer refresh every view (an empty delta is the expected answer after `/prices/current`, [[problems/prices-current-sync-chain-empty-delta]]); `/prices/current` stays a write ([[concepts/prices-current-side-effect]]) but its effect is now "mark stale", not "throw away"; since `224631f5a` (09/12/2026) it is a write only when a quote changed since the last one seen ([[problems/live-price-poll-aged-every-cache]]) |
 | «Refresh» (`requestPortfolioRefresh`) | forces report, risk and lots |
 | Session change | `resetPortfolioCache()` forgets everything, in-flight requests included — another account's data is never shown |
 
@@ -55,7 +55,7 @@ The rule is written for the portfolio stores (`mkdocs_src/docs/developer/fronten
 Page Cache") but not in the frontend instructions, and the broker contribution in Broker detail does not follow it.
 `TimeSeriesStore.invalidateAll()` and `entityStore` still clear (N-1).
 
-> 2026-11-07 lint: a first piece of phase 2 landed for the price and rate caches: since `3c5f5140f` (2026-10-17) a price
+> 2026-11-07 lint: a first piece of phase 2 landed for the price and rate caches: since `573c90a07` (2026-10-17) a price
 > catch-up calls `TimeSeriesStore.markStale()` on every asset-price and FX store (`assetPriceStoreRegistry.ts`,
 > `fxStoreRegistry.ts`, driven by `onPricesCaughtUp.ts`): the points stay readable, a page shows them and asks again in
 > background. `invalidateAll()` itself still clears.

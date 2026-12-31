@@ -90,7 +90,7 @@ income on input was rejected: a new 422 outside the project, and a zero income w
 - [[decisions/fifo-v4-cost-allocation-ladder]] — the ladder that now runs after step 0
 - [[entities/fifo-lot-engine]], [[entities/lots-analysis-service]]
 - [[sources/project66-linked-charges-2026-11]]
-- Commits: `caeebf709` (M1), `b8d3d43aa` + `e0d09a837` (M1b), `714b8fb44` + `050c6e2de` (M2), `deee90d87` (M2b)
+- Commits: `b71d60cd9` (M1), `b39c7d57d` + `d209dfb0a` (M1b), `9fc1ff2f2` + `e1cdab5c9` (M2), `71e4a3918` (M2b)
 
 ## Source files
 

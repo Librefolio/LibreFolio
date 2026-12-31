@@ -23,7 +23,7 @@ presentation detail, see the CHANGELOG).
 
 ## Decisions
 
-### Filters on two levels (D-13, D-14, lot B, `be4075027`)
+### Filters on two levels (D-13, D-14, lot B, `9b3803259`)
 
 - A class with its total opens on its asset types, each with its amount and its switch; a class kept in part shows a
   mixed switch, and each panel's title has a switch for everything in it. The request carries `types` beside
@@ -40,7 +40,7 @@ presentation detail, see the CHANGELOG).
   sits in one class only, so a matrix there would say nothing; the backend no longer computes it for Type.
 - FILT-R (02/12): the «Remembered for this page» note is gone; «Remove filters» is drawn only with a filter on.
 
-### Now and History side by side, by measured width (SPLIT, `fde9d025b`, `385a7e584`)
+### Now and History side by side, by measured width (SPLIT, `488003a32`, `1644f4d97`)
 
 - When the results column is at least `SPLIT_MIN_WIDTH = 2 × 328 + 16 = 672` px — two halves as wide as the one chart
   on a phone, plus the gap — «Now» and «History» are drawn side by side and their toggle disappears.
@@ -51,7 +51,7 @@ presentation detail, see the CHANGELOG).
 - Accepted cost: with a wide column each opening of the tab asks twice (first without history, then with, because the
   column exists only after the first answer).
 
-### A double press finds the row (ALLOC-3, `20621568f`)
+### A double press finds the row (ALLOC-3, `3741a1e60`)
 
 - Double-click or double-tap a country on the map or a slice of the pie: the table opens that bucket's row, scrolls to
   it and flashes it (`AllocationTable.reveal(bucket)`). Hovering a row (mouse only) highlights its country or slice.
@@ -61,7 +61,7 @@ presentation detail, see the CHANGELOG).
 - The world map's GeoJSON (about 1 MB) is loaded and registered once per visit by one loader
   (`components/charts/worldMap.ts`), shared by every map.
 
-### A solid class column in the matrix (ALLOC-1, `7ef963b8f`, `f6ebda13e`)
+### A solid class column in the matrix (ALLOC-1, `b6d0e5770`, `369b3984a`)
 
 Scrolled sideways, the class column of Class × Area / Sector is a solid strip: the cells pass under it. The cause was a
 stacking trap, filed as [[problems/sticky-column-painted-over-by-positioned-cells]].

@@ -188,7 +188,7 @@ the why.
   only logged. The per-mailbox limit is deliberately not checked before answering: it would tell anyone registering
   with another person's address whether that mailbox just received emails.
   *2026-11-07 lint: the «10 registration emails an hour» above (and in «Behind a proxy» and the E5b.7 decision) is the
-  count of 22/10. Since `f3a3c1602` (23/10) one per-address counter, `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` (20 an hour
+  count of 22/10. Since `d29df2909` (23/10) one per-address counter, `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` (20 an hour
   by default), is shared by registrations, «send the link again» and «forgot password», and `held` also covers a spent
   hourly budget, with `verification_retry_after_seconds` (docstring of `register` in `backend/app/api/v1/auth.py`).*
 - **Early spend: fixed by lot E-25** (21/10). The verification page spent its link on load, so a mail scanner that
@@ -206,7 +206,7 @@ the why.
   usernames may hold `@`, so login and «forgot password» can land on the wrong account — never a takeover, since the
   link goes to the found account's own address (routed to A: A-21). Since P18 the email half is case-insensitive.
   *2026-11-07 lint: A-21 shipped — a username can no longer contain `@`, and an identifier with `@` is read as an email
-  address first (1.3 CHANGELOG «Security: accounts and sign-in», `3dedef7de`).*
+  address first (1.3 CHANGELOG «Security: accounts and sign-in», `bc429e9c7`).*
 - **Aliases: resolved, with a remainder.** With open registration, `name+tag@` and Gmail's dots let one inbox receive
   up to the instance's hourly budget (backlog E-9, a note below the bar of the final security review, plan «E6.9»,
   16/10); since the night of 17/10 (N62) the per-mailbox limits fold them. Catch-all domains and Fastmail's sub-domain
@@ -263,7 +263,7 @@ Mostly from the plan's «⚠️ Fuori pista» notes (plan 08), each with its sec
   administrator could not reactivate one on a full instance, although its place was already counted. Hence
   `holds_place()`, `place_holders()` and the `holds_place` field, which keeps **Reactivate** usable.
 - **A default changed under prepared tests** («E5b.2»): tests written at night assumed open registration, but since
-  A's `abb2fafdf` a new instance starts in `invite` mode; ten reds said `INVITE_REQUIRED`. The cure was in the tests,
+  A's `c84f6c848` a new instance starts in `invite` mode; ten reds said `INVITE_REQUIRED`. The cure was in the tests,
   a helper that sets `open` in their private database.
 - **jsdom is not a browser** («E5b.2», «E3.8»): `fireEvent.click` reaches a disabled button and Svelte 5's delegated
   handler fires, which no browser allows — assert `toBeDisabled()` without clicking. A jsdom page is always `http:`,
@@ -288,7 +288,7 @@ The developer configured Gmail on a server from the guide; the test email arrive
 - **The logo in every email.** The green header of `templates/layout.html` shows `templates/logo.png`, sent **inside the
   message as an inline attachment** named by `cid:` (`compose_message`: `multipart/alternative`, the HTML part as
   `multipart/related`), with an alternative text so the email reads without images. A `data:` image is blocked by
-  Gmail, and a link to the site would need `LIBREFOLIO_PUBLIC_URL` (`5befc3137`).
+  Gmail, and a link to the site would need `LIBREFOLIO_PUBLIC_URL` (`de3e179b4`).
 - **«`LIBREFOLIO_PUBLIC_URL` is not set» says what to do.** The developer read it as a contradiction: the test email
   had arrived with their address. It is not one: the test email uses the browser's address (the request's host), while
   emailed links come only from `LIBREFOLIO_PUBLIC_URL`, because a request's host is written by whoever sends it
@@ -302,7 +302,7 @@ The developer configured Gmail on a server from the guide; the test email arrive
 
 Also in this lot, the developer asked to reformat the admin manual with more line breaks, more code blocks and much less
 text, **in Italian only** for their review, before translating by hand: an exception to «English is the source» that they
-decided for this round (commits `edcb7d0d1`, `3c645b292`, `6ff1b3056`, «Italian only, for review»). Until the other
+decided for this round (commits `79e2083c3`, `768947927`, `3db17e48a`, «Italian only, for review»). Until the other
 languages follow, `translate-validate` reports structural differences between the Italian and the other languages of
 those pages: expected.
 
@@ -316,7 +316,7 @@ Details, limits and failure policy: [[decisions/email-change-waits-for-confirmat
 
 ## What comes next
 
-- **Integration** (16/10): A's lots A7a, P18 and A-27 entered `dev_release2` (`f1c41cd8e`); E merged them, keeping
+- **Integration** (16/10): A's lots A7a, P18 and A-27 entered `dev_release2` (`4d9c1ce17`); E merged them, keeping
   every line of A's `update_profile` plus E's four additions, and applied E4c on top. E enters after its `all-backend`
   slot.
   *2026-11-07 lint: done — workstream E is in `dev_release2`.*
@@ -330,7 +330,7 @@ Details, limits and failure policy: [[decisions/email-change-waits-for-confirmat
 - **Developer decisions**: the «Confirm» button on `/verify-email`, the message after a held email, the proxy, the instance budget that many mailboxes can drain (since E-9); and the review of the night decisions (the
   hold removed entirely, E-8, the notice-limit compromise, P1 as a `<details>`, N62).
   *2026-11-07 lint: the «Confirm» button shipped (E-25), the held-email message too (E-26, then the wait time of
-  `f3a3c1602`), the proxy as `LIBREFOLIO_CLIENT_IP_HEADER` (E-13), E-8 and N62 are in the code. The drainable instance
+  `d29df2909`), the proxy as `LIBREFOLIO_CLIENT_IP_HEADER` (E-13), E-8 and N62 are in the code. The drainable instance
   budget (E-12) is not marked as decided anywhere checked.*
 - **Backlog «E · Email (fase 01)»**: E-1 and E-5 closed. E-2 (the widened optional type,
   [[problems/generated-client-widens-nullable-scalar]]), E-3 (`ApiError`) and E-6 (the settings tab registry) deferred

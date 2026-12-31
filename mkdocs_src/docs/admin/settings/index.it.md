@@ -100,9 +100,10 @@ Senza messaggi, LibreFolio segnala alcune cose che un amministratore dovrebbe gu
 | Un job dei dati di mercato è fallito tre giri di fila o più | **Impostazioni globali** › **Job di aggiornamento** |
 | Lo spazio usato supera il 90 % del limite | **Impostazioni globali** › **Memoria** |
 | Un ripristino è stato annullato | **Backup** |
+| Nessun backup integro da più di 30 giorni, o nessuno rimasto dopo che un ripristino ha fatto posto | **Backup** |
 
 - 👁️ Aperto quel punto, i suoi pallini si spengono, per te, su ogni dispositivo. Gli altri amministratori tengono i loro.
-- 🔁 Tornano per qualcosa di nuovo: un altro ripristino annullato, fallimenti che ricominciano dopo un giro finito bene, o lo spazio di nuovo sopra la soglia dopo essere sceso sotto.
+- 🔁 Tornano per qualcosa di nuovo: un altro ripristino annullato, fallimenti che ricominciano dopo un giro finito bene, lo spazio di nuovo sopra la soglia dopo essere sceso sotto, o altri 30 giorni senza un backup.
 - 🛡️ Il numero dei controlli di sicurezza è diverso: resta finché non sono risolti.
 
 ---

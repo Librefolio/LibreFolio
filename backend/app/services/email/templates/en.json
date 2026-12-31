@@ -97,5 +97,10 @@
     "reason": "**Your account has no password**, and no other way to sign in.",
     "remedy": "Ask an administrator of this LibreFolio for a link to get back in: your data is still here.",
     "ignore": "If you did not ask for it, you can ignore this email: nothing has changed."
+  },
+  "instance_restored": {
+    "subject": "LibreFolio: a backup was restored",
+    "reason": "**A backup was restored on this instance.** The account with this email address is now the owner and signs in with the password it had in the backup.",
+    "remedy": "If this was not you, or if someone else prepared the backup, choose a new password: open the sign-in page and use “Forgot Password?”. The link comes to this address."
   }
 }

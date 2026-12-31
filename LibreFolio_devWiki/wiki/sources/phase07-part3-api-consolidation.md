@@ -65,7 +65,7 @@ brokers in one batch:
 - **REMOVED**: `GET /transactions/{tx_id}` (replaced by ?ids= filter)
 
 > *2026-11-07 lint*: `POST /transactions/events/suggest` and `POST /transactions/transfers/promote` were removed in
-> 1.3 (`d5e467847`); their replacements are `GET /transactions/event-reconciliation` and `POST /transactions/commit`
+> 1.3 (`4474dede5`); their replacements are `GET /transactions/event-reconciliation` and `POST /transactions/commit`
 > with `promotes[]` — [[decisions/api-routes-removed-without-deprecation]].
 
 ### Deviation 2 — Blocco H: Transfer Semantics (new, emerged in review)

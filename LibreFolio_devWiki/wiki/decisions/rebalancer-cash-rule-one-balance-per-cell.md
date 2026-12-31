@@ -40,7 +40,7 @@ Three rules (`specifica-REB.md` §16.2; journal note `notes/regola-cassa-eseguib
 | R3 | What is left stays where it is | no row: the tie-break «fewer operations» decides |
 
 Instead of one variable per lane, each cell has **one signed integer**, `pool_net` (minor units, positive receives,
-negative sends), and the balances of one currency add up to zero (`constraints/pool.py`, commit `dfc0c9a52`). A number
+negative sends), and the balances of one currency add up to zero (`constraints/pool.py`, commit `0a1399e69`). A number
 is never both positive and negative, so «back and forth» in one currency cannot be written. The lanes stay in the view
 for the replay, the report and the step counter; SCIP holds them at zero and `derive_transfer_quanta` sets them from the
 balances when the candidate is read. The exact replay checks the same rule as `TRANSFER_NO_RELAY`.
@@ -51,7 +51,7 @@ conversion), then purchases. A cycle needs converted money to travel, and R2 for
 removes useless exchanges.
 
 *Since 1.5 the plan can also sell* ([[decisions/rebalancer-invest-and-sell-taxes-in-the-plan]]): what a sale brings counts
-as the cell's own money, so it can travel (`4a0d7538e`). The step counter puts sales right after the deposits, and each next
+as the cell's own money, so it can travel (`3b64f6967`). The step counter puts sales right after the deposits, and each next
 step is the first one the balances can pay.
 
 **A conversion into a cash cell.** Because converted money never travels, a cash entry in another currency can be filled
@@ -70,7 +70,7 @@ with a weight or a minimum, not only towards a purchase. A **maximum alone opens
 - **The PAC has no cash rule.** Its routes are declared by the user, one decision per route, each with a cap; `pool_cells`
   is empty for it, also after SLIP ([[decisions/pac-on-the-common-planner-engine]]). Its «no back and forth» is a
   separate row, C3 (SLIP-A3): of two opposite lanes the model keeps one (SOS1 on the amounts, `constraints/funding.py`),
-  and the replay refuses both used together (`dd74ebb7b`, `92cf1cd20`).
+  and the replay refuses both used together (`f7e19f017`, `6936e3d57`).
 - A lesson of the same diagnosis (lot S1): squared as one long sum, the distance row was expanded into pairwise
   products of integer variables, and cuts on them deduced a false bound at node 1 (the code's docstring says SCIP
   expanded it; the consultant's check of 16/11 found PySCIPOpt's `Expr.__pow__` doing it). The cure in the code: one

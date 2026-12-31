@@ -86,7 +86,7 @@ them once and import again, and the plugin version goes up.
 - Danske Bank: the split bound is `max(15 €, 1 % of the gross)`; outside it the warning stays, with no proposed
   amount (at price 0 it used to propose the whole sum as commission). A foreign price close to parity can be split by
   mistake: an info notice lists the split trades. A withdrawal with a linked tax cannot be merged into a cash transfer
-  (rule 6); the user guide's Danske limits say so (D1c, `d657ec2f5`).
+  (rule 6); the user guide's Danske limits say so (D1c, `6d659f25a`).
 - Directa: the type map tried «provento» before «rit.», so «Rit.provento etf» (the withholding on an income) was
   imported as a positive DIVIDEND; the map now tries «rit.» first and the row is a TAX. A comment claimed the right
   order while the code had the wrong one. Old rows: CHANGELOG line only, by the developer's choice.
@@ -117,7 +117,7 @@ As before, rows already saved are not touched: the CHANGELOG says for which brok
 - [[decisions/import-row-split-legs-sum-to-the-row]] — the wizard's split, whose legs are now born linked
 - [[entities/import-wizard-modal]]
 - [[sources/project66-linked-charges-2026-11]]
-- Commits: `414cd1a3d` (P1a helper), `95de190e5` + `d41acf091` (P1b names and bulk links)
+- Commits: `fa8c4ff15` (P1a helper), `7a628df9a` + `ead58a337` (P1b names and bulk links)
 
 ## Source files
 

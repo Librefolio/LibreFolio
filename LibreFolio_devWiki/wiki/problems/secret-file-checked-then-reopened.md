@@ -33,7 +33,7 @@ moment.
 ## Solution
 
 `read_secret_file(path, label, *, regular_only=False, no_links_under=None)` in `backend/app/config/__init__.py`
-(`114deb4a8`); the backup CLI reads through it (`_read_secret`, `cc44a8221`):
+(`55d58cc52`); the backup CLI reads through it (`_read_secret`, `8f93e9ea3`):
 
 - With either option, **one open** (`O_RDONLY | O_NONBLOCK`, so a FIFO never waits for a writer), and every check made on
   that descriptor (`fstat` for `regular_only`), then the read from the same descriptor.

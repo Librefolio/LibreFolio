@@ -3213,6 +3213,14 @@ def services_backup_owner_kept(verbose: bool = False, test_names: list = None) -
     return run_command(cmd, "Restore owner kept tests", verbose=verbose)
 
 
+def services_backup_owner_password(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the owner of a restored managed instance chosen with their password (lot 161-H1): it stays valid."""
+    print_section("Services: Restore Owner chosen with their password")
+    print_info("Testing: instance_backup/apply.py (OwnerPassword, confirm_restore, _proof_stands, _close_owner_account, record_owner_by_hand, reset_owner_assignment), stage_peek.account_hash, staging.py (OwnerCandidate.has_password)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_owner_password.py", test_names)
+    return run_command(cmd, "Restore owner password tests", verbose=verbose)
+
+
 def services_backup_users_limit(verbose: bool = False, test_names: list = None) -> bool:
     """Test a backup with more active accounts than LIBREFOLIO_MAX_USERS: the check only warns, the confirmation never refuses (lot B5-1k2)."""
     print_section("Backup users limit: the report warns, the confirmation never refuses")
@@ -4623,7 +4631,7 @@ Note: No backend server required.
         "owner-link",
         services_owner_link,
         name="Instance Owner Link (OD-C6)",
-        desc="The confirmation link of the owner's new address and the password link of a restore: in no log line and no repr, whether the email goes or not, the words of an SMTP server that quotes the link masked; account_tokens.sent_at written only after the email went; resend_owner_link: not_managed / no_owner / no_pending_link, then the checks that leave the old link as it was (instance_blocked, email_off, no_public_url, rate_limited), then the old link revoked and a new one of 7 days emailed, smtp_refused / recipient_refused / rate_limited while sending meaning both lost; an error before the commit revokes nothing; an ordinary forgotten-password link, a blocked change and a link for an earlier address do not count; owner_link_status: purpose, sent, expires_at, expired, None exactly when nothing can be sent again",
+        desc="The confirmation link of the owner's new address and the password link of a restore: in no log line and no repr, whether the email goes or not, the words of an SMTP server that quotes the link masked; account_tokens.sent_at written only after the email went; resend_owner_link: not_managed / no_owner / no_pending_link, then the checks that leave the old link as it was (instance_blocked, email_off, no_public_url, rate_limited), then the old link revoked and a new one of 7 days emailed, smtp_refused / recipient_refused / rate_limited while sending meaning both lost; an error before the commit revokes nothing; an ordinary forgotten-password link, a blocked change and a link for an earlier address do not count; owner_link_status: purpose, sent, expires_at, expired, None exactly when nothing can be sent again; owner_email_confirmed: which used link makes it true, one of «forgot password» emailed to the owner included, one printed or made by an administrator never; every place that writes users.email, and that it ends the live password links",
         # PURE: every database is a private file under tmp_path built with create_all; profile and variables set with
         # monkeypatch; the email faked in this process (outbox); no lane DB, no server.
         isolation="pure",
@@ -6454,6 +6462,17 @@ Note: No backend server required.
         tests="StagingReport.owner_marks, keeps_owner truth table → confirm kept / fallback / cli / admin → commit keeps the owner, re-check fails → startup step → real round",
         # PURE: every data directory under tmp_path, real databases at the head made once by alembic in a process of their
         # own (the staging tests' fixtures), real bcrypt hashes at cost 4; A's function a fake. No lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "backup-owner-password",
+        services_backup_owner_password,
+        name="Restore Owner, their password",
+        desc="Lot 161-H1: a restore confirmed from the app of a managed instance by the instance's owner now, with the password of the account chosen, keeps that password. confirm_restore(owner_password=OwnerPassword): the right one records owner_password_proved in restore.json, a yes and nothing of the password or its hash, there or in the log; wrong, an account without a password, whoever is not the owner now, too many attempts: each its own refusal, nothing written; every other refusal comes first and counts no attempt; a password where no owner is chosen is refused. The commit keeps the hash, gives the account the owner's address and mark, deletes its provider links, ends every session and one-time link; a proof that no longer stands (no password, another holder of the address, address unset, account gone) closes the account as before; so does a state without the key. backup pending --recover and user reassign-owner drop the proof. The report's candidates say has_password",
+        tests="Confirm: right / wrong / no password / not the owner / refused for another reason → commit keeps the password or closes it → commands drop the proof → has_password in the report",
+        # PURE: every data directory under tmp_path, real databases at the head made once by alembic in a process of their
+        # own (the staging tests' fixtures), real bcrypt hashes at cost 4. No lane DB, no server, no network.
         isolation="pure",
     )
     add_test(

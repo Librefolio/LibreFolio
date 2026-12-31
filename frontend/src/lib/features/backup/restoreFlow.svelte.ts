@@ -14,7 +14,8 @@
  * - `uploading`: the archive is being sent (`uploadedBytes` of `totalBytes`).
  * - `checking`: the server checks it on a copy; read again every `pollMs`.
  * - `report`: the check ended: its report, restorable or not.
- * - `confirming`, `cancelling`: the request is out.
+ * - `confirming`, `cancelling`: the request is out. With the owner's password the report stays meanwhile (`ownerChecking`):
+ *   a refusal about that password is answered to `confirm()`, for its window, and the state is `report` again.
  * - `pending`: a restore waits for the next start of the server; `errorCode` set when the restart or the cancel failed.
  * - `in_progress`: a start of the server is applying it.
  * - `restarting`: the server was asked to stop; `outcome` says what the page knows.
@@ -51,6 +52,7 @@ import {
     type RestoreUploadOptions,
     type RestoreWaitingCheck,
 } from './backupApi';
+import {OWNER_PASSWORD_KEYS} from './restoreText';
 
 export type RestoreFlowState = 'loading' | 'idle' | 'password' | 'uploading' | 'checking' | 'report' | 'confirming' | 'pending' | 'in_progress' | 'cancelling' | 'restarting' | 'failed';
 export type RestoreFailure = 'status' | 'upload' | 'check' | 'confirm' | 'cancel' | 'restart';
@@ -97,8 +99,9 @@ export interface RestoreApi {
     startCheck(uploadId: string, password?: string): Promise<RestoreStage>;
     getCheck(stageId: string): Promise<RestoreStage>;
     dropCheck(stageId: string): Promise<void>;
-    /** `ownerUserId`: the backup's account that becomes the owner's, on a managed instance (B5-1). */
-    confirm(stageId: string, ownerUserId?: number | null, removableBackups?: string[]): Promise<RestoreStatus>;
+    /** `ownerUserId`: the backup's account that becomes the owner's, on a managed instance (B5-1); `ownerPassword`: its
+     * password in the backup. */
+    confirm(stageId: string, ownerUserId?: number | null, removableBackups?: string[], ownerPassword?: string): Promise<RestoreStatus>;
     cancelPending(): Promise<void>;
     /** `removableBackups`: the kept backups a restore that waits for room may delete (L10). */
     restart(removableBackups?: string[]): Promise<RestoreRestartAccepted>;
@@ -184,6 +187,8 @@ export class RestoreFlowController {
     outcomeStatus = $state<RestoreStatus | null>(null);
     /** A secure backup's password is out to the server: the form waits for its answer. */
     submitting = $state(false);
+    /** A confirmation with the owner's password is out: the report stays on the page, its owner's window waits for the answer. */
+    ownerChecking = $state(false);
     /**
      * The checks waiting for a decision, read with the status while nothing is in hand (C9-6): the card offers to resume or
      * discard each, from any tab or device. Empty while a check or a restore is followed.
@@ -191,6 +196,8 @@ export class RestoreFlowController {
     waiting = $state<RestoreWaitingCheck[]>([]);
 
     report = $derived(this.stage !== null && this.stage.status === 'done' ? (this.stage.report ?? null) : null);
+    /** The report is on the page: read and decided, or waiting in its owner's window for the answer about a password. */
+    reportOpen = $derived(this.report !== null && (this.state === 'report' || this.ownerChecking));
     /** The largest archive the server takes, in megabytes: `0` for no limit, `null` when unknown. */
     limitMb = $derived(this.status?.upload_limit_mb ?? null);
     busy = $derived(this.state === 'loading' || this.state === 'uploading' || this.state === 'checking' || this.state === 'confirming' || this.state === 'cancelling' || this.state === 'restarting' || this.submitting);
@@ -513,32 +520,49 @@ export class RestoreFlowController {
     }
 
     /** Confirm the restore of the checked archive, then ask the server to restart at once (developer decision P8).
-     * `ownerUserId`: the account the owner chose, on a managed instance (B5-1). */
-    async confirm(ownerUserId: number | null = null, removableBackups: string[] = []): Promise<void> {
+     * `ownerUserId`: the account the owner chose, on a managed instance (B5-1).
+     * `ownerPassword`: that account's password in the backup, kept nowhere here. A refusal about it alone is the answer of
+     * this call (a code of `OWNER_PASSWORD_KEYS`), the report still there to try again; `null` in every other case. */
+    async confirm(ownerUserId: number | null = null, removableBackups: string[] = [], ownerPassword: string | null = null): Promise<string | null> {
         const stage = this.stage;
-        if (this.state !== 'report' || stage === null || this.report?.restorable !== true) return;
+        if (this.state !== 'report' || stage === null || this.report?.restorable !== true) return null;
         const generation = this.#next();
         this.state = 'confirming';
+        this.ownerChecking = ownerPassword !== null;
         this.#setError(null, null);
         try {
-            const status = await (removableBackups.length > 0 ? this.#api.confirm(stage.stage_id, ownerUserId, removableBackups) : this.#api.confirm(stage.stage_id, ownerUserId));
-            if (this.#stale(generation)) return;
+            const status = await this.#sendConfirm(stage.stage_id, ownerUserId, removableBackups, ownerPassword);
+            if (this.#stale(generation)) return null;
+            this.ownerChecking = false;
             this.status = status;
             this.stage = null;
             this.#forget();
             this.state = 'pending';
             this.#emit('backup.restore.confirmed', {stage_id: stage.stage_id});
         } catch (error) {
-            if (this.#stale(generation)) return;
+            if (this.#stale(generation)) return null;
             const code = backupFailureCode(error);
+            this.ownerChecking = false;
+            if (ownerPassword !== null && Object.hasOwn(OWNER_PASSWORD_KEYS, code)) {
+                // The window says it, beside the field: no event, whose message would say it a second time.
+                this.state = 'report';
+                return code;
+            }
             if (CHECK_GONE.has(code)) {
                 this.stage = null;
                 this.#forget();
             }
             this.#fail(code, 'confirm');
-            return;
+            return null;
         }
         await this.#restart(generation);
+        return null;
+    }
+
+    /** The confirmation with what it has to say, and nothing more. */
+    #sendConfirm(stageId: string, ownerUserId: number | null, removableBackups: string[], ownerPassword: string | null): Promise<RestoreStatus> {
+        if (ownerPassword !== null) return this.#api.confirm(stageId, ownerUserId, removableBackups, ownerPassword);
+        return removableBackups.length > 0 ? this.#api.confirm(stageId, ownerUserId, removableBackups) : this.#api.confirm(stageId, ownerUserId);
     }
 
     /** Drop the restore waiting for the next start: the server drops its checked copy too (B-17). */

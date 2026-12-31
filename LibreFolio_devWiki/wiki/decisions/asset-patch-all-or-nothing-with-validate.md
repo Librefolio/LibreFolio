@@ -62,7 +62,7 @@ per single price, icon or personal URL of many assets at once. The developer wan
 | `assetFamilyChange` | warning | the type moves to another family (`params.from`, `params.to`) |
 | `profileSourceChanged` | warning | «use the source's value» found the source now gives another value (project 68) |
 
-- **The family of a type, in one place** (`services/assets/type_rules.py`, `d76f8888c`): `ETF_*` → ETF, `CROWDFUND_*` →
+- **The family of a type, in one place** (`services/assets/type_rules.py`, `b7540a013`): `ETF_*` → ETF, `CROWDFUND_*` →
   CROWDFUND, any other type is its own. ETF → ETF_STOCK: no warning; CROWDFUND_REAL_ESTATE → ETF_STOCK, STOCK → BOND:
   warning. A blocked item gets no warning on top. The transaction batch imports the INDEX rule from the same module.
 - **Why every `success` is false on a refused batch:** a caller that still reads only `results[0].success` must not
@@ -78,7 +78,7 @@ per single price, icon or personal URL of many assets at once. The developer wan
 ## Consequences
 
 - Breaking for API clients: the response gained `committed`, `issues`, `warnings`, and a batch no longer half-saves.
-- Four callers adapted (`c2f9ddbae`, `6f0856e92`, `7ddf0404b`, F1): the asset window and the currency-change window
+- Four callers adapted (`a7d818c66`, `a7eb73bf1`, `1ba61e9bb`, F1): the asset window and the currency-change window
   read `committed` (`assertPatchCommitted`, `patchIssueMessage`); the import wizard no longer shows a success toast
   for an unsaved asset (a defect found on the way).
 - The asset window shows the translated issues, including the INDEX block; it shows no warnings (one asset, one

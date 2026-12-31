@@ -38,7 +38,7 @@ developer asked to bring it all home:
 - on risk, signals and PAC: «la matematica comune deve essere ripresa dal modulo, ma per il resto vive bene dovè»
   ("the common math must come from the module, but otherwise they live well where they are").
 
-Workstream T's inventory (plan 43 §1, at `b7055625`) counted about 6 600 lines to move — the portfolio engine (2 837),
+Workstream T's inventory (plan 43 §1, at `8c59a7e6`) counted about 6 600 lines to move — the portfolio engine (2 837),
 the FIFO engine (1 604), Yield on Cost (856), `roi_utils` (437, plus a lazy barrel of 75), `price_resolver` (298),
 `valuation_utils` (26) — plus about 800 lines of pure math inside `lots_analysis_service.py`. The import surface was
 small: about 27 lines in the app, 50 references in 35 test files, 5 in the test runner. One fact decided the
@@ -108,16 +108,16 @@ take the common math from the layer.
 
 ### The method — renames first, the cut second
 
-- **Commit A, `5dcfdec4f`** ("refactor(math): move engines into financial_math"): whole files moved, imports
+- **Commit A, `b212746f9`** ("refactor(math): move engines into financial_math"): whole files moved, imports
   rewritten in 43 files, nothing else. Git sees renames: the portfolio engine changed 12 lines in the move,
   `roi_utils` lost 9 (`ROIResult`, alive only through the deleted barrel's `__all__`).
-- **Commit B, `94901d98a`** ("refactor(math): split engines and lots math"): the sub-modules of `fifo/`,
+- **Commit B, `7728a4d66`** ("refactor(math): split engines and lots math"): the sub-modules of `fifo/`,
   `portfolio/` and `lots/`, 53 files.
 - **Why the order matters**: `git log --follow backend/app/services/financial_math/portfolio/engine.py` still reaches
-  the engine's first commit (`35c61f98b`, 2026-06-19, 39 commits), and a branch that touched a moved file re-applies
+  the engine's first commit (`c05835b7b`, 2026-06-19, 39 commits), and a branch that touched a moved file re-applies
   on the rename. Git does not follow a file split into many: a module carved out by B, such as
   `portfolio/daily_state.py`, starts at B, and its lines are found with `git blame -C -C`. A was committed alone on
-  T's branch; A and B reached `dev_release2` together in train 45 (merge `d0d7e5e9f`).
+  T's branch; A and B reached `dev_release2` together in train 45 (merge `6e6c3cafc`).
 
 ### The guard
 
@@ -142,7 +142,7 @@ take the common math from the layer.
 - **Rules and docs**: D-11 (`.claude/rules/financial-math.md`), the «Financial Math — One Home» table of
   `.claude/rules/backend.md`, one line in `.claude/rules/frontend.md` (all three in `.github` files until 21/12/2026), the new developer page
   `developer/backend/financial_math/index.md` (nav between Scheduler and Risk Engine) and 13 developer pages realigned.
-  The devWiki's 58 «Source files» rows were repointed in `aea95390d`; the old paths left in the prose (T-W1) were
+  The devWiki's 58 «Source files» rows were repointed in `143f2ecfa`; the old paths left in the prose (T-W1) were
   realigned on 2026-10-12 by the step-3 ingest.
 - **Left untouched on purpose**: contract identifiers that contain an old module name —
   `source_ref="portfolio_engine.PortfolioCalculationEngine"`, `Literal["portfolio_engine_market_value"]`,

@@ -42,7 +42,7 @@ A lot knows its brokers: `opening_broker_id`, its custody fragments (one per bro
 
 **The coordinator chose B (02/12):** with A a mixed lot would again give two numbers for one position; J-43 decides.
 
-## Decision (`033f101ec`)
+## Decision (`8abd81930`)
 
 - **Replay whole, scale after.** Scaling the transactions before the engine breaks transfers between different shares
   (the leg out × 0.3 does not match the leg in × 1). The FIFO engine replays whole quantities; the pure module

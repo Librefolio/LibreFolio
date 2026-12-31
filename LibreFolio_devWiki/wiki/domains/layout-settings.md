@@ -18,7 +18,7 @@ Language and theme are user-level preferences, persisted both in the backend (`U
 
 > 2026-11-07 lint: three facts have moved. (1) The sidebar now lists Dashboard, Brokers, Transactions, Tools, Assets,
 > FX, Files and Settings (`frontend/src/lib/components/layout/Sidebar.svelte`), and the footer ticker is gone:
-> `LiveTicker.svelte` was deleted in `cd7b24bb4` (2026-08-05). (2) The theme lives in
+> `LiveTicker.svelte` was deleted in `457c4c3a3` (2026-08-05). (2) The theme lives in
 > `frontend/src/lib/stores/app/themeStore.ts`, a plain module (`applyTheme`, `getStoredThemePreference`,
 > `initThemeListener`; localStorage key `librefolio-theme`); no `themeStore.svelte.ts` exists in the history. (3) The
 > catalogue `frontend/src/lib/i18n/{en,it,fr,es}.json` is generated from `base/` plus one folder per subsystem and per
@@ -85,11 +85,11 @@ graph TD
 ## Known problems / limitations
 
 - [[problems/flag-emoji-windows]] — flag emoji (language selector, currencies) print as letter pairs on Windows, whose emoji font has no flags; resolved by the global flags-only face `'LF Flags'` (`static/lf-flags.css`), which leads every font stack: Apple flags on Apple devices, the self-hosted Noto flags subset elsewhere. ECharts text is not covered yet.
-- [[problems/liveticker-header-crash]] — LiveTicker in `Header.svelte` caused a crash on navigation in early versions; resolved by lifecycle guard. *2026-11-07 lint: the component itself was removed in `cd7b24bb4` (2026-08-05).*
+- [[problems/liveticker-header-crash]] — LiveTicker in `Header.svelte` caused a crash on navigation in early versions; resolved by lifecycle guard. *2026-11-07 lint: the component itself was removed in `457c4c3a3` (2026-08-05).*
 
 ## What comes next
 
-- [[F-092]] Default Language/Currency for New Users — admin sets a system default that pre-fills new user preferences; small addition to the Global Settings page. *Delivered (`e11c096fd`, 2026-07-17) and documented in `admin/settings` (lint 2026-10-12).*
+- [[F-092]] Default Language/Currency for New Users — admin sets a system default that pre-fills new user preferences; small addition to the Global Settings page. *Delivered (`1db8cd456`, 2026-07-17) and documented in `admin/settings` (lint 2026-10-12).*
 - No major structural changes planned — this domain is intentionally stable as the foundation for all other domains.
 
 ## Where this comes from

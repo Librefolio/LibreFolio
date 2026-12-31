@@ -222,6 +222,8 @@
     // resolved dates the requests use, the picker's «min» while «All» waits for its first day, and «All» as the shared
     // steps see it (`dateRange.allPeriod`). The picker is bound to the controller; the page reads these aliases.
     const dateRange = createDateRangeController((rawStart, rawEnd) => void handleDateRangeChange(rawStart, rawEnd));
+    // A chosen badge stays true when the day changes with the page open.
+    onMount(() => dateRange.followToday());
     let dateStart = $derived(dateRange.start);
     let dateEnd = $derived(dateRange.end);
     let isMaxPending = $derived(dateRange.isMaxPending);
@@ -1283,6 +1285,7 @@
      * silence: a failed read keeps what the page shows.
      */
     async function handleUserRefresh() {
+        dateRange.rollToToday();
         markAssetCatalogueStale();
         invalidateFxRoutes();
         await Promise.all([handleRefresh(), applyCatalogueRow().catch(() => false), loadAssetList(), loadFxPairSlugs()]);
@@ -1634,6 +1637,8 @@
             <div class="contents">
                 <DateRangePicker
                     bind:activePreset={dateRange.activePreset}
+                    bind:customWindow={dateRange.customWindow}
+                    bind:drafting={dateRange.drafting}
                     bind:end={dateRange.end}
                     bind:start={dateRange.displayStart}
                     compact={true}

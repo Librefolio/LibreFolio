@@ -21,7 +21,7 @@ Le panneau **Dernières modifications**, en bas de l’onglet, est fermé au dé
 
 - **Quand** — le jour de la modification ;
 - **Données** — l’élément ;
-- **Avant** et **Après** — les deux valeurs, côte à côte ; un tiret lorsqu’il n’y en a pas. Pour les pays et les secteurs, uniquement ceux dont le poids a changé, les trois plus fortes variations, puis combien d’autres, et **Afficher le graphique** fait apparaître, sous la ligne, le même graphique que dans l’[historique](#data-history). Une courte note sous **Après** précise ce que les deux valeurs ne disent pas : *Première valeur lue*, *Saisie à la main*, *Corrigée à la main*, *Laissée vide volontairement*, *Retour à la valeur de …*, *Données de … (avant, de …)* ;
+- **Avant** et **Après** — les deux valeurs, côte à côte ; un tiret lorsqu’il n’y en a pas. Pour les pays et les secteurs, uniquement ceux dont le poids a changé, les trois plus fortes variations, puis combien d’autres, et **Afficher le graphique** fait apparaître, sous la ligne, le même graphique que dans l’[historique](#data-history). Une courte note sous **Après** précise ce que les deux valeurs ne disent pas : *Première valeur lue*, *Saisie à la main*, *Corrigée à la main*, *Laissée vide volontairement*, *Retour à la valeur de …*, *Confirmé par …* (une source lit la valeur que vous aviez saisie à la main), *Données de … (avant, de …)*. Une valeur saisie à la main un autre jour que celui à partir duquel elle vaut indique aussi *Saisi à la main le …* ;
 - **Qui** — la personne qui l’a saisie à la main, ou la source qui l’a fournie, avec son icône ; une valeur déjà présente avant même l’existence du profil s’affiche comme **Système**.
 
 Les valeurs qui changent à chaque lecture (encours du fonds, capitalisation boursière, rendements brut et net, duration modifiée, intérêts courus) n’apparaissent ici que lorsqu’elles ont été saisies à la main, et avec la lecture qui les a remplacées : leurs autres étapes figurent dans leur [historique](#data-history).
@@ -38,7 +38,7 @@ L’icône d’horloge 🕘 ouvre la fenêtre **Historique de** pour un élémen
 
 - Pour un **nombre** (un pourcentage, un montant, une durée…), un graphique depuis le premier jour de l’élément : un signe ouvre chaque nouvelle valeur : un cercle pour une source, un losange pour une valeur saisie à la main, un losange vide pour une valeur d’avant le profil.
 - Pour les **pays** et les **secteurs**, un graphique d’une modification, la plus récente en premier ; cliquez sur une autre ligne du tableau pour voir celle-ci. **Barres** affiche uniquement les entrées dont le poids a changé, la plus forte variation en premier : le poids avant en gris, le poids après dans la couleur de l’entrée, et la différence en points de pourcentage. Dix au départ, puis **Afficher N de plus**. **Aires** affiche tout l’historique, empilé, comme sur le tableau de bord. Une entrée a la même couleur dans les deux graphiques. La fenêtre mémorise votre choix dans ce navigateur. Une part comportant un seul pays ou secteur n’a pas de graphique.
-- En dessous, le même tableau que **Dernières modifications**, avec chaque modification de cet élément, et le même **Oublier**.
+- En dessous, le même tableau que **Dernières modifications**, avec chaque modification de cet élément, dans l’ordre de **Vrai depuis** : une correction du passé reste à son jour. On y trouve le même **Oublier**.
 - Un texte n’a pas de graphique.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">

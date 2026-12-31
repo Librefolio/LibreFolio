@@ -42,11 +42,11 @@ gives today:
 **Always the same plugin, with the new format in a module of its own**; whether the old parser stays depends on
 whether the broker still produces that format.
 
-- **Trade Republic 1.2.0** (lane 73, `27c456290`): option 2. `broker_traderepublic/_transactions_export.py` (a private
+- **Trade Republic 1.2.0** (lane 73, `2867ecef3`): option 2. `broker_traderepublic/_transactions_export.py` (a private
   `_*.py` helper, by the project's rule), `can_parse` accepts either format, `parse` dispatches. The Dutch parser
   stays, with the developer's comment above it: «built on an export found online, not reliable: no real export of
   this layout has ever been checked». Widening it to today's pytr was left out.
-- **XTB 2.0.0** (lane 83, `888fd036b`, 24/11/2026): first option 2 was built (1.1.0, CSV and xlsx with a common row
+- **XTB 2.0.0** (lane 83, `f68b72de7`, 24/11/2026): first option 2 was built (1.1.0, CSV and xlsx with a common row
   loop), then the developer turned it into option 3 the same day: «if XTB no longer exports a CSV, the CSV is not a
   standard» → the CSV reader, its currency note and its sample are removed; a **⚠️ Breaking changes** line in the
   CHANGELOG; transactions already imported from a CSV stay as they are. The old CSV labels stay in `TYPE_MAPPINGS` as
@@ -93,7 +93,7 @@ sample (copied from Export-To-Ghostfolio) was first replaced by a synthetic one,
   ([[decisions/brim-maturity-labels-by-data-origin]]).
 - Lesson recorded by lane 73: a sample in our repository may come from a third-party tool, not from the broker. Before
   extending a plugin, check where its sample came from.
-- The fee and tax legs of the Trade Republic export were linked to their booking later (1.3.0, `986ba64ab`, project
+- The fee and tax legs of the Trade Republic export were linked to their booking later (1.3.0, `6b6193cd4`, project
   66): see [[decisions/linked-charges-child-to-parent]].
 
 ## Source files

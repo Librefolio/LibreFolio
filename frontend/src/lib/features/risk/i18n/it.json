@@ -160,7 +160,8 @@
             "trackingError": "Quanto i rendimenti dell'asset si scostano da quelli del benchmark, giorno per giorno: la dispersione della differenza, annualizzata.",
             "informationRatio": "La differenza media dal benchmark divisa per la sua dispersione, annualizzata: quanto è stato regolare lo scarto. Un trattino quando lo scarto non è mai variato.",
             "sharpeWithRate": "Quanto rendimento medio annuo sopra il tasso privo di rischio per ogni unità di volatilità: il compenso per il rischio preso, salite e cadute insieme.",
-            "sortinoWithRate": "Quanto rendimento medio annuo sopra il tasso privo di rischio per ogni unità di oscillazione sotto quel tasso: guarda solo le cadute sotto il tasso, non le salite."
+            "sortinoWithRate": "Quanto rendimento medio annuo sopra il tasso privo di rischio per ogni unità di oscillazione sotto quel tasso: guarda solo le cadute sotto il tasso, non le salite.",
+            "expectedReturnUnderAYear": "Rendimento annualizzato: la media del periodo scelto, riportata a un anno. Il periodo è più corto di un anno, quindi è una proiezione e non quanto l'asset ha reso davvero: può anche scendere sotto −100 %."
           },
           "axisReturn": "Rendimento medio annuo",
           "period": {

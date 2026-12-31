@@ -716,27 +716,20 @@ def calculate_twrr(
 ) -> TWRRPoint:
     """Time-Weighted Rate of Return (TWRR).
 
-    Algorithm:
-    1. Identify external cash flow dates.
-    2. nav_snapshots MUST include a NAV for every CF date AND the final date.
-    3. For each sub-period [V_start, V_end]:
-       - On a CF date: HPR = (V_end_pre_cf - V_start) / V_start
-         where V_end_pre_cf = V_end_snapshot - CF_amount  (undo the CF)
-       - Without CF: HPR = (V_end - V_start) / V_start
-    4. Compose geometrically: TWRR = Π(1 + HPR_i) - 1.
-
-    Sub-periods where V_start == 0 are skipped (no prior investment).
+    The last point of :func:`calculate_twrr_period_series`, rounded: the returns of the sub-periods between one snapshot and
+    the next, compounded, TWRR = Π(1 + HPR_i) - 1. What a sub-period returns, the one that starts from zero included, is
+    said in :func:`_sub_period_return`.
 
     Args:
-        nav_snapshots: Chronologically ordered NAV snapshots. Must include
-            one snapshot per CF date and one at the end of the measurement period.
+        nav_snapshots: NAV snapshots, up to the end of the measurement period. A flow on a day without
+            one counts on the next (:func:`flows_by_snapshot_date`).
         cash_flows: External deposits/withdrawals (sign convention: deposit < 0).
 
     Returns:
         TWRRPoint(date=last_snapshot_date, twrr=result)
 
     Raises:
-        ValueError: if fewer than 2 nav_snapshots are provided.
+        ValueError: with fewer than 2 nav_snapshots, or fewer than 2 whose value is known.
     """
     if len(nav_snapshots) < 2:
         raise ValueError("TWRR requires at least 2 NAV snapshots (start and end).")

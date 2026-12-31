@@ -40,7 +40,7 @@ A three-area documentation audit conducted on 2026-06-18, covering: (1) Transact
 - **New BRIM parser**: `Doubleword.ai` (generic CSV) added as new BRIM provider for imported AI-generated transaction data.
   *2026-11-07 lint*: wrong at ingest — no BRIM plugin of that name ever existed (`backend/app/services/brim_providers/`),
   and the three audit files do not mention it. Doubleword.ai is the cloud LLM provider of the Aphra translation pipeline
-  (`b99ef7c87`; `mkdocs_src/docs/developer/docs/translation-pipeline/configuration.md`, «Cloud mode»).
+  (`22bee2359`; `mkdocs_src/docs/developer/docs/translation-pipeline/configuration.md`, «Cloud mode»).
 - `lf-screenshot-carousel`: custom CSS/JS carousel for MkDocs documentation pages. Responsive, 3D cover-flow for 3+ items, 180° flip for 2-item carousels. Used in Gallery pages and transaction docs.
 - MkDocs Mermaid: ELK layout now standard for all new diagrams.
   *2026-11-07 lint*: no longer true on the release branch — since the docs serve their own pinned Mermaid copy (30/10)

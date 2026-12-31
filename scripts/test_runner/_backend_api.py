@@ -1072,6 +1072,14 @@ def api_backup_owner_kept_app(verbose: bool = False, test_names: list[str] | Non
     return run_command(cmd, "Restore owner kept, administrators' API tests", verbose=verbose)
 
 
+def api_backup_owner_password(verbose: bool = False, test_names: list[str] | None = None) -> bool:
+    """Run the tests of the owner chosen with their password through the administrators' routes (161-H1), and its limit."""
+    print_section("Restore Owner chosen with their password, Administrators' API")
+    print_info("Testing: POST /backup/restore/stage/{id}/confirm with owner_password, its refusals, the limit on wrong passwords shared with verify-password, has_password and may_use_password in the report")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_backup_owner_password_api.py", test_names)
+    return run_command(cmd, "Restore owner password, administrators' API tests", verbose=verbose)
+
+
 def api_await_restore_mode(verbose: bool = False, test_names: list[str] | None = None) -> bool:
     """Run the «awaiting restore» mode's API tests: refuse_when_awaiting_restore, its allowed set, ready/instance/wake/panel status (H-62, §6)."""
     print_section("Awaiting Restore Mode API")
@@ -1956,6 +1964,18 @@ Tests for REST API endpoints (server auto-started):
         # PURE: an app of the test holds backup_router (get_current_user overridden), data directories under tmp_path, real
         # archives from the staging tests' alembic database; no lane server, DB or network is reached (the api category still
         # starts the lane's backend around it).
+        isolation="pure",
+    )
+    add_test(
+        api,
+        "backup-owner-password",
+        api_backup_owner_password,
+        name="Restore Owner, their password",
+        desc="Lot 161-H1, the administrators' routes on a managed instance: the confirmation with owner_password is 202 with the same RestoreStatus and restore.json records the proof; 400 owner_password_wrong, 409 owner_no_password, 403 owner_password_not_owner (the same answer for any password), 422 out of shape, none repeating the password; ten wrong ones per signed-in account and address in fifteen minutes, then 429 TOO_MANY_ATTEMPTS with Retry-After, the right one included; one count with verify-password, which nothing empties (a right password for another account, a sign-in, a new name); the address's limit counts too, the sign-in stays open; what is refused for another reason counts nothing; self-hosted: verify-password as before, a password at the confirmation refused; the report's has_password and may_use_password; the documented responses",
+        tests="Confirm with the password → refusals → the limit, shared and never emptied → self-hosted as before → the report → the schema",
+        # PURE: an app of the test holds backup_router (get_current_user overridden), data directories under tmp_path, real
+        # archives from the staging tests' alembic database, fresh limiters on a fake clock; no lane server, DB or network is
+        # reached (the api category still starts the lane's backend around it).
         isolation="pure",
     )
     add_test(

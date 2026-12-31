@@ -34,7 +34,7 @@ reversed, not patched.
 
 ## Decision
 
-Option 2 (lane 80B, RSK-F, `f2007f662`). A filter reaches the report after a 2-second debounce and after the load; until
+Option 2 (lane 80B, RSK-F, `255e0e036`). A filter reaches the report after a 2-second debounce and after the load; until
 then the `summary` on screen — the net worth the panel uses as `scopeValue`, and the positions — still belongs to the
 old scope. A panel following the filter would put the money of one scope beside the percentages of another. This is the
 same pattern as `targetCurrency={appliedCurrency}`, which the tab already used.
@@ -60,7 +60,7 @@ same pattern as `targetCurrency={appliedCurrency}`, which the tab already used.
 ## Links
 - [[features/F-111]] — the Risk tab; [[features/F-054]] — the Dashboard.
 - [[decisions/broker-page-is-a-portfolio-view]] — the whole-broker amounts of the broker page.
-- Commits: `f2007f662` (fix), `22b55bf72` (docs); merged with `7f723f6a8`.
+- Commits: `255e0e036` (fix), `b6a2df998` (docs); merged with `54e9ba0af`.
 - Source: the lane checkpoint `80B-RSK-F-CHECKPOINT.md` (coordinator's notes, outside the journal).
 
 ## Source files

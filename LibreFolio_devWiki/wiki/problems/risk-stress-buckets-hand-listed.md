@@ -25,7 +25,7 @@ is simply wrong. The hand-written list sat one layer above the backend's gate, w
 
 ## Solution
 
-`5f50a2a21` («fix(risk): derive the stress buckets from the AssetType enum»): every bucket an `asset_class` shock can
+`996edbcb2` («fix(risk): derive the stress buckets from the AssetType enum»): every bucket an `asset_class` shock can
 name now comes from the backend enum itself, pinned by `stressBuckets.test.ts`.
 
 **2026-11-17 (RN-17 c)**: the list, its uniform shock and their test left with the legacy Asset Detail panel, their

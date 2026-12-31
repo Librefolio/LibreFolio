@@ -45,16 +45,16 @@ Sterling». Cross-check on one day: GBP/USD 1.3416 ÷ EUR/USD 1.1204 = 1.197, th
 
 ## Solution
 
-Wave 0 of project 75, merged into `dev_release2` on 16/11/2026 (`0a35190cd`).
+Wave 0 of project 75, merged into `dev_release2` on 16/11/2026 (`e84ace09a`).
 
-- `8cb9bfc69` — each FRED series declares its direction (`FredQuote.USD_PER_UNIT` or `UNITS_PER_USD`, in
+- `f05da0f5f` — each FRED series declares its direction (`FredQuote.USD_PER_UNIT` or `UNITS_PER_USD`, in
   `FredSeries`); the plugin returns «1 base = rate quote» and the service normalises the pair. Three series were added
   (MYR, LKR, VES). VES starts on 04/10/2021 (`first_day`), because `DEXVZUS` joins three units of the bolívar and only
   the last one is VES. `test_fx_fed_quotes.py` pins the direction of every series.
-- `2132d68f7` — BOE reads `_iadb-fromshowcolumns.asp?csv.x=yes`, starts no earlier than 1963, reads EUR from
+- `5fab8139b` — BOE reads `_iadb-fromshowcolumns.asp?csv.x=yes`, starts no earlier than 1963, reads EUR from
   `XUDLERS`, and `_check_csv()` refuses any answer whose first line is not `DATE,<series>`: an HTML page becomes an
   `FXServiceError`, never stored data. `test_fx_boe_quotes.py` pins it.
-- `943d14333`, `7271aaa3e` — a provider note now has a level, `warning_level` (`"warning"` ⚠️ or `"info"` ℹ️). FED uses
+- `58e1bd9f4`, `994908619` — a provider note now has a level, `warning_level` (`"warning"` ⚠️ or `"info"` ℹ️). FED uses
   `info`: its rates are daily, one per US business day, but the Federal Reserve publishes them once a week, on
   Mondays, so the latest FED rate can be up to about 10 days old. This is a fact to know, not a defect.
 

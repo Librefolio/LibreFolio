@@ -94,7 +94,8 @@ case of (f), a copy that cannot be removed, before B-31; those of (o) before B-3
     sessions only, whatever the clock says.
 (j) §7, §10 The startup steps: ``pending-restore`` between ``tool-catalog`` and ``data-directories``; ``serving-lock``
     after ``data-directories`` and before ``risk-scenarios`` and ``database`` (held before any data is read);
-    ``restore-commit`` between ``global-settings`` and ``provider-prewarm``, and after ``admin-bootstrap`` (decision N57:
+    ``restore-commit`` between ``global-settings`` and ``provider-prewarm``, after ``database``, whose migrations add the
+    columns it reads, and after ``admin-bootstrap`` (decision N57:
     a bootstrap that fails on the restored data still rolls the restore back at the next start); each reaches
     ``app_lifespan.<its function>`` when its awaitable runs, once, without arguments, off the event loop. Lot B4b, N66:
     ``backup-leftovers`` after ``restore-commit``, the leftovers of killed runs removed once the restore is settled, by a
@@ -1397,6 +1398,8 @@ def test_confirm_writes_a_pending_state_from_the_report_atomically_and_privately
         # No restore before this one whose owner still has no account.
         "owner_owed": None,
         "undone": None,
+        # 161-H1: only the app, for an owner named with their password.
+        "owner_password_proved": False,
     }
     assert state.model_dump() == expected, f"the state of a confirmed restore: {state.model_dump()}"
     written = state_file(instance.root)
@@ -3525,6 +3528,8 @@ STATE_FIELDS = {
     "stuck_backups",
     "owner_owed",
     "undone",
+    # 161-H1: a yes, never the password nor its hash (``test_backup_owner_password.py``).
+    "owner_password_proved",
 }
 #: How SQLAlchemy stores a datetime in SQLite: UTC, no offset, always six digits of microseconds.
 SQLALCHEMY_DATETIME = "%Y-%m-%d %H:%M:%S.%f"
@@ -4202,6 +4207,7 @@ def test_the_restore_steps_stand_where_the_contract_puts_them():
     assert_in_relative_order(app_lifespan.STARTUP_STEPS, ("pending-restore", "data-directories", "serving-lock", "risk-scenarios"))
     assert_in_relative_order(app_lifespan.STARTUP_STEPS, ("serving-lock", "database"))
     assert_in_relative_order(app_lifespan.STARTUP_STEPS, ("global-settings", "restore-commit", "provider-prewarm"))
+    assert_in_relative_order(app_lifespan.STARTUP_STEPS, ("database", "restore-commit"), why="the commit reads columns that a copy of an earlier version gains only with the migrations (account_tokens.sent_at)")
     assert_in_relative_order(
         app_lifespan.STARTUP_STEPS,
         ("admin-bootstrap", "restore-commit"),
@@ -4212,7 +4218,7 @@ def test_the_restore_steps_stand_where_the_contract_puts_them():
         ("restore-commit", "backup-leftovers"),
         why="the leftovers are removed once the restore is settled; after restore-commit a step that raises would stop every start, so this one never raises (N66)",
     )
-    print_success("tool-catalog < pending-restore < data-directories < serving-lock < risk-scenarios; serving-lock < database; global-settings < restore-commit < provider-prewarm; admin-bootstrap < restore-commit; restore-commit < backup-leftovers")
+    print_success("tool-catalog < pending-restore < data-directories < serving-lock < risk-scenarios; serving-lock < database < restore-commit; global-settings < restore-commit < provider-prewarm; admin-bootstrap < restore-commit; restore-commit < backup-leftovers")
 
 
 @pytest.mark.asyncio
@@ -5421,15 +5427,15 @@ def state_owner_is(root: Path, user_id: int) -> None:
     path.write_text(json.dumps(record), encoding="utf-8")
 
 
-def committed_after(apply: Any, instance: Instance, *, via: str = "admin", owner_user_id: int | None = None, before_apply: Callable[[], None] | None = None, before_commit: Callable[[], None] | None = None) -> tuple[Any, list[dict[str, Any]]]:
-    """The instance's restore confirmed (via ``via``, naming ``owner_user_id``), applied and committed as a start does;
+def committed_after(apply: Any, instance: Instance, *, via: str = "admin", owner_user_id: int | None = None, before_apply: Callable[[], None] | None = None, before_commit: Callable[[], None] | None = None, **confirmed: Any) -> tuple[Any, list[dict[str, Any]]]:
+    """The instance's restore confirmed (via ``via``, naming ``owner_user_id``, with ``confirmed``), applied and committed as a start does;
     ``before_apply`` run once it is confirmed, ``before_commit`` once it is applied. The state, and what the commit
     logged (its canary left out)."""
     by = CONFIRMED_BY if via == "admin" else via
     if owner_user_id is None:
         apply.confirm_restore(instance.stage_id, confirmed_by=by, confirmed_via=via, data_dir=instance.root, now=instance.confirm_at)
     else:
-        apply.confirm_restore(instance.stage_id, confirmed_by=by, confirmed_via=via, owner_user_id=owner_user_id, data_dir=instance.root, now=instance.confirm_at)
+        apply.confirm_restore(instance.stage_id, confirmed_by=by, confirmed_via=via, owner_user_id=owner_user_id, data_dir=instance.root, now=instance.confirm_at, **confirmed)
     if before_apply is not None:
         before_apply()
     boot = never_ran(apply)

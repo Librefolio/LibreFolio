@@ -56,7 +56,7 @@ and the idle `hover:` sits in the idle branch, so the two never meet on the elem
 {isOpen ? 'ring-2 ring-lf-focus border-lf-focus' : disabled || loading ? 'border-lf-subtle' : 'border-lf-input hover:border-lf-input-hover'}
 ```
 
-The rule was sent to the sub-agent while it was writing the lot, and it went into the body of I1's commit (`3e90b48d8`).
+The rule was sent to the sub-agent while it was writing the lot, and it went into the body of I1's commit (`c5bc2635d`).
 
 Where a state must win over a colour that a **caller** adds, the state can be a variant: a base `border-*` passed in by
 the caller can never beat it. The input lot, still a draft when this page was written, puts the error border of
@@ -78,7 +78,7 @@ The balance is fragile. When that caller moves to a role whose name sorts first 
 `border-lf-raised`), the modal's default border will win instead. The caller then needs a modal variant prop, or the
 modal must stop setting a default border colour on that path. This is recorded in T's backlog (TC-10, «da rivedere»).
 
-2026-11-07 lint: done the variant way the same day. Since `1ed424af3` (16/10) `ModalBase` has a `tone` prop:
+2026-11-07 lint: done the variant way the same day. Since `b49148949` (16/10) `ModalBase` has a `tone` prop:
 `tone="danger"` draws `border-2 border-lf-danger-line`, otherwise `border border-lf-raised`, as two branches of one
 ternary; `AssetCurrencyChangeModal` passes `tone="danger"` and no longer sets its border through `contentClass`.
 
@@ -100,8 +100,8 @@ No wrong colour shipped: the problem was caught on the first lot that met it, be
 | Role | Path |
 |------|------|
 | The fix: open, disabled and idle borders in one ternary | `frontend/src/lib/components/ui/select/SimpleSelect.svelte` |
-| Border and text as classes, so a caller's `contentClass` can win; the `tone` prop since `1ed424af3` | `frontend/src/lib/components/ui/modals/ModalBase.svelte` |
-| A caller passing a border through `contentClass` (`tone="danger"` since `1ed424af3`) | `frontend/src/lib/features/assets/AssetCurrencyChangeModal.svelte` |
+| Border and text as classes, so a caller's `contentClass` can win; the `tone` prop since `b49148949` | `frontend/src/lib/components/ui/modals/ModalBase.svelte` |
+| A caller passing a border through `contentClass` (`tone="danger"` since `b49148949`) | `frontend/src/lib/features/assets/AssetCurrencyChangeModal.svelte` |
 | The `dark` custom variant | `frontend/src/app.css` |
 | The rule: one property, one ternary (rule 4) | `.claude/skills/design-system/SKILL.md`, named by `.claude/skills/theme-roles/SKILL.md` |
 | Tailwind version | `frontend/package.json` |

@@ -41,6 +41,7 @@ import fr from '$lib/i18n/fr.json';
 import es from '$lib/i18n/es.json';
 import {schemas} from '$lib/api/generated';
 import {ERROR_KEYS} from './restoreText';
+import * as restoreText from './restoreText';
 
 const CATALOGUES: Record<string, unknown> = {en, it: itCatalogue, fr, es};
 const LANGUAGES = Object.keys(CATALOGUES);
@@ -586,5 +587,51 @@ describe('the status 500 — the restart page says the state of the restore cann
 
     it('positive control: the scan finds backup.restore.restart.stateUnreadable in RestartOverlay.svelte', () => {
         expect(namedKeys(source('RestartOverlay.svelte')).keys).toContain('backup.restore.restart.stateUnreadable');
+    });
+});
+
+// =====================================================================================================================
+// The owner chosen with the password of the backup (written red first)
+// =====================================================================================================================
+
+/*
+ * The words of the owner's window and of the report when whoever confirms may use the password, each a message of the four
+ * catalogues with exactly these placeholders. `restoreText.ts` holds, in `OWNER_PASSWORD_KEYS`, the four refusals that window
+ * shows, each with its words: the limit on wrong passwords is worded as everywhere in the app, and an account without a
+ * password as the line of that account. The scan proves that somebody reads each key.
+ */
+describe('the owner chosen with the password of the backup: its words', () => {
+    const WORDS: Array<[string, string[], string]> = [
+        ['backup.ownerChoice.introPassword', [], 'OwnerChoiceModal.svelte'],
+        ['backup.ownerChoice.passwordLabel', ['username'], 'OwnerChoiceModal.svelte'],
+        ['backup.ownerChoice.keepsNotice', ['email', 'username'], 'OwnerChoiceModal.svelte'],
+        ['backup.ownerChoice.noPassword', [], 'OwnerChoiceModal.svelte'],
+        ['backup.ownerChoice.havePassword', [], 'OwnerChoiceModal.svelte'],
+        ['backup.ownerChoice.withoutPassword', ['username'], 'OwnerChoiceModal.svelte'],
+        ['backup.ownerChoice.wrongPassword', ['username'], 'restoreText.ts'],
+        ['backup.restore.errors.owner_password_not_owner', [], 'restoreText.ts'],
+        ['settings.tooManyPasswordAttempts', [], 'restoreText.ts'],
+        ['backup.restore.report.ownerSignInPassword', [], 'RestoreReportModal.svelte'],
+    ];
+
+    it.each(WORDS)('%s names %j in the four catalogues, and %s reads it', (key, placeholders, file) => {
+        expectMessage(key);
+        expect(placeholdersOf(messageOf(en, key) as string)).toEqual(placeholders);
+        expect(namedKeys(source(file)).keys, `${file} does not name it: a sentence nobody sees`).toContain(key);
+    });
+
+    it('OWNER_PASSWORD_KEYS: the four refusals the window shows, each with its words', () => {
+        expect((restoreText as unknown as {OWNER_PASSWORD_KEYS?: Record<string, string>}).OWNER_PASSWORD_KEYS).toEqual({
+            owner_password_wrong: 'backup.ownerChoice.wrongPassword',
+            TOO_MANY_ATTEMPTS: 'settings.tooManyPasswordAttempts',
+            owner_no_password: 'backup.ownerChoice.withoutPassword',
+            owner_password_not_owner: 'backup.restore.errors.owner_password_not_owner',
+        });
+    });
+
+    it('OwnerChoiceModal.svelte: every key it names is a message of the four catalogues, with the same placeholders in each', () => {
+        const {keys} = namedKeys(source('OwnerChoiceModal.svelte'));
+        expect(keys, 'positive control: a key of today').toContain('backup.ownerChoice.title');
+        for (const key of keys) expectMessage(key);
     });
 });

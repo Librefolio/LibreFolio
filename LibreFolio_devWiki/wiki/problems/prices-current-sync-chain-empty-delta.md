@@ -54,7 +54,7 @@ Remove the silent-sync detour. Use **one** endpoint per responsibility:
 Landed in I-bis #24 v4 (2026-04-24).
 
 2026-11-07 lint: the HTTP method was always `POST` (it was written `GET` here). `pollCurrentPriceOnce` is gone from
-the page: the detail's live code moved to `assetDetailLive.svelte.ts` (`21ae23fd8`, 16/10), where one poll,
+the page: the detail's live code moved to `assetDetailLive.svelte.ts` (`af6e1e3d4`, 16/10), where one poll,
 `#pollLivePriceOnce`, sends one `/current` request every 30 s through `startActivePolling` (`305850522`, decision 31)
 and feeds both the price summary and the chart's last point; the comment against a silent `/sync` moved with it.
 

@@ -34,7 +34,7 @@ at a 1310 px viewport, and the asset detail's by up to 11.8 px at 1210 px
 
 ## Solution
 
-`25b453fbe` («fix(layout): Spanish toolbar no longer overflows», train 72): `denseRow` from 950 to 990 on the
+`ef4d64aa2` («fix(layout): Spanish toolbar no longer overflows», train 72): `denseRow` from 950 to 990 on the
 Dashboard (below its `oneRow`, 1000) and from 850 to 890 on the asset detail — margins of 22 and 21.2 px over the
 measured need. `front-utility toolbar-width-sweep` for Spanish was red before (2 failed) and green after; the full
 sweep passed 15 of 15, and the served bundle was checked for the new values.
@@ -47,14 +47,14 @@ sweep passed 15 of 15, and the served bundle was checked for the new values.
   as the scrollbar gutter, before suspecting the code.
 - 48-1, the AI Export button padded wider than its neighbours in the same bar, was closed in 1.3 by workstream Y,
   lot Y8 (2026-10-15): its trigger and the Dashboard's `sync-button` beside it now use `gap-1.5 px-2.5`, like the
-  toolbars of the asset, broker and FX pages. V-19 itself is closed in the backlog (`365d0ce55`).
+  toolbars of the asset, broker and FX pages. V-19 itself is closed in the backlog (`67636e77d`).
 
 ## Source files
 
 | Role | Path |
 |------|------|
 | Dashboard thresholds (at the time) | `frontend/src/routes/(app)/dashboard/+page.svelte` |
-| Dashboard thresholds since 04/11 (`denseRow: 990`, the `portfolio` scope; `90dad9c25`) | `frontend/src/lib/features/portfolio-view/portfolioScopeProfile.ts` |
+| Dashboard thresholds since 04/11 (`denseRow: 990`, the `portfolio` scope; `e709de583`) | `frontend/src/lib/features/portfolio-view/portfolioScopeProfile.ts` |
 | Asset detail thresholds | `frontend/src/routes/(app)/assets/[id]/+page.svelte` |
 | Plan 48 (step 5, the correction) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/48_uiPolish/plan-phase00UiPolish.prompt.md` |
 | Backlog (V-19, 48-1) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/BACKLOG_POST_1.2.md` |

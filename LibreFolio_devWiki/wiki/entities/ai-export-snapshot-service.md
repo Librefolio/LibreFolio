@@ -88,7 +88,7 @@ Strict request
 - Temporal policy lives under `temporal/`; `telemetry.py` contains only canonical
   JSON and chars/4 estimation.
 - Registry/composer defaults and the public catalog are shared. The response statistics and other fields no reader used
-  were removed in 1.5 (`46c975862`).
+  were removed in 1.5 (`7c783ec00`).
 - The frontend catalog intersects local presentation definitions with the backend catalog and fails closed before requesting or rendering a snapshot.
 
 ## Security and Failure Model

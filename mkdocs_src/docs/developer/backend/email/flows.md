@@ -143,13 +143,16 @@ The work, in this order:
    cannot go;
 5. the per-mailbox limit, hit;
 6. `create_password_reset()`: a new link, valid 30 minutes, which revokes the account's earlier live reset links, by
-   now only those of earlier requests;
+   now only those of earlier requests. Its first write takes SQLite's write lock, and the account is read again: what
+   follows uses the address it has now, even if it changed since step 1;
 7. the per-account limits counted again inside the write transaction, the new link included: of two requests that
    passed the first count together, the second sees the first one's link and rolls back (SQLite writes one at a time);
 8. a unit of the per-address counter (`address_budget_hit()`): a counter filled since the admission rolls back, and
    nothing is kept;
 9. the commit, then the email, to the account's address in its language. If it does not go out, whatever the reason,
-   the new link is revoked: it reached nobody.
+   the new link is revoked: it reached nobody;
+10. for the recorded owner of a managed instance, `mark_link_sent()` writes the link's `sent_at`: once used, the link
+    [confirms their address](../../architecture/access_control/admin_api.md#owner-email-confirmed).
 
 ### 🔐 An Account That Cannot Use a Password {: #flow-forgot-provider }
 
@@ -173,7 +176,7 @@ It has none, or `password_login` closes it. A reset link would be useless, so `_
 | `FORGOT_BY_IDENTIFIER`: 3 requests an hour | The identifier stripped and case-folded, whether an account matches or not | 429 `EMAIL_RATE_LIMITED` |
 | The hourly budget of the instance | `budget_status()`, peeked at the admission and again in the work: the email spends its unit | 429 `EMAIL_RATE_LIMITED` at the admission; nothing sent in the work |
 | `FORGOT_BY_MAILBOX`: 3 emails an hour | The account's address through [`mailbox_budget_key()`](limits.md#mailbox-key), the aliases of one mailbox together, whatever account gives it | Nothing sent, in silence: the answer was already 202 |
-| One email every 5 minutes, 3 an hour (`RESET_EMAIL_MIN_INTERVAL`, `RESET_EMAILS_PER_HOUR`) | The account's reset links created in the last hour, whoever created them, counted again inside the write transaction | Nothing sent, in silence |
+| One email every 5 minutes, 3 an hour (`RESET_EMAIL_MIN_INTERVAL`, `RESET_EMAILS_PER_HOUR`) | The account's reset links created in the last hour, whoever created them, counted again inside the write transaction. [The row that was never a link](../../architecture/security/account-tokens.md#unproved-address) does not count | Nothing sent, in silence |
 
 - **One count for the instance.** The limiters are [`StoredWindowLimiter`s](limits.md#attempt-store), like the budget:
   every process shares them and a restart keeps them. The per-account limits read the database.

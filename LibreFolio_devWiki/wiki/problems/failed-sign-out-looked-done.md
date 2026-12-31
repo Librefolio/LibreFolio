@@ -35,7 +35,7 @@ Do not show a change of server state as done until the server has said so, least
 
 ## Impact
 
-Fixed in 1.5 (`ba2b5211e` and the screens after it).
+Fixed in 1.5 (`c8afd2328` and the screens after it).
 
 ## Source files
 

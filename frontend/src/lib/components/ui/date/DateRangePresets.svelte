@@ -10,6 +10,7 @@
     import {buttonClasses} from '$lib/components/ui/button/buttonClasses';
     import type {LayoutMode} from '$lib/utils/layout/responsiveLayout.svelte';
     import CompactDurationBadge from './CompactDurationBadge.svelte';
+    import {MAX_CUSTOM_AMOUNT} from './datePresets';
     import type {Granularity, QuickPreset} from './DateRangePicker.svelte';
 
     interface Props {
@@ -405,7 +406,7 @@
             options={granularitySelectOptions}
             customLabel={$_('common.custom')}
             min={1}
-            max={999}
+            max={MAX_CUSTOM_AMOUNT}
             buttonTestId="date-preset-custom"
             amountTestId="date-range-custom-amount"
             onapply={onCustomApply}

@@ -270,7 +270,7 @@ async def _run(directory: Path, start: date | None) -> _Scenario:
         _clear_portfolio_caches()
         async with AsyncSession(engine, expire_on_commit=False) as session:
             # The service's own engine call (get_report, step 1): from t=0, to the window's end, candles and funding on
-            result = await PortfolioCalculationEngine(session).calculate(user_id=user_id, broker_ids=None, date_from=None, date_to=END, target_currency=EUR, include_candles=True, include_acquisition_funding=True, period_start=None)
+            result = await PortfolioCalculationEngine(session).calculate(user_id=user_id, broker_ids=None, date_from=None, date_to=END, target_currency=EUR, include_candles=True, include_acquisition_funding=True)
             service = PortfolioService(session)
             standalone = {
                 "income_history": await service.get_income_history(user_id, date_from=start, date_to=END, target_currency_override=EUR, _precomputed_native_cash=result.native_cash),

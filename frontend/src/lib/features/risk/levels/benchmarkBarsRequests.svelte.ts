@@ -1,14 +1,15 @@
 /**
  * TJ-F7: the session's memory of the yearly bars (`yearly_returns`), by perimeter and currency (B38).
  *
- * The bars are the whole life of the portfolio, so the period is not part of what they answer: it travels in the request
- * only so that the engine finds the calculation the page has just made. One request asks what is missing: the portfolio
- * once, and each benchmark once, alone when the portfolio is held.
+ * The bars are the whole life of the portfolio, so the period is not part of what they answer. The request carries the
+ * start on screen all the same: when that period ends today, the report every risk request reads can already be in the
+ * backend's memory. One request asks what is missing: the portfolio once, and each benchmark once, alone when the
+ * portfolio is held.
  *
  * The requests go through `riskStore`, whose marks (a write, a sync, a price catch-up) say which answers are old: they
  * are kept and shown until the page reloads and they are asked again. A session change forgets everything.
  *
- * The output is read untyped: the client's types get `yearly_returns` with the next `api sync`.
+ * The output is read field by field (`parseYears`), not through the client's types.
  */
 import {buildRiskAnalyticRequest, buildRiskQueryRequest, canonicalizeScope, type RiskQueryRequest, type RiskScope} from '$lib/features/risk/riskRequest';
 import {getRiskQuerySnapshot, queryRisk, releaseWhenSettled, type RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';

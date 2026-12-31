@@ -9,7 +9,7 @@ Solo merece la pena asumir riesgo si compensa. Este bloque contrasta la rentabil
 **Herramientas mostradas**
 
 - **Volatilidad** — cuánto oscilan las rentabilidades a lo largo de un año → [Volatilidad](../../../financial-theory/technical-analysis/risk-metrics/volatility.md)
-- **Rent. anual** — la rentabilidad media, anualizada → [Anualización observada](../../../financial-theory/technical-analysis/risk-metrics/observed-annualization.md)
+- **Rent. anual** — la rentabilidad media, anualizada. Medida en menos de un año, es una proyección y no lo que se rindió de verdad, y puede bajar de −100 %: la ayuda de la columna lo dice entonces. → [Anualización observada](../../../financial-theory/technical-analysis/risk-metrics/observed-annualization.md)
 - **Sortino** — la rentabilidad obtenida por cada unidad de oscilación a la baja → [ratio de Sortino](../../../financial-theory/technical-analysis/risk-metrics/sortino-ratio.md)
 - **Sharpe** — la rentabilidad obtenida por cada unidad de oscilación, al alza o a la baja → [ratio de Sharpe](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 - **Beta** — cuánto se mueve una posición cuando se mueve el índice de referencia → [Beta y rendimiento activo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)

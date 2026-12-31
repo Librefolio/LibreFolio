@@ -549,6 +549,13 @@ draw. Owner: DV.
   - the axes and the grids `--lf-chart-grid` (round 5, D15); separators and frames `subtle`; reference lines, pointers and
     leader lines `input`;
   - always name a tooltip box and an axis pointer: ECharts' own are white and grey in both themes.
+- **A text drawn by hand, a legend, a name on a coloured tile** (developer decision, 30/12/2026) have one helper each, so
+  that the colour follows the theme and the font is the charts':
+  - `drawnText()` of `lib/components/charts/drawnText.ts` for any text a custom series draws. A `color` written by hand is
+    ignored there without a word, and the text comes out black;
+  - `legendColours()` of `lib/components/charts/legendColours.ts` for a legend, its switched-off entries, arrows and pages;
+  - `treemapTileLabel()` of `lib/theme/chartColorScales.ts` for a name written on a tile of any colour.
+  The gate `drawnChartText` refuses a chart that skips the first two.
 - **One series, one role, in the card and in the chart (round 5):** the net worth and a price `--lf-series-nav`, the book
   value the bronze `--lf-series-book-value`, the cash `--lf-cat-liquidity`, money paid in `--lf-series-cash-in` (the card,
   the deposits, the area of the contributed cash: GR-D27). Areas are judged as they show, at 27 % on the card. An income

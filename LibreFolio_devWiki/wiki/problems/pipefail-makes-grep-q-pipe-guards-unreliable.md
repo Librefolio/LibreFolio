@@ -44,7 +44,7 @@ if ! grep -q "$platform" <<<"$manifest"; then …; fi
 ```
 
 The release workflow's manifest check (`linux/amd64` and `linux/arm64` in every tag) is written this way since it was
-introduced (`dd05157bf`, 23/10/2026).
+introduced (`d277db294`, 23/10/2026).
 
 ## Prevention
 

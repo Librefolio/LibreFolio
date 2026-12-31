@@ -18,7 +18,7 @@ from typing import Optional
 from urllib.parse import urlencode
 
 import structlog
-from sqlalchemy import select, update
+from sqlalchemy import ColumnElement, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.db.models import AccountToken, AccountTokenPurpose
@@ -139,6 +139,25 @@ async def issue_token(
     await session.flush()
     logger.info("Account token issued", token_id=record.id, purpose=purpose.value, user_id=user_id, created_by_user_id=created_by_user_id, expires_at=record.expires_at.isoformat())
     return IssuedToken(token=plaintext, record=record)
+
+
+async def write_unproved_address(session: AsyncSession, *, user_id: int, email: str, now: Optional[datetime] = None) -> None:
+    """Record that nobody has shown yet that they read ``email``, the address the host gave to ``user_id`` (flushed, not
+    committed). It stands where a restore would have issued the owner's password link, when the password stays instead:
+    ``instance_owner.owner_email_confirmed`` then answers «no», not «nothing can be said».
+
+    A row with the shape of that link, never opened, that opens nothing: its plaintext is thrown away here, and it is born
+    expired and withdrawn. It was never a link, so what counts or lists links leaves it out (``ever_lived``)."""
+    moment = now or utcnow()
+    purpose = AccountTokenPurpose.PASSWORD_RESET
+    session.add(AccountToken(purpose=purpose, token_hash=hash_token(secrets.token_urlsafe(32)), user_id=user_id, email=email, created_at=moment, expires_at=moment, revoked_at=moment))
+    await session.flush()
+
+
+def ever_lived() -> ColumnElement[bool]:
+    """The condition that a row was a link somebody could open, for a moment at least. ``issue_token`` refuses a lifetime of
+    zero, so only what ``write_unproved_address`` writes fails it."""
+    return AccountToken.expires_at > AccountToken.created_at  # type: ignore[return-value]
 
 
 async def _find(session: AsyncSession, token: str, purpose: AccountTokenPurpose) -> Optional[AccountToken]:

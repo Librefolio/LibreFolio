@@ -44,7 +44,7 @@ migration and no automatic proposal (A4, «zero clean-ups»).
    the asset's other identifiers as `coingecko:bitcoin`, where the enricher and the search find it. The asset's ticker
    stays the symbol (`BTC`). Why not `TICKER`: picking a search result would have written `bitcoin` into the asset's
    ticker. No new column: the ISO standard for tokens (ISO 24165, the DTI) exists, but no source LibreFolio uses gives
-   it. The type was first named `PROVIDER_ID` and renamed (`bb1ec4660`).
+   it. The type was first named `PROVIDER_ID` and renamed (`5c161adfa`).
 5. **Currencies (A3).** `vs_currency`, required, must be the asset's currency, or the core drops the points. Only the
    45 national currencies of CoinGecko's 63 that are active ISO codes (`VS_CURRENCIES`, checked by a test against a
    recorded list): no crypto, gold, XDR or «sats» as an asset currency. Default EUR.

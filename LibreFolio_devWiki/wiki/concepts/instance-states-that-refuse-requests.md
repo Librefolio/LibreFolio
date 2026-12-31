@@ -48,7 +48,7 @@ When two states hold, the first answers.
 
 ## Examples
 
-- The sign-out was added to the list of state 2 (`46ccb7122`); the list of state 3 is the same object, so it followed.
+- The sign-out was added to the list of state 2 (`6a770268d`); the list of state 3 is the same object, so it followed.
 - A new route needs no work to be refused. Allowing one in a state is a decision: the list and its test change together.
 
 ## Source files

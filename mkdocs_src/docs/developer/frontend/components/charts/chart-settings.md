@@ -19,8 +19,8 @@ and one set of axis controls. How a chart turns its saved signals into lines is 
 
 - Saving a scope default (`setGlobalSettings(settings, scope)`) deletes every override of that scope, detail pages
   included, and leaves the other scope alone.
-- The period is not a chart setting: `dateRangeStore.svelte.ts` keeps it in `sessionStorage` (`librefolio_dateRange`),
-  shared by the Dashboard, broker, asset and FX pages of the tab.
+- The period is not a chart setting: `dateRangeStore.svelte.ts` keeps it, with the badge it was chosen with, in
+  `sessionStorage` (`librefolio_dateRange`), shared by the Dashboard, broker, asset and FX pages of the tab.
 - The stored document carries a `version`, `STORAGE_VERSION` (3). A document of a version the store does not know is
   ignored, and the defaults apply.
 

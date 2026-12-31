@@ -28,8 +28,8 @@ The contract is the docstring of ``backend/app/services/assets/profile/store.py`
 5. ``forget_updates``: «now» and the steps follow from the rows left (neighbours merge again when value and source
    match); all or nothing: ``ProfileUpdatesNotFound`` for an id that is not the asset's, ``ProfileUpdatesNewer`` for a
    row created after ``as_of``; the count.
-6. ``recent_changes``: newest first **in writing order** (``created_at``, ``id``: PF-D5, PF-M1), 20 a page, ``total``; each with the voice's value
-   before it computed on the whole history (``has_previous`` False for the first row); the panel (``key=None``) leaves
+6. ``recent_changes``: newest first, the panel **in writing order** (``created_at``, ``id``), the history of one voice **in
+   validity order** (``read_on``, ``id``; both PF-D5), 20 a page, ``total``; each with the voice's value before it computed on the whole history (``has_previous`` False for the first row); the panel (``key=None``) leaves
    out the source rows of a volatile voice but those written by hand and the first source row after one; ``key=…`` is
    the whole history of that voice. ``total`` counts what that view lists (the panel's rows, or the voice's).
 8. One datum per day for a source (87 B8, the developer's rule «as the price and FX providers do»): a source's
@@ -1451,3 +1451,32 @@ async def test_recent_changes_are_in_writing_order_a_correction_of_the_past_is_t
     assert (top.previous, top.has_previous, top.before.id if top.before else None) == (TER_022, True, first)
     last_change = page.items[1]
     assert (last_change.previous, last_change.before.id if last_change.before else None) == (TER_020, written[0].id), "the source's row of 03/12 follows the hand row in validity order"
+
+
+async def test_the_history_of_one_voice_is_in_validity_order(engine: AsyncEngine) -> None:
+    """PF-D5: «Storia del dato» goes by «vero dal», as its lane does: a correction dated 10/11 and written last stands between the
+    readings of 01/11 and 03/12, page after page, and each row's value before it is the row under it."""
+    asset, alice = await _asset(engine), await _user(engine)
+    first = await _seed(engine, asset, "ter", TER_022, "justetf", D("2026-11-01"), created_at=datetime(2026, 11, 1, 3, 0, tzinfo=UTC))
+    last = await _seed(engine, asset, "ter", TER_019, "justetf", D("2026-12-03"), created_at=datetime(2026, 12, 3, 3, 0, tzinfo=UTC))
+    (hand,) = await _write(engine, asset, ProfileWrite(key="ter", value="0.002", source="user", user_id=alice, since=D("2026-11-10")), today=D("2026-12-10"))
+
+    page = await _changes(engine, asset, key="ter")
+
+    assert [change.row.id for change in page.items] == [last, hand.id, first]
+    assert [change.before.id if change.before else None for change in page.items] == [hand.id, first, None], "the row before is the row under"
+    pages = [await _changes(engine, asset, key="ter", page=page, page_size=1) for page in range(3)]
+    assert [change.row.id for one in pages for change in one.items] == [last, hand.id, first], "the order is the whole history's, not one page's"
+
+
+async def test_on_one_day_the_history_puts_the_row_that_holds_first(engine: AsyncEngine) -> None:
+    """Two rows true from the same day: the last one written of them holds, and stands first; correcting the other one's
+    value in place, today, moves neither (the panel, in writing order, puts that correction first)."""
+    asset, alice = await _asset(engine), await _user(engine)
+    hand = await _seed(engine, asset, "ter", TER_022, "user", D("2026-11-10"), user_id=alice, created_at=datetime(2026, 11, 10, 3, 0, tzinfo=UTC))
+    holds = await _seed(engine, asset, "ter", TER_019, "justetf", D("2026-11-10"), created_at=datetime(2026, 11, 10, 4, 0, tzinfo=UTC))
+
+    await _correct(engine, asset, hand, value="0.0017", user_id=alice)
+
+    assert [change.row.id for change in (await _changes(engine, asset, key="ter")).items] == [holds, hand]
+    assert [change.row.id for change in (await _changes(engine, asset)).items] == [hand, holds], "the panel: the correction is the last thing written"

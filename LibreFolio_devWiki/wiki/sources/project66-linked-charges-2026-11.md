@@ -55,11 +55,11 @@ plan of 04/12) and two closing lots (PARENT-PICK, IMP-AMT, 09–10/12). The cons
 - **The bulk editor's invariants** found on the way: [[concepts/bulk-queue-matches-the-grid]], with two defects
   already in 1.3.0 — [[problems/bulk-reset-left-queued-pair-operations]], [[problems/bulk-split-half-type-lost]] —
   and the grouped list's selection — [[problems/grouped-list-selection-took-only-the-page]].
-- **R0, a pre-existing hole closed first** (17/11, `9fb24b3a2`): a `link_uuid` group of two rows of the same non-pair type
+- **R0, a pre-existing hole closed first** (17/11, `168fc6966`): a `link_uuid` group of two rows of the same non-pair type
   (two FEEs, two BUYs, two WITHDRAWALs) was accepted. `_validate_linked_pair` now refuses it with
   `pairTypeNotLinkable`. Two old tests leaned on the hole; one passed without proving anything, because its setup was
   refused silently.
-- **A Svelte 5 trap** (FIX-T20, `f7615a041`): a `{#snippet}` written as a direct child of a component becomes a prop of
+- **A Svelte 5 trap** (FIX-T20, `f8aefc813`): a `{#snippet}` written as a direct child of a component becomes a prop of
   that component. `ConfirmModal`'s `confirmButton` snippet inside `<ModalBase>` failed svelte-check («does not exist in
   type Props»); it moved to the top level of the component.
 - **A test trap** (same lot): a FEE and a TAX of the same day have no guaranteed id order; an E2E assumed it.
