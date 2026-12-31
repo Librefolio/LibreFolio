@@ -561,12 +561,12 @@ Quando al backup di sicurezza può mancare lo spazio: i backup che il ripristino
     <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="Rapporto di ripristino: backup da eliminare (Admin)">
 </div>
 
-### 🗝️ Il proprietario di un'istanza gestita (Admin)
+### 🗝️ Il titolare di un'istanza gestita (Admin)
 
-Su un'istanza gestita, l'ultima domanda prima del ripristino: quale account del backup diventa del proprietario, e la sua password.
+Su un'istanza gestita, l'ultima domanda prima del ripristino: quale account del backup diventa del titolare, e la sua password.
 
 <div class="screenshot-container">
-    <img class="gallery-img" data-category="settings" data-name="restore-owner" alt="Il proprietario di un'istanza gestita (Admin)">
+    <img class="gallery-img" data-category="settings" data-name="restore-owner" alt="Il titolare di un'istanza gestita (Admin)">
 </div>
 
 ### ⏳ Ripristino in attesa di spazio (Admin)
