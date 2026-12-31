@@ -20,13 +20,13 @@ always as a size. It can lose more than that base; the annualized return of such
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date as date_type
 from decimal import Decimal
 
 from backend.app.services.financial_math.average_cost import AverageCost, CostEffect, CostMovementKind
-from backend.app.services.financial_math.portfolio.models import InternalAssetTransfer
+from backend.app.services.financial_math.portfolio.models import InternalAssetTransfer, RealizedSale
 from backend.app.services.financial_math.returns import annualizes, cumulative_to_annualized
 from backend.app.services.financial_math.weights import sum_or_none
 
@@ -85,12 +85,23 @@ def counted_departures(transfers: Iterable[InternalAssetTransfer], date_from: da
     return Counter((transfer.sender_broker_id, transfer.asset_id) for transfer in transfers if counted_tract(transfer, date_from, end) and transfer.shorted_share != 1)
 
 
+def counted_sales(sales: Iterable[RealizedSale], *, carried_cost_ids: Collection[int | None], transfers: Iterable[InternalAssetTransfer], date_from: date_type | None, end: date_type) -> Counter[PositionKey]:
+    """How many of the period's ``sales`` (``period.period_realized_sales``) measured the units that left each ``(broker_id,
+    asset_id)`` at what they were worth. A sale did, and a short bought back by a purchase or a reward. One
+    bought back by a movement that arrives at the cost it carries (``carried_cost_ids``: the TRANSFERs and the ADJUSTMENTs)
+    did only on the arrival of a counted tract (:func:`counted_tract`): with units from outside the scope, or in transit at
+    the start, what the short gained or lost is not in its result."""
+    arrivals = {(transfer.receiver_broker_id, transfer.asset_id, transfer.arrival) for transfer in transfers if counted_tract(transfer, date_from, end)}
+    return Counter((sale.broker_id, sale.asset_id) for sale in sales if not sale.buy_back or sale.transaction_id not in carried_cost_ids or (sale.broker_id, sale.asset_id, sale.date) in arrivals)
+
+
 def exits_covered(exits: int, *, sales: int, departures: int) -> bool:
     """Whether a position's result in the period counts every unit that left it (MF-A5): its ``exits``
-    (``holding_window.exits_in``) are the ``sales`` and buy-backs counted in Realized and the :func:`counted_departures`.
+    (``holding_window.exits_in``) are the ``sales`` and buy-backs of :func:`counted_sales` and the :func:`counted_departures`.
 
-    A unit that left another way — moved outside the scope, still in transit at the end, sold or moved for a value or a
-    cost nobody knows — took its unrealized gain out of the result, which is then not the whole one."""
+    A unit that left another way — moved outside the scope, a short bought back with units from there, still in transit at the
+    end, sold or moved for a value or a cost nobody knows — took its unrealized gain out of the result, which is then not
+    the whole one."""
     return exits == sales + departures
 
 

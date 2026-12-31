@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.db.models import (
     Transaction,
+    TransactionType,
 )
 from backend.app.schemas.common import DateSpan
 from backend.app.schemas.portfolio.positions_series import PositionSeries, PositionSeriesPoint, PositionsSeriesQuery, PositionsSeriesResponse
@@ -26,6 +27,7 @@ from backend.app.services.financial_math.portfolio.contributions import (
     annualized_on_base,
     base_entries,
     counted_departures,
+    counted_sales,
     exits_covered,
     period_base,
     position_period_pnl,
@@ -103,7 +105,6 @@ class PortfolioPositionsMixin:
 
         # Per-position accumulators
         per_realized: dict[tuple[int, int], Decimal] = defaultdict(Decimal)
-        per_sales: dict[tuple[int, int], int] = defaultdict(int)
 
         # ── Income / Fees with asset_id attribution: the period's cash flows of the native
         # cash (financial_math.native_cash), the same the summary's period income and fees
@@ -146,12 +147,12 @@ class PortfolioPositionsMixin:
         # ── Realized gain/loss from SELLs and outgoing ADJUSTMENTs (proceeds 0, N78-1) in period: proceeds minus the
         # historical cost the engine's average-cost pool gave up (base currency, owner share applied); a short bought
         # back realizes here too ──
-        for sale in period_math.period_realized_sales(engine_result.realized_sales, date_from, date_to):
+        period_sales = period_math.period_realized_sales(engine_result.realized_sales, date_from, date_to)
+        for sale in period_sales:
             gain = realized_gain(sale.proceeds, sale.cost)
             if gain is None:
                 continue
             per_realized[(sale.broker_id, sale.asset_id)] += gain
-            per_sales[(sale.broker_id, sale.asset_id)] += 1
 
         # ── Unrealized change per position, from the engine's values at the period's boundaries ──
         # The positions held at the end of the period's start day and at its end, valued as the portfolio values them
@@ -166,6 +167,8 @@ class PortfolioPositionsMixin:
         tract_adjustments = transfer_tract_adjustments(transfers, date_from, effective_end)
         acquisitions = acquisitions_from_average_costs(engine_result.average_costs, transfers)
         departures = counted_departures(transfers, date_from, effective_end)
+        carried_cost_ids = {tx.id for txns in lot_txns_by_key.values() for tx in txns if tx.type in (TransactionType.TRANSFER, TransactionType.ADJUSTMENT)}
+        counted = counted_sales(period_sales, carried_cost_ids=carried_cost_ids, transfers=transfers, date_from=date_from, end=effective_end)
 
         lot_split_ids = await split_linked_ids(self.db, [tx for txns in lot_txns_by_key.values() for tx in txns])
         # MF-A10: the moves at the run's share (the owner's, or the whole broker: MF6-3), as the engine's quantities the rows
@@ -225,7 +228,7 @@ class PortfolioPositionsMixin:
             new_money_base = period_base(start_value, [entry.new_money for entry in entries])
             row_moves = lot_moves.get(pos_key, [])
             opened, closed = closed_position_window(row_moves)
-            covers_exits = exits_covered(exits_in(row_moves, date_from, effective_end), sales=per_sales.get(pos_key, 0), departures=departures[pos_key])
+            covers_exits = exits_covered(exits_in(row_moves, date_from, effective_end), sales=counted[pos_key], departures=departures[pos_key])
             window = annualization_window(
                 date_from,
                 effective_end,
