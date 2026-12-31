@@ -176,7 +176,7 @@ It has none, or `password_login` closes it. A reset link would be useless, so `_
 | `FORGOT_BY_IDENTIFIER`: 3 requests an hour | The identifier stripped and case-folded, whether an account matches or not | 429 `EMAIL_RATE_LIMITED` |
 | The hourly budget of the instance | `budget_status()`, peeked at the admission and again in the work: the email spends its unit | 429 `EMAIL_RATE_LIMITED` at the admission; nothing sent in the work |
 | `FORGOT_BY_MAILBOX`: 3 emails an hour | The account's address through [`mailbox_budget_key()`](limits.md#mailbox-key), the aliases of one mailbox together, whatever account gives it | Nothing sent, in silence: the answer was already 202 |
-| One email every 5 minutes, 3 an hour (`RESET_EMAIL_MIN_INTERVAL`, `RESET_EMAILS_PER_HOUR`) | The account's reset links created in the last hour, whoever created them, counted again inside the write transaction | Nothing sent, in silence |
+| One email every 5 minutes, 3 an hour (`RESET_EMAIL_MIN_INTERVAL`, `RESET_EMAILS_PER_HOUR`) | The account's reset links created in the last hour, whoever created them, counted again inside the write transaction. [The row that was never a link](../../architecture/security/account-tokens.md#unproved-address) does not count | Nothing sent, in silence |
 
 - **One count for the instance.** The limiters are [`StoredWindowLimiter`s](limits.md#attempt-store), like the budget:
   every process shares them and a restart keeps them. The per-account limits read the database.

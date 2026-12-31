@@ -11,7 +11,7 @@ La carte **Restaurer une archive**, sous **Sauvegarder l'instance**, remet une s
 3. **Laissez la vérification se faire.** Le serveur vérifie l'archive sur une copie, comme le fait `backup restore --dry-run` ([Vérifier une sauvegarde](check.md#check)), phase par phase. **Arrêter la vérification** l'abandonne ; une vérification encore en cours est abandonnée dès qu'elle se termine.
 4. **Lisez le rapport**, dans la fenêtre **Ce que ferait cette restauration** ([ci-dessous](#what-the-report-says)). Fermer la fenêtre, pendant ou après la vérification, conserve la vérification pour plus tard.
 5. **Saisissez le mot.** La fenêtre affiche un vrai mot, tiré au hasard, de 6 à 10 lettres dans la langue de l'interface : saisissez-le à la main, car le champ refuse le texte collé ou déposé. Au-dessus, lorsqu'il y a des données à protéger, la fenêtre indique la place maximale que prend la sauvegarde de sécurité du démarrage. Pour une archive qui ne peut pas être restaurée, ni le mot ni **Restaurer et redémarrer** n'apparaissent : seul le bouton permettant de l'abandonner. Si la fenêtre liste des sauvegardes à supprimer, [cochez la case](#allow-removing) aussi.
-6. **Restaurer et redémarrer.** LibreFolio redémarre immédiatement, pour tout le monde, et une fenêtre recouvre la page : **LibreFolio redémarre**. Ce démarrage fait la sauvegarde de sécurité, puis applique la restauration ([Le démarrage après une restauration](next_start.md#next-start)).
+6. **Restaurer et redémarrer.** Sur une instance gérée, une fenêtre demande d'abord [qui est le propriétaire](#restore-owner). LibreFolio redémarre immédiatement, pour tout le monde, et une fenêtre recouvre la page : **LibreFolio redémarre**. Ce démarrage fait la sauvegarde de sécurité, puis applique la restauration ([Le démarrage après une restauration](next_start.md#next-start)).
 
 !!! tip "🗃️ Restaurer une sauvegarde que le serveur conserve"
 
@@ -38,13 +38,29 @@ La vérification s'exécute sur une copie et ne change rien : la fenêtre montre
 - 🗝️ **Les clés** : si la sauvegarde porte la clé d'instance de son origine (dans les deux cas, ce LibreFolio garde la sienne), et combien de clés enregistrées des fournisseurs de données sont re-chiffrées ou doivent être saisies à nouveau ([La clé d'instance](instance_key.md#instance-key)).
 - 🧮 **Les totaux du grand livre** : les mêmes qu'au moment de la sauvegarde, différents sur les lignes listées ([comment les lire](../backup_moving.md#check-refused)), non enregistrés, enregistrés par une autre version de la méthode ou illisibles.
 - 👑 **Les administrateurs de la sauvegarde** : après la restauration, vous vous connectez avec l'un d'eux, avec le mot de passe de l'époque ; toutes les sessions actuellement ouvertes prennent fin, et les invitations et les liens envoyés auparavant expirent.
-    - 🗝️ Sur une instance gérée, le propriétaire, choisi quand vous confirmez, fait exception : son mot de passe de l'époque et ses associations avec le [fournisseur](../configuration_accounts/sso.md#sso) ne sont plus valables. Il choisit un nouveau mot de passe depuis le lien envoyé à son adresse. Si l'e-mail n'est pas parti, l'hébergeur de l'instance [envoie un nouveau lien](../users/command_line/owner_link.md#owner-link).
-- 🔑 **Vérifiez un mot de passe avant de restaurer** : choisissez un administrateur dans **Administrateur de la sauvegarde**, saisissez **Son mot de passe** et cliquez sur **Vérifier**. Le mot de passe est comparé uniquement à la sauvegarde : jamais stocké, écrit dans le journal ni renvoyé.
+    - 🗝️ Sur une instance gérée, le propriétaire fait exception : vous le [choisissez quand vous confirmez](#restore-owner).
+- 🔑 **Vérifiez un mot de passe avant de restaurer** : choisissez un administrateur dans **Administrateur de la sauvegarde**, saisissez **Son mot de passe** et cliquez sur **Vérifier**. Le mot de passe est comparé uniquement à la sauvegarde : jamais stocké, écrit dans le journal ni renvoyé. Une instance gérée vérifie plutôt le mot de passe du propriétaire [quand vous confirmez](#restore-owner).
     - 🪪 Un administrateur qui se connecte uniquement avec le [fournisseur](../configuration_accounts/sso.md#sso) n'a pas de mot de passe à essayer. Après la restauration, il se connecte de la même façon, si ce LibreFolio utilise le même fournisseur : sinon, [créez un lien sur le serveur](../users/command_line/reset_link.md#reset-link).
 - 🚫 **Avertissements et blocages** : les avertissements laissent la restauration se poursuivre ; une sauvegarde sans administrateur actif, ou une restauration qui dépasserait la [limite d'espace](space.md#past-the-limit), l'interdit. Une telle vérification libère immédiatement l'espace qu'elle occupe, et le rapport reste à l'écran jusqu'à ce que vous le fermiez.
 - ⏰ **Jusqu'à quand** l'archive envoyée est conservée : 24 heures après la vérification.
 
 Sous le rapport : **Abandonner cette archive** supprime la vérification et sa copie, rien n'est restauré. **Je déciderai plus tard** ferme la fenêtre et conserve la vérification : la carte affiche *Une restauration attend votre décision jusqu'à…*, avec **Reprendre**, qui rouvre le même rapport, et **Écarter**, depuis n'importe quel onglet ou appareil d'un administrateur.
+
+### 🗝️ Le propriétaire d'une instance gérée {: #restore-owner }
+
+Sur une instance gérée, **Restaurer et redémarrer** ouvre la fenêtre **Qui est le titulaire de cette instance ?**. Choisissez le compte de la sauvegarde qui devient celui du propriétaire, puis cliquez sur **Confirmer et restaurer**. Le compte prend l'adresse e-mail du propriétaire ; si un compte l'a déjà, c'est le seul choix.
+
+<!-- [Screenshot Placeholder: restore-owner — la fenêtre « Qui est le titulaire de cette instance ? » avec trois comptes, un choisi, et le champ de son mot de passe] -->
+
+| Dans la fenêtre | Après la restauration |
+| --- | --- |
+| Saisissez son mot de passe, celui qu'il avait dans la sauvegarde | Le propriétaire se connecte avec ce mot de passe. Un e-mail à l'adresse du propriétaire dit qu'une sauvegarde a été restaurée |
+| Cliquez sur **Je n'ai pas ce mot de passe** | Le mot de passe de l'époque cesse de fonctionner : le propriétaire en choisit un nouveau depuis le lien envoyé à son adresse |
+
+- 👤 **Seul le propriétaire actuel peut saisir le mot de passe.** Pour tout autre administrateur, et pour un compte qui se connecte uniquement avec le [fournisseur](../configuration_accounts/sso.md#sso), le lien est le seul moyen.
+- ❌ **Un mot de passe incorrect ne confirme rien** : saisissez-le de nouveau, ou utilisez le lien. Après dix erreurs en quinze minutes, la fenêtre vous fait attendre.
+- 🪪 **Les associations du compte avec le fournisseur sont supprimées**, dans les deux cas.
+- ✉️ **Si le lien n'est pas arrivé**, l'hébergeur de l'instance [en envoie un nouveau](../users/command_line/owner_link.md#owner-link).
 
 ### 🧹 Quand des sauvegardes peuvent être supprimées {: #allow-removing }
 
@@ -75,7 +91,7 @@ Quand LibreFolio répond de nouveau, la page affiche le résultat.
 
 | Résultat | Ce que vous voyez | Que faire |
 | --- | --- | --- |
-| ✅ **Cela a fonctionné** | La page de connexion, sans message : toutes les sessions ont pris fin | Connectez-vous avec un administrateur de la sauvegarde, avec le mot de passe qu'il avait au moment de la sauvegarde |
+| ✅ **Cela a fonctionné** | La page de connexion, sans message : toutes les sessions ont pris fin | Connectez-vous avec un administrateur de la sauvegarde, avec le mot de passe qu'il avait au moment de la sauvegarde. Le propriétaire d'une instance gérée : [selon votre choix](#restore-owner) |
 | ↩️ **Cela n'a pas abouti** | **La restauration n'a pas abouti**, avec la raison. *Les données sont comme avant : …* signifie que la restauration a été annulée, *… remises depuis la sauvegarde de sécurité faite avant la restauration* lorsque les données en sont revenues | **Retour à la sauvegarde**, puis [Ce que dit Paramètres › Administration › Sauvegarde](../backup_moving.md#restore-settings-problems) |
 | ⏳ **Elle attend encore** | **La restauration attend encore**, avec *LibreFolio a redémarré, mais la restauration n'a pas été appliquée.* et la raison : ce démarrage l'a laissée en attente | **Retour à la sauvegarde** : la carte dit ce qu'il lui faut ([Une restauration en attente](#a-restore-waiting)) |
 | ⏳ **Cela prend du temps** | Au bout d'une minute : *LibreFolio n'est pas encore revenu…* ou, s'il ne s'est jamais arrêté, *LibreFolio ne s'est pas arrêté…*, avec **Retour à la sauvegarde** | Démarrez ou redémarrez LibreFolio vous-même : la restauration est appliquée lors de ce démarrage ([Ce que dit Paramètres › Administration › Sauvegarde](../backup_moving.md#restore-settings-problems)) |

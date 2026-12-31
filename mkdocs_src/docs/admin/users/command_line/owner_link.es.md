@@ -4,7 +4,7 @@
 pipenv run ./dev.py user owner-link
 ```
 
-En una instancia `managed` el propietario recibe dos enlaces solo por email: el que confirma una nueva dirección tras un cambio de `LIBREFOLIO_ADMIN_EMAIL`, y el que sirve para elegir una contraseña tras una restauración. Si ese email no salió, o el enlace caducó, este comando envía uno nuevo, sin reiniciar.
+En una instancia `managed` el propietario recibe dos enlaces solo por email: el que confirma una nueva dirección tras un cambio de `LIBREFOLIO_ADMIN_EMAIL`, y el que sirve para elegir una contraseña tras una restauración que cerró la suya. Si ese email no salió, o el enlace caducó, este comando envía uno nuevo, sin reiniciar.
 
 1. Lee en el registro por qué no salió el email: `The instance owner's link was not sent`, con un `reason`.
 2. Repara el email ([Configuración del email](../../configuration/email.md)).
@@ -20,6 +20,7 @@ En una instancia `managed` el propietario recibe dos enlaces solo por email: el 
 `GET /api/v1/panel/status` da el estado del enlace en `owner_link`, o `null` cuando no hay ningún enlace pendiente.
 
 - **`null` tras una restauración no significa que el propietario haya recuperado el acceso.** Una solicitud de **¿Olvidaste tu contraseña?**, de cualquiera que conozca la dirección del propietario, cancela el enlace de la restauración, caducado o no. `owner_link` nunca muestra el enlace de esa solicitud.
+- **Una restauración que conserva [la contraseña de la copia de seguridad](../../backup_restore/restore_app.md#restore-owner) no envía ningún enlace**: `owner_link` es `null`, y este comando responde `no_pending_link`.
 - **Si el email de esa solicitud no sale, su enlace también se cancela.** El propietario no tiene ni enlace ni contraseña, y este comando responde `no_pending_link`. Cuando el email funcione, el propietario usa de nuevo **¿Olvidaste tu contraseña?**.
 
 ??? info "`sent` es `false`, pero el email salió"
@@ -39,7 +40,8 @@ En la misma respuesta, `owner_email_confirmed` dice si el propietario lee el buz
 - **Solo cuenta un enlace que LibreFolio envía por email para esa dirección.** Un enlace impreso en la línea de comandos, o creado por un administrador, no cambia la respuesta.
 - **Un enlace pedido con ¿Olvidaste tu contraseña? cuenta cuando se usa.** Pedirlo no basta: puede hacerlo cualquiera que conozca la dirección.
 - **Un valor nuevo de `LIBREFOLIO_ADMIN_EMAIL` vuelve a empezar en `false`**, aunque el propietario ya hubiera confirmado esa dirección en el pasado.
-- **Tras una restauración que devuelve la cuenta al propietario, vale `false`** hasta que abre el enlace nuevo, o vuelve a entrar con **¿Olvidaste tu contraseña?**, aunque hubiera confirmado la dirección antes de la copia de seguridad.
+- **Tras una restauración que devuelve la cuenta al propietario, vale `false`**, aunque hubiera confirmado la dirección antes de la copia de seguridad. Pasa a `true` cuando abre el enlace que recibió, o uno pedido con **¿Olvidaste tu contraseña?**.
+- **Un propietario que conservó la contraseña de la copia de seguridad no recibió ningún enlace**: la respuesta sigue en `false` hasta que usa **¿Olvidaste tu contraseña?**.
 - **Una restauración desde el panel de alojamiento que deja al propietario su contraseña deja también la respuesta que tenía la copia de seguridad.** No envía ningún enlace nuevo.
 
 ??? info "Una dirección confirmada antes de LibreFolio 1.5"

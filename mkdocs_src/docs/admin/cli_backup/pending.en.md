@@ -46,7 +46,10 @@ When a start found a restore waiting without applying it, one more line says why
 - `⚠️ At the last start another server process was serving the data directory: restart the whole server to apply it (server_running)`: a worker restarted while the others were serving (`--workers`), or another server on the same data directory. Restart the whole server.
 - `⚠️ The hosting provider blocked this instance: the restore waits until it is unblocked (instance_blocked)`: the instance is blocked by its hosting provider. The line also shows when the block is found by the command itself, not only at the last start.
 - A line that ends with `(no_space)`: the disk had no room for the [safety backup](restore.md#restore-next-start). The command measures it again and says what to do now: [No Room for the Safety Backup](#pending-no-space).
-- On a managed instance, the owner's account of the restore has its own line: `✉️ The owner's account is set: a link to choose its password went to the owner's address`, or `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
+- On a managed instance, the owner's account of the restore has its own line:
+    - `✉️ The owner's account is set: a link to choose its password went to the owner's address`.
+    - `🔑 The owner's account is set: it kept the password of the backup, checked when the restore was confirmed`: the owner [typed it in the app](../backup_restore/restore_app.md#restore-owner).
+    - `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
     - When the email could not go, `⚠️ The owner's account is set, but no email could be sent`: repair the email, then run [`user owner-link`](../users/command_line/owner_link.md#owner-link).
     - When it failed, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` tries again, with the account that has the owner's address if the chosen one is no longer there; [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) gives the instance to another account instead.
     - When no account can be taken for the owner, `backup pending` says so and names two commands: [An Account for the Owner](#pending-new-owner).

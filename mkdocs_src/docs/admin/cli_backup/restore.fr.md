@@ -70,6 +70,8 @@ Tant qu’aucun démarrage ne l’applique, une restauration ne change rien : la
 
     Le mot de passe de l'époque et les associations avec le [fournisseur](../configuration_accounts/sso.md#sso) du compte du propriétaire ne sont plus valables. Le propriétaire choisit un nouveau mot de passe depuis le lien envoyé à l'adresse de `LIBREFOLIO_ADMIN_EMAIL`. Si l'e-mail n'est pas parti, envoyez un nouveau lien avec [`user owner-link`](../users/command_line/owner_link.md#owner-link).
 
+    Pour garder le mot de passe de l'époque, le propriétaire restaure [depuis l'application](../backup_restore/restore_app.md#restore-owner) et l'y saisit.
+
 ---
 
 ## ⚙️ Options {: #restore-options }

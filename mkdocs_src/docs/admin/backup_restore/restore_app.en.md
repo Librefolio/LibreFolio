@@ -11,7 +11,7 @@ The **Restore an archive** card, under **Back up the instance**, puts a backup b
 3. **Let it be checked.** The server checks the archive on a copy, as `backup restore --dry-run` does ([Check a Backup](check.md#check)), phase by phase. **Stop the check** drops it; a check still running is dropped as soon as it ends.
 4. **Read the report**, in the **What this restore would do** window ([below](#what-the-report-says)). Closing the window, during the check or after it, keeps the check for later.
 5. **Type the word.** The window shows a real word, picked at random, of 6 to 10 letters in the language of the interface: type it by hand, since the field refuses pasted and dropped text. Above it, when there is data to protect, the window gives the most room the safety backup of the start takes. For an archive that cannot be restored, neither the word nor **Restore and restart** appears: only the button that drops it. If the window lists backups to delete, [tick the box](#allow-removing) too.
-6. **Restore and restart.** LibreFolio restarts at once, for everyone, and a window covers the page: **LibreFolio is restarting**. That start makes the safety backup, then applies the restore ([The Start After a Restore](next_start.md#next-start)).
+6. **Restore and restart.** On a managed instance a window first asks [who the owner is](#restore-owner). LibreFolio restarts at once, for everyone, and a window covers the page: **LibreFolio is restarting**. That start makes the safety backup, then applies the restore ([The Start After a Restore](next_start.md#next-start)).
 
 !!! tip "🗃️ Restore a backup the server keeps"
 
@@ -38,13 +38,29 @@ The check runs on a copy and changes nothing: the window shows what the restore 
 - 🗝️ **The keys**: whether the backup carries the instance key of where it comes from (either way, this LibreFolio keeps its own), and how many saved keys of the data providers are re-encrypted or must be entered again ([The Instance Key](instance_key.md#instance-key)).
 - 🧮 **The ledger totals**: the same as when the backup was made, different on the lines listed ([how to read them](../backup_moving.md#check-refused)), not recorded, recorded by another version of the method or unreadable.
 - 👑 **The administrators of the backup**: after the restore you sign in with one of them, with the password of then; every session open now ends, and invitations and links sent before expire.
-    - 🗝️ On a managed instance the owner, chosen when you confirm, is the exception: their password of then and their links to the [provider](../configuration_accounts/sso.md#sso) stop working. They choose a new password from the link sent to their address. If the email did not go, whoever hosts the instance [sends a new link](../users/command_line/owner_link.md#owner-link).
-- 🔑 **Check a password before you restore**: pick an administrator in **Administrator of the backup**, type **Their password** and click **Verify**. The password is compared with the backup only: never stored, written to the log or sent back.
+    - 🗝️ On a managed instance the owner is the exception: you [choose them when you confirm](#restore-owner).
+- 🔑 **Check a password before you restore**: pick an administrator in **Administrator of the backup**, type **Their password** and click **Verify**. The password is compared with the backup only: never stored, written to the log or sent back. A managed instance checks the owner's password [when you confirm](#restore-owner) instead.
     - 🪪 An administrator who signs in only through the [provider](../configuration_accounts/sso.md#sso) has no password to try. After the restore they sign in the same way, if this LibreFolio uses the same provider: otherwise [create a link on the server](../users/command_line/reset_link.md#reset-link).
 - 🚫 **Warnings and blockers**: warnings let the restore go on; a backup without an active administrator, or a restore that would pass the [space limit](space.md#past-the-limit), forbids it. Such a check gives its space back at once, and the report stays on screen until you close it.
 - ⏰ **Until when** the uploaded archive is kept: 24 hours after the check.
 
 Under the report: **Drop this archive** drops the check and its copy, nothing is restored. **I'll decide later** closes the window and keeps the check: the card shows *A restore waits for your decision until …*, with **Resume**, which opens the same report again, and **Discard**, from any tab or device of an administrator.
+
+### 🗝️ The Owner of a Managed Instance {: #restore-owner }
+
+On a managed instance, **Restore and restart** opens the window **Who is the owner of this instance?**. Choose the account of the backup that becomes the owner's, then click **Confirm and restore**. The account takes the owner's email address; one that already has it is the only choice.
+
+<!-- [Screenshot Placeholder: restore-owner — the window «Who is the owner of this instance?» with three accounts, one chosen, and its password field] -->
+
+| In the window | After the restore |
+| --- | --- |
+| Type its password, the one it had in the backup | The owner signs in with it. An email to the owner's address says that a backup was restored |
+| Click **I do not have this password** | The password of then stops working: the owner chooses a new one from the link sent to their address |
+
+- 👤 **Only the current owner can type the password.** For any other administrator, and for an account that signs in only through the [provider](../configuration_accounts/sso.md#sso), the link is the only way.
+- ❌ **A wrong password confirms nothing**: type it again, or use the link. After ten wrong ones in fifteen minutes the window makes you wait.
+- 🪪 **The account's links to the provider are removed**, either way.
+- ✉️ **If the link did not arrive**, whoever hosts the instance [sends a new one](../users/command_line/owner_link.md#owner-link).
 
 ### 🧹 When Backups May Be Deleted {: #allow-removing }
 
@@ -75,7 +91,7 @@ When LibreFolio answers again, the page shows the outcome.
 
 | Outcome | What you see | What to do |
 | --- | --- | --- |
-| ✅ **It worked** | The sign-in page, with no message: every session has ended | Sign in with an administrator of the backup, with the password it had when the backup was made |
+| ✅ **It worked** | The sign-in page, with no message: every session has ended | Sign in with an administrator of the backup, with the password it had when the backup was made. The owner of a managed instance: [as chosen](#restore-owner) |
 | ↩️ **It did not go through** | **The restore did not go through**, with the reason. *The data is as it was before: …* means rolled back, *… put back from the safety backup made before the restore* when the data came back from it | **Back to Backup**, then [What Settings › Administration › Backup Says](../backup_moving.md#restore-settings-problems) |
 | ⏳ **It still waits** | **The restore is still waiting**, with *LibreFolio restarted, but the restore was not applied.* and the reason: that start left it waiting | **Back to Backup**: the card says what it needs ([A Restore Waiting](#a-restore-waiting)) |
 | ⏳ **It takes long** | After a minute: *LibreFolio has not come back yet …* or, if it never stopped, *LibreFolio has not stopped …*, with **Back to Backup** | Start or restart LibreFolio yourself: the restore is applied at that start ([What Settings › Administration › Backup Says](../backup_moving.md#restore-settings-problems)) |

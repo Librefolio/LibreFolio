@@ -70,6 +70,8 @@ Finché un avvio non lo applica, un ripristino non cambia nulla: la copia verifi
 
     La password di allora e i collegamenti al [provider](../configuration_accounts/sso.md#sso) dell'account del proprietario non valgono più. Il proprietario sceglie una password nuova dal link inviato all'indirizzo di `LIBREFOLIO_ADMIN_EMAIL`. Se l'email non è partita, invia un link nuovo con [`user owner-link`](../users/command_line/owner_link.md#owner-link).
 
+    Per tenere la password di allora, il proprietario ripristina [dall'app](../backup_restore/restore_app.md#restore-owner) e la scrive lì.
+
 ---
 
 ## ⚙️ Opzioni {: #restore-options }
