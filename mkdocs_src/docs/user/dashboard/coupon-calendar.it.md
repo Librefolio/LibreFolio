@@ -4,7 +4,7 @@ Quando pagano le tue obbligazioni, quanto, e i soldi sono arrivati? La scheda **
 **Panoramica** della Dashboard, riunisce le cedole di tutte le tue obbligazioni.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="coupons-months" alt="La scheda Calendario delle cedole nella vista Per mese: in alto Incassato nel periodo, Attesi nei prossimi 12 mesi e Prossima cedola, poi una barra per mese, piena per le cedole incassate, chiara per quelle attese, a righe per una ancora da fissare, ambra per una non registrata, e la tabella dei giorni di pagamento" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="dashboard" data-name="coupons-months" alt="La scheda Calendario delle cedole nella vista Per mese: in alto Incassato nel periodo, Attesi nei prossimi 12 mesi e Prossima cedola, poi una barra per mese, piena per le cedole incassate, chiara per quelle attese, e la tabella dei giorni di pagamento" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 La scheda compare quando hai avuto almeno un asset di tipo **Obbligazione** tra l'inizio dell'intervallo di date e oggi.
@@ -53,7 +53,7 @@ arrivare e non ha un incasso registrato.
 Una linea per obbligazione, dal suo primo giorno di interessi alla scadenza: quale obbligazione paga, e da quando è tua.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="coupons-bonds" alt="La scheda Calendario delle cedole nella vista Per obbligazione: una linea per obbligazione con un binario nel tratto in cui è tua, una capsula per cedola (incassata, attesa, non registrata, da fissare), un punto per una cedola non tua, una bandierina alla scadenza e il segno di oggi, poi la tabella dei giorni di pagamento" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="dashboard" data-name="coupons-bonds" alt="La scheda Calendario delle cedole nella vista Per obbligazione: una linea per obbligazione con un binario nel tratto in cui è tua, una capsula per cedola (incassata o attesa), una bandierina alla scadenza e il segno di oggi, poi la tabella dei giorni di pagamento" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 Un binario segna il tratto in cui l'obbligazione è tua. Una cedola pagata fuori da lì non era tua: è un punto che puoi

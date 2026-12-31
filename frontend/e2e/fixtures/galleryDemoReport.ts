@@ -113,6 +113,7 @@ export function expectIssuesServed(log: Injection): void {
  * gallery (gallerySecurity.ts).
  *
  * Read once, on the baseURL where the user is signed in, and served under any name of the lane: Node cannot reach the others.
+ * Call it once the page is signed in under its own name: the answer stands for a session.
  */
 export async function showAsAdministrator(page: Page): Promise<void> {
     const response = await page.request.get(ME);

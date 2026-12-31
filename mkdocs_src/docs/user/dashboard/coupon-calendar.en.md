@@ -4,7 +4,7 @@ When do your bonds pay, how much, and did the money arrive? The **Coupon calenda
 Dashboard's **Overview** tab, puts the coupons of all your bonds in one place.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="coupons-months" alt="The Coupon calendar card in the By month view: Collected in the period, Expected in the next 12 months and Next coupon at the top, then a bar per month, full for the coupons collected, tinted for those expected, hatched for one still to be fixed, amber for one not recorded, and the table of the payment days" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="dashboard" data-name="coupons-months" alt="The Coupon calendar card in the By month view: Collected in the period, Expected in the next 12 months and Next coupon at the top, then a bar per month, full for the coupons collected, tinted for those expected, and the table of the payment days" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 The card appears when you held at least one asset of type **Bond** between the start of the time range and today. A
@@ -53,7 +53,7 @@ due and has no income recorded.
 One line per bond, from its first interest day to its maturity: which bond pays, and since when it is yours.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="coupons-bonds" alt="The Coupon calendar card in the By bond view: a line per bond with a track while you hold it, a capsule per coupon (collected, expected, not recorded, to be fixed), a dot for a coupon not yours, a flag at maturity and the today mark, then the table of the payment days" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="dashboard" data-name="coupons-bonds" alt="The Coupon calendar card in the By bond view: a line per bond with a track while you hold it, a capsule per coupon (collected or expected), a flag at maturity and the today mark, then the table of the payment days" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 A track marks the time you hold the bond. A coupon paid outside it was not yours: it shows as a dot you can read, and
