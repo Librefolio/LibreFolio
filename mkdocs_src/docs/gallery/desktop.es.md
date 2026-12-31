@@ -209,6 +209,7 @@ Profundiza en los lotes FIFO de un solo activo: PMC vs. precio de mercado, líne
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-table" data-title="📋 Tabla unificada de lotes" alt="Análisis de lotes FIFO del panel — Tabla unificada de lotes">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-comparison-chart" data-title="💰 Comparación de valor" alt="Análisis de lotes FIFO del panel — Gráfico de comparación de valor">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-comparison-chart-return" data-title="📊 Comparación de rendimiento" alt="Análisis de lotes FIFO del panel — Gráfico de comparación de rendimiento">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-net-line" data-title="➖ Línea neta" alt="Análisis de lotes FIFO del panel — Rendimiento después de comisiones e impuestos">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-custody-modal" data-title="🧾 Modal de detalle de lote" alt="Análisis de lotes FIFO del panel — Modal de detalle de lote">
 </div>
 

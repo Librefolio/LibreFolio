@@ -10,8 +10,9 @@ import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import type {namedPoint} from '$lib/components/charts/echartsAnimationConfig';
 import type {ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
 import {safeString} from '$lib/types';
+import {addDays} from '$lib/utils/dateOnly';
 import {ratioToPercent} from '$lib/utils/rangeChange';
-import {findPointAtOrBefore, parseValueSeriesPoint, pnlWithIncome, type AggregateReturnPoint, type AggregatedValuePoint, type LotValueSeriesPoint} from './lotComparisonChartHelpers';
+import {findPointAtOrBefore, parseValueSeriesPoint, pnlWithIncome, type AggregateNetPoint, type AggregateReturnPoint, type AggregatedValuePoint, type LotValueSeriesPoint} from './lotComparisonChartHelpers';
 import type {LotTranslate} from './lotChartShared';
 import type {LotComparisonLabels} from './lotComparisonLabels';
 import type {LotIncomeEvent} from './lotIncomeMarkers';
@@ -78,6 +79,15 @@ export function groupReturnPoints(returnHistory: ReadonlyArray<LotReturnHistoryP
     return grouped;
 }
 
+/**
+ * The day before each step whose net is unknown. The chart's lines have a point where a step starts, so without a point on
+ * the eve the net line would already stop at the last step before the unknown one, days too early.
+ */
+export function evesOfUnknownNet(valueSteps: ReadonlyArray<LotValueHistoryPoint>): string[] {
+    const unknown = (step: LotValueHistoryPoint) => [step.allocated_fees, step.allocated_taxes, step.income, step.pnl].some((amount) => safeString(amount) === null && amount !== undefined);
+    return valueSteps.filter(unknown).map((step) => addDays(step.date, -1));
+}
+
 /** What the series and the tooltips read of the chart. ECharts calls the tooltips later: the view is built at that moment. */
 export interface LotComparisonView {
     t: LotTranslate;
@@ -98,10 +108,28 @@ export interface LotComparisonView {
     returnPctUndefinedLots: LotModel[];
     aggregatedValuePoints: AggregatedValuePoint[];
     aggregateReturnPoints: AggregateReturnPoint[];
+    aggregateNetPoints: AggregateNetPoint[];
     aggregateReturnSeriesPoints: LineDataPoint[];
     showAggregateReturn: boolean;
     brokerName: (brokerId: number | null) => string;
     incomeTooltip: (event: LotIncomeEvent | null) => string;
+}
+
+/** What the net line reads of a point: the net value, or the net gain in the unit of the returns (percent or money). */
+export function netLineValue(point: AggregateNetPoint, view: Pick<LotComparisonView, 'mode' | 'returnUnit'>): number | null {
+    if (view.mode === 'value') return point.netValue;
+    if (view.returnUnit === 'abs') return point.netPnl;
+    return point.netReturn == null ? null : point.netReturn * 100;
+}
+
+/**
+ * The points of the net line, all of them, the unknown ones included: the line is interrupted there. None when no line is
+ * drawn: the lots bear no fee and no tax (an amount that cannot be valued is a cost too), or what is left is never known.
+ */
+export function drawnNetPoints(view: Pick<LotComparisonView, 'mode' | 'returnUnit' | 'aggregateNetPoints'>): AggregateNetPoint[] {
+    const {aggregateNetPoints} = view;
+    const drawn = aggregateNetPoints.some((point) => point.fees !== 0 || point.taxes !== 0) && aggregateNetPoints.some((point) => netLineValue(point, view) != null);
+    return drawn ? aggregateNetPoints : [];
 }
 
 export function returnValueForLotAt(lotId: number, timestampMs: number, view: LotComparisonView): number | null {

@@ -371,7 +371,7 @@
         period: transactionsPeriod,
         busyKey: busy('transactions'),
         onLoaded: (mainRows, partnerRows) => transactionsWriter?.onLoaded(mainRows, partnerRows),
-        onReloadFailed: (failure) => notify({name: 'tx.list.reload-failed', detail: {}, toast: {variant: 'error', message: withRequestId($_, $_('transactions.reloadFailed'), failure)}}),
+        onReloadFailed: (failure) => notify({name: 'tx.list.reload-failed', detail: {}, toast: {variant: 'error', message: withRequestId($_, $_('transactions.reloadFailed', {values: {button: $_('dashboard.syncData')}}), failure)}}),
     });
     $effect(() => {
         txCtl.sync(activeTab === 'transazioni');

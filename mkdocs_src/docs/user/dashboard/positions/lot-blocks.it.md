@@ -90,22 +90,27 @@ copre tutti i lotti visibili.
 <div class="lf-screenshot-carousel" data-carousel="carousel-lot-comparison" data-carousel-interval="5000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
   <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="fifo-lots-comparison-chart" data-title="💰 Valore" alt="Il grafico Confronto valore / rendimento in modalità Valore: valore residuo, ricavato della vendita e reddito cumulato impilati fino al valore complessivo, a confronto con il valore di apertura">
   <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-comparison-chart-return" data-title="📊 Rendimento" alt="Il grafico Confronto valore / rendimento in modalità Rendimento: il rendimento totale di ciascun lotto in percentuale dall'apertura">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-net-line" data-title="➖ Al netto" alt="Il grafico Confronto valore / rendimento in modalità Rendimento per un prestito che paga interessi tassati: il rendimento aggregato e, sotto, la linea tratteggiata Al netto con quello che resta dopo l'imposta">
 </div>
 
 - **Valore**: **Valore residuo**, **Incassi da vendite** e **Proventi cumulati** impilati fino al
   **Valore complessivo**, a confronto con il **Valore di apertura**.
 - **Rendimento**: il risultato dall'apertura, in denaro (**Abs**) o in percentuale (**%**): un **Rendimento aggregato**,
   più una linea per lotto quando ne confronti diversi.
+- **Al netto**, una linea tratteggiata in entrambe le viste: quello che resta dopo commissioni e imposte. Compare solo
+  quando i lotti ne hanno; passaci sopra per leggere quanto hanno tolto.
 
 !!! example "Valore complessivo"
 
     Un lotto aperto a 1.000 €. Hai venduto metà per 600 €, ricevuto 30 € di dividendi, e il resto vale 550 €. Il suo
     **Valore complessivo** è 1.180 €: il lotto ha guadagnato 180 €.
 
-??? info "Linee tratteggiate e partenze piatte"
+??? info "Linee tratteggiate, interruzioni e partenze piatte"
 
-    - **Una linea tratteggiata** in **Valore** significa che il valore attuale di un lotto è stimato al costo: il suo
-      asset non ha alcun prezzo.
+    - **Una linea tratteggiata** in **Valore**, oltre a **Al netto**, significa che il valore attuale di un lotto è
+      stimato al costo: il suo asset non ha alcun prezzo. La linea **Al netto** è allora punteggiata.
+    - **Un'interruzione nella linea Al netto**: una commissione, un'imposta o un provento di quei giorni non ha un tasso di
+      cambio, quindi quello che resta non è noto.
     - **Una partenza piatta**: fino al primo prezzo dell'asset (prezzo di mercato, acquisto o vendita, o il costo di un
       trasferimento che lo ha fatto entrare), un lotto è valutato a quanto ti è costato. Un giorno per il quale non è
       disponibile il tasso di cambio del prezzo viene escluso.

@@ -498,3 +498,22 @@ describe('DataQualityBanner, flat — unchanged', () => {
         expect(onaction).toHaveBeenCalledWith(issue.cta_action, issue.cta_target ?? null, issue);
     });
 });
+
+// =====================================================================================================================
+describe('DataQualityBanner — the icon stays beside the first word', () => {
+    // jsdom lays nothing out: what is read is the structure that keeps them together. A row that wraps sends a long sentence
+    // under its icon on a phone, so the icon's row never wraps, and the sentence wraps in a box of its own beside it.
+    it.each(['grouped', 'flat'] as const)('DQL-08, %s: the row of the icon does not wrap; the sentence and its pairs do, in the box after it', async (mode) => {
+        if (mode === 'grouped') await mountUnfolded([SYNC_FX, ADD_FX]);
+        else render(DataQualityBanner, {issues: [SYNC_FX, ADD_FX], mode});
+
+        for (const issue of [SYNC_FX, ADD_FX]) {
+            const sentence = screen.getByText(sentenceOf(issue));
+            const text = sentence.parentElement as HTMLElement;
+            const icon = text.previousElementSibling;
+            expect(icon?.tagName.toLowerCase(), `${nameOf(issue)}: the icon comes right before the box of the sentence`).toBe('svg');
+            expect(text.parentElement, `${nameOf(issue)}: the row of the icon never wraps`).not.toHaveClass('flex-wrap');
+            expect(text, `${nameOf(issue)}: the box of the sentence takes the room left, and no more`).toHaveClass('min-w-0', 'flex-1');
+        }
+    });
+});

@@ -79,21 +79,25 @@ Cada lote con sus cifras, según el filtro y la selección del panel.
 <div class="lf-screenshot-carousel" data-carousel="carousel-lot-comparison" data-carousel-interval="5000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
   <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="fifo-lots-comparison-chart" data-title="💰 Valor" alt="El gráfico Comparación de valor / rentabilidad en modo Valor: valor residual, producto de la venta e ingresos acumulados apilados hasta el valor global, frente al valor de apertura">
   <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-comparison-chart-return" data-title="📊 Rentabilidad" alt="El gráfico Comparación de valor / rentabilidad en modo Rentabilidad: la rentabilidad total de cada lote en porcentaje desde su apertura">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-net-line" data-title="➖ Neto" alt="El gráfico Comparación de valor / rentabilidad en modo Rentabilidad para un préstamo que paga intereses con impuestos: el rendimiento agregado y, debajo, la línea discontinua Neto con lo que queda después del impuesto">
 </div>
 
 - **Valor**: **Valor residual**, **Ingresos por ventas** e **Ingresos acumulados** apilados hasta el
   **Valor global**, frente al **Valor de apertura**.
 - **Rentabilidad**: el resultado desde la apertura, en dinero (**Abs**) o en porcentaje (**%**): una **Rentabilidad agregada**, más una línea
   por lote cuando comparas varios.
+- **Neto**, una línea discontinua en ambas vistas: lo que queda después de comisiones e impuestos. Aparece solo cuando los
+  lotes tienen alguno; pasa el cursor por encima para leer cuánto se llevaron.
 
 !!! example "Valor global"
 
     Un lote abierto a 1.000 €. Vendiste la mitad por 600 €, recibiste 30 € de dividendos y el resto vale 550 €. Su
     **Valor global** es 1.180 €: los lotes ganaron 180 €.
 
-??? info "Líneas discontinuas y comienzos planos"
+??? info "Líneas discontinuas, interrupciones y comienzos planos"
 
-    - **Una línea discontinua** en **Valor** significa que el valor actual de un lote se estima a coste: su activo no tiene ningún precio.
+    - **Una línea discontinua** en **Valor**, aparte de **Neto**, significa que el valor actual de un lote se estima a coste: su activo no tiene ningún precio. La línea **Neto** es entonces de puntos.
+    - **Una interrupción en la línea Neto**: una comisión, un impuesto o un ingreso de esos días no tiene tipo de cambio, así que lo que queda no se conoce.
     - **Un comienzo plano**: hasta el primer precio del activo (precio de mercado, compra o venta, o el coste de una transferencia que lo incorporó), un lote se valora por lo que te costó. Un día cuyo precio no tenga tipo de cambio se deja fuera.
 
 ## 🧾 5. Detalle del lote

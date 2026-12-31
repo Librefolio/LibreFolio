@@ -203,6 +203,8 @@ async function signInAsDemo(page: Page): Promise<void> {
 /** The broker of «Demo» with shares, funds and cash, and its fund with several lots and a partial sale (demo_year.py). */
 const DEMO_BROKER = 'Harbourlane Savings';
 const DEMO_LOTS_ASSET = 'Semiconductors';
+/** «Demo»'s loan: its taxed interest is the one cost of the mock large enough to part the net line from the gross. */
+const DEMO_TAXED_LOAN = 'RE Loan Roma';
 
 /**
  * The indicator menu at one instant, read in one pass through the combobox's own contract — the trigger's `aria-expanded` and
@@ -1362,6 +1364,21 @@ test.describe('Gallery Screenshots', () => {
         await screenshot(page, viewport, lang, theme, category, 'positions-yoc');
     }
 
+    /** Switch the lots' comparison to Return, and wait for its drawing. */
+    async function showComparisonReturn(page: Page): Promise<void> {
+        // The comparison's Return mode: its toggle is drawn with the chart (LotComparisonChart), which opens in Value — so the
+        // click is a change, and the chart's next drawing (its render counter, read before the click) is the new mode's.
+        const comparisonReturnToggle = page.getByTestId('lot-comparison-mode-return');
+        const comparisonDrawing = page.getByTestId('lot-comparison-echart');
+        const comparisonRenders = async () => Number((await comparisonDrawing.getAttribute('data-chart-renders')) ?? '0');
+        await expect(comparisonReturnToggle).toBeVisible({timeout: 10_000});
+        await expect(comparisonReturnToggle, 'the comparison opens in Value').toHaveAttribute('aria-pressed', 'false');
+        const rendersBefore = await comparisonRenders();
+        await comparisonReturnToggle.click();
+        await expect(comparisonReturnToggle).toHaveAttribute('aria-pressed', 'true');
+        await expect.poll(comparisonRenders, {message: 'the comparison chart never redrew in Return', timeout: 10_000}).toBeGreaterThan(rendersBefore);
+    }
+
     const LOTS_SCREENSHOT_VARIANTS = [
         {testId: 'lot-wac-price-chart', name: 'fifo-lots-wac-chart'},
         {testId: 'lot-gantt-chart', name: 'fifo-lots-gantt-chart'},
@@ -1396,17 +1413,7 @@ test.describe('Gallery Screenshots', () => {
             await screenshot(page, viewport, lang, theme, category, variant.name);
         }
 
-        // The comparison's Return mode: its toggle is drawn with the chart (LotComparisonChart), which opens in Value — so the
-        // click is a change, and the chart's next drawing (its render counter, read before the click) is the new mode's.
-        const comparisonReturnToggle = page.getByTestId('lot-comparison-mode-return');
-        const comparisonDrawing = page.getByTestId('lot-comparison-echart');
-        const comparisonRenders = async () => Number((await comparisonDrawing.getAttribute('data-chart-renders')) ?? '0');
-        await expect(comparisonReturnToggle).toBeVisible({timeout: 10_000});
-        await expect(comparisonReturnToggle, 'the comparison opens in Value').toHaveAttribute('aria-pressed', 'false');
-        const rendersBefore = await comparisonRenders();
-        await comparisonReturnToggle.click();
-        await expect(comparisonReturnToggle).toHaveAttribute('aria-pressed', 'true');
-        await expect.poll(comparisonRenders, {message: 'the comparison chart never redrew in Return', timeout: 10_000}).toBeGreaterThan(rendersBefore);
+        await showComparisonReturn(page);
         await screenshot(page, viewport, lang, theme, category, 'fifo-lots-comparison-chart-return');
 
         const table = page.getByTestId('unified-lots-table');
@@ -2031,6 +2038,36 @@ test.describe('Gallery Screenshots', () => {
                 }
             });
         });
+
+        test('dashboard fifo lots net line - all languages and themes', async ({page}, testInfo) => {
+            // The comparison's line after fees and taxes: a loan whose interest is taxed, where the net parts from the gross.
+            await signInAsDemo(page);
+            const viewport = getViewport(testInfo);
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                await page.goto('/dashboard');
+                await page.waitForLoadState('networkidle', {timeout: 20_000});
+                await selectMaxDateRange(page);
+                await freezeAnimations(page);
+                await page.getByTestId('dashboard-tab-posizioni').click();
+                await expect(page.getByTestId('dashboard-positions-tab')).toBeVisible({timeout: 5_000});
+                await setPositionsView(page, 'holdings', 'table');
+                // The answer with the daily histories (the list of the lots comes before it): without a tax there is no line to show.
+                const histories = page.waitForResponse(async (response) => response.url().endsWith('/portfolio/lots/analysis') && response.ok() && /"value_history":\s*\[/.test(await response.text()), {timeout: 45_000});
+                await clickRowAction(page, page.getByTestId('positions-panel').locator('tr[data-row-id]').filter({hasText: DEMO_TAXED_LOAN}).first(), 'analyze-lots');
+                const {methods} = (await (await histories).json()) as {methods: Record<string, {value_history?: Array<{allocated_taxes: string | null}> | null}>};
+                if (!Object.values(methods).some(({value_history: points}) => points?.some((point) => Number(point.allocated_taxes) > 0))) throw new Error(`No tax on the lots of ${DEMO_TAXED_LOAN}: check demo_year.py`);
+
+                const shot = `${viewport}/${lang}/${theme}/dashboard/fifo-lots-net-line`;
+                const panel = page.getByTestId('lots-analysis-panel');
+                await expect(panel.getByTestId('lots-analysis-panel-loading'), 'the lots analysis has loaded').toBeHidden({timeout: 30_000});
+                await scrollStill(page, shot);
+                await showComparisonReturn(page);
+                await frameTarget(page, panel.getByTestId('lot-comparison-chart'), shot);
+                await screenshot(page, viewport, lang, theme, 'dashboard', 'fifo-lots-net-line');
+            });
+        });
+
         test('dashboard transactions tab - all languages and themes', async ({page}, testInfo) => {
             await signInAsDemo(page);
             const viewport = getViewport(testInfo);

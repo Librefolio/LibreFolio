@@ -310,7 +310,10 @@
       "returnPctUndefined": "No definible (valor de apertura ≤ 0)",
       "freeRewardGain": "De recompensas gratuitas",
       "costUnknown": "Coste desconocido: no se puede calcular la ganancia",
-      "freeRewardNoReturn": "Recompensa gratuita: una ganancia sin coste no tiene porcentaje"
+      "freeRewardNoReturn": "Recompensa gratuita: una ganancia sin coste no tiene porcentaje",
+      "netLine": "Neto",
+      "aggregateNetReturn": "Rendimiento agregado neto",
+      "aggregateNetValue": "Valor global neto"
     },
     "createdInSystem": "Creado en el Sistema",
     "deleteBlockedTitle": "No se puede eliminar el bróker",

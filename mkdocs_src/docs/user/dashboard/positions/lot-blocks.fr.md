@@ -96,22 +96,27 @@ graphique couvre tous les lots visibles.
 <div class="lf-screenshot-carousel" data-carousel="carousel-lot-comparison" data-carousel-interval="5000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
   <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="fifo-lots-comparison-chart" data-title="💰 Valeur" alt="Le graphique Comparaison valeur / rendement en mode Valeur : valeur résiduelle, produit de la vente et revenus cumulés empilés jusqu'à la valeur globale, face à la valeur d'ouverture">
   <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-comparison-chart-return" data-title="📊 Rendement" alt="Le graphique Comparaison valeur / rendement en mode Rendement : le rendement total de chaque lot en pourcentage depuis l'ouverture">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-net-line" data-title="➖ Net" alt="Le graphique Comparaison valeur / rendement en mode Rendement pour un prêt qui verse des intérêts imposés : le rendement agrégé et, en dessous, la ligne Net en tirets avec ce qui reste après l'impôt">
 </div>
 
 - **Valeur** : **Valeur résiduelle**, **Produit des ventes** et **Revenus cumulés** empilés jusqu'à la
   **Valeur globale**, face à la **Valeur d'ouverture**.
 - **Rendement** : le résultat depuis l'ouverture, en montant (**Abs**) ou en pourcentage (**%**) : un
   **Rendement agrégé**, plus une ligne par lot lorsque vous en comparez plusieurs.
+- **Net**, une ligne en tirets dans les deux vues : ce qui reste après les frais et les taxes. Elle n'apparaît que si les
+  lots en supportent ; survolez-la pour lire combien ils ont pris.
 
 !!! example "Valeur globale"
 
     Un lot ouvert à 1 000 €. Vous en avez vendu la moitié pour 600 €, reçu 30 € de dividendes, et le reste vaut
     550 €. Sa **Valeur globale** est de 1 180 € : le lot a gagné 180 €.
 
-??? info "Lignes en pointillés et débuts plats"
+??? info "Lignes en tirets, interruptions et débuts plats"
 
-    - **Une ligne en pointillés** dans **Valeur** signifie que la valeur actuelle d'un lot est estimée au coût : son
-      actif n'a aucun prix.
+    - **Une ligne en tirets** dans **Valeur**, en dehors de **Net**, signifie que la valeur actuelle d'un lot est estimée
+      au coût : son actif n'a aucun prix. La ligne **Net** est alors en points.
+    - **Une interruption de la ligne Net** : des frais, une taxe ou un revenu de ces jours n'ont pas de taux de change, donc
+      ce qui reste n'est pas connu.
     - **Un début plat** : jusqu'au premier prix de l'actif (prix de marché, achat ou vente, ou le coût d'un transfert
       qui l'a fait entrer), un lot est valorisé à ce qu'il vous a coûté. Un jour dont le prix n'a pas de taux de
       change est ignoré.

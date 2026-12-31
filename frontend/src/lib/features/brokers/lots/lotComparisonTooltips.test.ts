@@ -25,10 +25,10 @@ import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatAxisDate, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
-import {aggregateReturnPoints, aggregateValuePoints, pointKey, type LotValueSeriesPoint} from './lotComparisonChartHelpers';
+import {aggregateNetPoints, aggregateReturnPoints, aggregateValuePoints, pointKey, type LotValueSeriesPoint} from './lotComparisonChartHelpers';
 import {groupReturnPoints, groupValuePoints, type LotComparisonView, type LotModel, type LotReturnHistoryPoint, type LotValueHistoryPoint, type ReturnUnit} from './lotComparisonData';
 import {buildLotComparisonLabels} from './lotComparisonLabels';
-import {AGGREGATE_RETURN_SERIES_ID, lineDataPoint, returnSeriesName} from './lotComparisonSeries';
+import {AGGREGATE_NET_VALUE_SERIES_ID, AGGREGATE_RETURN_SERIES_ID, lineDataPoint, returnSeriesName} from './lotComparisonSeries';
 import {buildIncomeEventTooltip, buildReturnTooltip, buildValueTooltip} from './lotComparisonTooltips';
 import type {LotIncomeEvent} from './lotIncomeMarkers';
 import type {LotCostBasisKind} from './unifiedLotsTableHelpers';
@@ -86,6 +86,11 @@ function viewOf({lots, unit = 'pct', currency = 'EUR', values = VALUES, returns 
         new Map(absLots.map((lot) => [lot.lotId, lot.costBasis])),
         valuePointsByLotId,
     );
+    const netPoints = aggregateNetPoints(
+        lots.map((lot) => lot.lotId),
+        new Map(lots.map((lot) => [lot.lotId, lot.costBasis])),
+        valuePointsByLotId,
+    );
     const aggregateReturnSeriesPoints = aggregate.map((point) => lineDataPoint(point.date, unit === 'pct' ? (point.totalReturn == null ? null : point.totalReturn * 100) : point.pnlWithIncome)).filter((point) => point != null);
 
     return {
@@ -110,6 +115,7 @@ function viewOf({lots, unit = 'pct', currency = 'EUR', values = VALUES, returns 
             valuePointsByLotId,
         ),
         aggregateReturnPoints: aggregate,
+        aggregateNetPoints: netPoints,
         aggregateReturnSeriesPoints,
         showAggregateReturn: activeReturnLotsWithData.length >= 1 && aggregateReturnSeriesPoints.length > 0,
         brokerName: (brokerId) => (brokerId == null ? '—' : `Broker ${brokerId}`),
@@ -305,6 +311,68 @@ describe('buildReturnTooltip — the aggregate', () => {
 
         expect(html).toContain(dotRow(ALPHA.label, percent(40)));
         expect(html).not.toContain(LABELS.aggregateReturn);
+    });
+});
+
+describe('the rows after fees and taxes', () => {
+    const cost = (point: LotValueHistoryPoint, fees: number | null, taxes: number | null = 0) => ({...point, allocated_fees: fees == null ? null : String(fees), allocated_taxes: taxes == null ? null : String(taxes)}) as LotValueHistoryPoint;
+    const lots = [ALPHA, ECHO];
+    /** Gains 40 + 10 on costs 100 + 200 on 20 January; `fees` and `taxes` are Alpha's. */
+    const costs = (fees: number | null, taxes: number | null = 0) => [cost(VALUES[0], 2), cost(VALUES[1], fees, taxes), cost(VALUES[5], 0)];
+
+    it('on returns, follow the aggregate: the costs in money with their sign, then the net return', () => {
+        const html = buildReturnTooltip([pointerOn('2026-01-20')], viewOf({lots, values: costs(9, 11)}));
+        const order = [dotRow(LABELS.aggregateReturn, percent((50 / 300) * 100)), row(LABELS.allocatedFees, signedMoney(-9)), row(LABELS.allocatedTaxes, signedMoney(-11)), dotRow(LABELS.aggregateNetReturn, percent(10)), dotRow(ALPHA.label, percent(40))].map((text) => html.indexOf(text));
+
+        expect(order).not.toContain(-1);
+        expect(order).toEqual([...order].sort((left, right) => left - right));
+    });
+
+    it('on returns in money, end with the net gain', () => {
+        expect(buildReturnTooltip([pointerOn('2026-01-20')], viewOf({lots, unit: 'abs', values: costs(9, 11)}))).toContain(dotRow(LABELS.aggregateNetReturn, signedMoney(30)));
+    });
+
+    it('leave out a cost there is not', () => {
+        const html = buildReturnTooltip([pointerOn('2026-01-20')], viewOf({lots, values: costs(9)}));
+
+        expect(html).toContain(LABELS.allocatedFees);
+        expect(html).not.toContain(LABELS.allocatedTaxes);
+    });
+
+    it('write «—», never 0 nor the gross, for a cost that cannot be valued and for the net of that day', () => {
+        const html = buildReturnTooltip([pointerOn('2026-01-20')], viewOf({lots, values: costs(null)}));
+
+        expect(html).toContain(row(LABELS.allocatedFees, '—'));
+        expect(html).toContain(dotRow(LABELS.aggregateNetReturn, '—'));
+    });
+
+    it('are not there without fees or taxes', () => {
+        const html = buildReturnTooltip([pointerOn('2026-01-20')], viewOf({lots}));
+
+        for (const label of [LABELS.allocatedFees, LABELS.allocatedTaxes, LABELS.aggregateNetReturn]) expect(html).not.toContain(label);
+    });
+
+    it.each([
+        ['the net value', 9, 11, 330],
+        ['«—» on a day it is unknown', null, 0, null],
+    ])('on values, come with the net line, before it, and name it in full: %s', (_case, fees, taxes, net) => {
+        const view: LotComparisonView = {...viewOf({lots, values: costs(fees, taxes)}), mode: 'value'};
+        const at = (seriesId: string, seriesName: string, y: number | null) => ({seriesId, seriesName, value: ['2026-01-20', y]});
+        const html = buildValueTooltip([at('value-comprehensive', 'gross-line', 350), at(AGGREGATE_NET_VALUE_SERIES_ID, 'short-name', net), at('value-opening', 'opening-line', 300)], view);
+        const order = ['gross-line', row(LABELS.allocatedFees, fees == null ? '—' : signedMoney(-fees)), row(LABELS.aggregateNetValue, net == null ? '—' : money(net)), 'opening-line'].map((text) => html.indexOf(text));
+
+        expect(order).not.toContain(-1);
+        expect(order).toEqual([...order].sort((left, right) => left - right));
+        expect(html).not.toContain('short-name');
+    });
+
+    it('hide their amounts under privacy', () => {
+        const amount = signedMoney(-9);
+        setPrivacyEnabled(true);
+
+        const html = buildReturnTooltip([pointerOn('2026-01-20')], viewOf({lots, values: costs(9)}));
+        expect(html).toContain(LABELS.allocatedFees);
+        expect(html).not.toContain(amount);
     });
 });
 

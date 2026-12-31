@@ -209,6 +209,7 @@ Analizza i lotti FIFO di un singolo asset — PMC vs. prezzo di mercato, cronolo
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-table" data-title="📋 Tabella lotti unificata" alt="Analisi lotti FIFO della dashboard — Tabella lotti unificata">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-comparison-chart" data-title="💰 Confronto valore" alt="Analisi lotti FIFO della dashboard — Grafico confronto valore">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-comparison-chart-return" data-title="📊 Confronto rendimento" alt="Analisi lotti FIFO della dashboard — Grafico confronto rendimento">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-net-line" data-title="➖ Linea al netto" alt="Analisi lotti FIFO della dashboard — Rendimento dopo commissioni e imposte">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-custody-modal" data-title="🧾 Modale dettaglio lotto" alt="Analisi lotti FIFO della dashboard — Modale dettaglio lotto">
 </div>
 

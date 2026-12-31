@@ -310,7 +310,10 @@
       "returnPctUndefined": "Non definibile (valore di apertura ≤ 0)",
       "freeRewardGain": "Da premi gratuiti",
       "costUnknown": "Costo mancante: il guadagno non si può calcolare",
-      "freeRewardNoReturn": "Premio gratuito: un guadagno senza costo non ha percentuale"
+      "freeRewardNoReturn": "Premio gratuito: un guadagno senza costo non ha percentuale",
+      "netLine": "Al netto",
+      "aggregateNetReturn": "Rendimento aggregato netto",
+      "aggregateNetValue": "Valore complessivo netto"
     },
     "createdInSystem": "Creato nel Sistema",
     "deleteBlockedTitle": "Impossibile eliminare il broker",

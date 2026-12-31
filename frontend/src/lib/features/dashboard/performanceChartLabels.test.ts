@@ -6,7 +6,7 @@
 import {beforeAll, describe, expect, it, vi} from 'vitest';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
-import {axisRowBadgeOnly, axisRowLabel, axisRowNameOnly, buildPerformanceLabels, categoryLabel, escapeRichText, netValueText, otherEffectColor, otherEffectDescriptionLabel, palette, returnPlainSuffix, returnSuffix, shortMoney, signValueColor} from './performanceChartLabels';
+import {axisRowBadgeOnly, axisRowLabel, axisRowNameOnly, buildPerformanceLabels, categoryLabel, escapeRichText, netValueText, otherEffectColor, otherEffectDescriptionLabel, palette, returnPlainSuffix, returnSuffix, shortMoney, signValueColor, writtenEffects} from './performanceChartLabels';
 import {buildChartRows, type AssetRow, type ChartRow} from './performanceChartRows';
 import {formatAxisAmount} from '$lib/components/charts/valueAxisTicks';
 
@@ -94,6 +94,41 @@ describe('shortMoney and formatAxisAmount under privacy', () => {
         expect(money).not.toMatch(/\d/);
         expect(formatAxisAmount(1500)).toContain(PRIVACY_PLACEHOLDER);
         setPrivacyEnabled(false);
+    });
+});
+
+describe('the other effects of the period that are written', () => {
+    const effect = (description: string, period_pnl: string, code: 'fx_on_cash' | null = null) => ({description, code, category: 'Other', period_pnl, broker_id: null, broker_name: null});
+    const RESIDUAL = 'Other / reconciliation residual';
+
+    it('leave out a residual that rounds to zero in its currency, on both sides of it', () => {
+        for (const [amount, currency] of [
+            ['-0.002', 'EUR'],
+            ['0.0049', 'EUR'],
+            ['0', 'EUR'],
+            ['0.4', 'JPY'],
+        ] as const) {
+            expect(writtenEffects([effect(RESIDUAL, amount)], currency), `${amount} ${currency}`).toEqual([]);
+        }
+    });
+
+    it('keep a residual from half of the last decimal up', () => {
+        for (const [amount, currency] of [
+            ['0.005', 'EUR'],
+            ['-0.01', 'EUR'],
+            ['-0.5', 'JPY'],
+        ] as const) {
+            expect(writtenEffects([effect(RESIDUAL, amount)], currency), `${amount} ${currency}`).toHaveLength(1);
+        }
+    });
+
+    it('keep a residual whose amount is missing: unknown is not zero', () => {
+        expect(writtenEffects([effect(RESIDUAL, null as unknown as string)], 'EUR')).toHaveLength(1);
+    });
+
+    it('keep every other effect, however small, in its order', () => {
+        const effects = [effect('FX on cash', '0.001', 'fx_on_cash'), effect('Unallocated costs', '-0.001'), effect(RESIDUAL, '0.001')];
+        expect(writtenEffects(effects, 'EUR')).toEqual(effects.slice(0, 2));
     });
 });
 

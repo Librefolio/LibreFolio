@@ -7,6 +7,7 @@
  *   - the note on lots valued at cost;
  *   - which income is marked, in which order;
  *   - the dots of each lot under the pointer;
+ *   - the line after fees and taxes: its legend entry, and how long it holds before an unknown day;
  *   - the «from zero» axis, the given range, and the axis under privacy.
  *
  * The sums and the step lines are in `LotComparisonChart.steps.test.ts`, the boxes in `lotComparisonTooltips.test.ts`.
@@ -107,6 +108,7 @@ interface Drawn {
     data?: any[];
 }
 interface Option {
+    legend: {data: Array<string | {name: string; icon?: string}>};
     series: Drawn[];
     xAxis: {min?: string; max?: string};
     yAxis: {min?: unknown; max?: unknown; axisLabel: {formatter: (value: number) => string}};
@@ -265,6 +267,38 @@ describe('the dots of the lots under the pointer', () => {
         point('2026-01-10');
 
         expect(dotPayloads().flatMap((payload) => payload.series[0].data)).toEqual([]);
+    });
+});
+
+describe('the line after fees and taxes', () => {
+    const costs = (point: ReturnType<typeof value>, through: string, allocated_fees: string | null) => ({...point, through, allocated_fees, allocated_taxes: '0'});
+    const net = () => option().series.find((series) => series.id === 'value-net');
+    const legendNames = () => option().legend.data.map((entry) => (typeof entry === 'string' ? entry : entry.name));
+
+    it('has a legend entry of its own drawn as dashes, and one legend name per line', async () => {
+        await drawn({selectedLots: [lot(1)], valueHistory: [costs(value(1, '2026-01-02', 1100), '2026-01-31', '5')], returnHistory: [RETURN[0]]});
+
+        expect(net()).toBeDefined();
+        expect(option().legend.data.find((entry) => typeof entry !== 'string' && entry.name === net()?.name)).toMatchObject({icon: expect.stringMatching(/^path:/)});
+        expect(new Set(legendNames()).size).toBe(option().legend.data.length);
+        expect(legendNames()).toHaveLength(6);
+    });
+
+    it('holds up to the day before its costs become unknown, and starts again when they are known', async () => {
+        const valueHistory = [costs(value(1, '2026-01-02', 1100), '2026-01-12', '5'), costs(value(1, '2026-01-13', 1200), '2026-01-20', null), costs(value(1, '2026-01-21', 1300), '2026-01-31', '5')];
+        await drawn({selectedLots: [lot(1)], valueHistory, returnHistory: [RETURN[0]]});
+        const byDay = new Map(net()?.data?.map((point) => point.value));
+
+        expect(byDay.get('2026-01-12')).toBe(1095);
+        expect(byDay.get('2026-01-13')).toBeNull();
+        expect(byDay.get('2026-01-21')).toBe(1295);
+    });
+
+    it('is not there for lots with no costs', async () => {
+        await drawn({selectedLots: [lot(1)], valueHistory: [costs(value(1, '2026-01-02', 1100), '2026-01-31', '0')], returnHistory: [RETURN[0]]});
+
+        expect(net()).toBeUndefined();
+        expect(legendNames()).toHaveLength(5);
     });
 });
 

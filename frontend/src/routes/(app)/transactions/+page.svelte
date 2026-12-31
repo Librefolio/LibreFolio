@@ -557,7 +557,7 @@
         <!-- PERF-5: an old list that nothing on the way will replace (its refresh failed) says so for as long as it stays. -->
         {#if list.listStale && !list.refreshing}
             <div data-testid="tx-list-stale-notice">
-                <InfoBanner variant="warning" message={$_('transactions.reloadFailed')} />
+                <InfoBanner variant="warning" message={$_('transactions.reloadFailed', {values: {button: $_('transactions.refresh')}})} />
             </div>
         {/if}
         <!-- PERF-5: a list known old is seen and not acted on until the fresh one is applied. -->

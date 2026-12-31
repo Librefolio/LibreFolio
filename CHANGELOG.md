@@ -45,6 +45,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The guide explains an asset's profile over time: the day a value holds from, how to correct a row, and the versions by date.
 - Without an interest start date, a bond's «Coupons» card lists the past coupons from the day of its first stored price, and a line says what is missing.
 
+#### 🧮 Lots analysis
+
+- **The lots after fees and taxes.** The chart comparing the value and the return of the lots has one more line, dashed, «Net»: what is left of the lots together after their fees and taxes. Hover it to read how much each took. It shows only when the lots bear some, and stops on the days a cost has no exchange rate.
+
 #### 📉 Risk Analysis
 
 - With a benchmark chosen, the Risk tab shows how the portfolio did against it — the difference over the period, the tracking error and the information ratio — under «Compared with», and the asset lab shows the same three as columns, one value per asset. The worst fall now says the day it was recovered, and the stress scenarios say what they are about.
@@ -350,6 +354,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dashboard and broker page, Transactions tab**: when the list could not be read, nothing said so, and after changing the period or the brokers it kept showing the previous rows. Now the tab says «The data could not be loaded.», with **Retry**.
 - **Dashboard and broker page, «Refresh»**: when it failed, the message showed the technical words of the request (such as «Request failed with status code 500»). It now shows the reason the server gives, when there is one.
 - **«Your Positions», Period, bars view, on a phone**: the asset names, the words «Open» and «Closed» and the title of the other effects were black in both themes, unreadable in the dark one. They now take the theme's colours, and the amounts no longer slip under «Open» and «Closed».
+- «Other Period Effects» no longer lists a reconciliation residual that rounds to zero, such as -0.002 €.
+- When the transactions of the Dashboard or of a broker cannot be updated, the message names the button that is really there, «Refresh».
 
 #### 📦 Assets: list, search and editing
 
@@ -456,6 +462,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Broker page, Info tab**: the account state («Active» or «Closed») is shown in your language.
 - The lighter text is now easy to read also on a selected row, on a grey badge and on a panel under the pointer, where it was too faint.
 - **A period chosen with its button stays up to today**: «1Y», «YTD», «All» or a length of your own now move on with the day, also with the page left open past midnight, on a page opened again, with **Refresh**, or with **Reload All** in the lists. Before, the dates stayed those of the day you chose them. Dates picked by hand never move.
+- Data warnings: on a phone the icon stays beside the first word of its message, instead of alone on the line above.
 
 #### 📈 Charts
 

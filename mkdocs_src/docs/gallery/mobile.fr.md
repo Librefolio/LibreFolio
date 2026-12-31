@@ -213,6 +213,7 @@ Explorez les lots FIFO d'un seul actif — PRU vs prix du marché, chronologie d
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-table" data-title="📋 Tableau unifié des lots" alt="Analyse des lots FIFO du tableau de bord — Tableau unifié des lots">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-comparison-chart" data-title="💰 Comparaison de valeur" alt="Analyse des lots FIFO du tableau de bord — Graphique de comparaison de valeur">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-comparison-chart-return" data-title="📊 Comparaison de rendement" alt="Analyse des lots FIFO du tableau de bord — Graphique de comparaison de rendement">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-net-line" data-title="➖ Ligne nette" alt="Analyse des lots FIFO du tableau de bord — Rendement après frais et taxes">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-custody-modal" data-title="🧾 Modale de détail du lot" alt="Analyse des lots FIFO du tableau de bord — Modale de détail du lot">
 </div>
 

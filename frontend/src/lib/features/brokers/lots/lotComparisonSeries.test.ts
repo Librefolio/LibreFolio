@@ -10,10 +10,22 @@
  */
 import {describe, expect, it} from 'vitest';
 import type {ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
-import {aggregateValuePoints} from './lotComparisonChartHelpers';
+import {aggregateNetPoints, aggregateValuePoints} from './lotComparisonChartHelpers';
 import {groupReturnPoints, groupValuePoints, type ChartMode, type LotComparisonView, type LotModel, type LotReturnHistoryPoint, type LotValueHistoryPoint, type ReturnUnit} from './lotComparisonData';
 import {buildLotComparisonLabels} from './lotComparisonLabels';
-import {AGGREGATE_RETURN_SERIES_ID, AXIS_TRIGGER_ANCHOR_ID, buildPerLotHoverDotData, buildReturnSeries, buildValueSeries, ensureAxisTriggerAnchor, lineDataPoint, PER_LOT_LINE_TOOLTIP_OVERRIDE, seriesDataDateRange} from './lotComparisonSeries';
+import {
+    AGGREGATE_NET_RETURN_SERIES_ID,
+    AGGREGATE_NET_VALUE_SERIES_ID,
+    AGGREGATE_RETURN_SERIES_ID,
+    AXIS_TRIGGER_ANCHOR_ID,
+    buildPerLotHoverDotData,
+    buildReturnSeries,
+    buildValueSeries,
+    ensureAxisTriggerAnchor,
+    lineDataPoint,
+    PER_LOT_LINE_TOOLTIP_OVERRIDE,
+    seriesDataDateRange,
+} from './lotComparisonSeries';
 import {LOT_INCOME_MARKER_SERIES_ID, type LotIncomeEvent} from './lotIncomeMarkers';
 
 const LABELS = buildLotComparisonLabels((key) => `«${key}»`, 'FIFO');
@@ -58,6 +70,7 @@ function viewOf({lots = [ALPHA, BRAVO], values = VALUES, mode = 'value', unit = 
         returnPointsByLotId: groupReturnPoints(RETURNS.filter((point) => ids.includes(point.lot_id))),
         activeReturnLotsWithData: lots,
         aggregatedValuePoints: aggregateValuePoints(ids, valuePointsByLotId),
+        aggregateNetPoints: aggregateNetPoints(ids, new Map(), valuePointsByLotId),
         aggregateReturnSeriesPoints: aggregate,
         showAggregateReturn: aggregate.length > 0,
     } as unknown as LotComparisonView;
@@ -197,6 +210,63 @@ describe('buildReturnSeries — the returns', () => {
         const series = buildReturnSeries(viewOf({mode: 'return', unit: 'abs', events: [income('2026-01-06', [1, 2])]}));
 
         expect(points(series, LOT_INCOME_MARKER_SERIES_ID)).toEqual([['2026-01-06', 10]]);
+    });
+});
+
+describe('the line after fees and taxes', () => {
+    const withCosts = (point: LotValueHistoryPoint, fees: number | null, taxes: number | null = 0) => ({...point, allocated_fees: text(fees), allocated_taxes: text(taxes)}) as LotValueHistoryPoint;
+    /** Alpha alone: a fee known, then one that cannot be valued, then known again with a tax. */
+    const COSTS = [withCosts(VALUES[0], 9), withCosts(VALUES[1], null), withCosts(VALUES[2], 9, 2)];
+    const aggregate = [{date: '2026-01-05', value: 10}];
+    const alone = (scenario: Scenario = {}) => viewOf({lots: [ALPHA], values: COSTS, aggregate, ...scenario});
+    const net = (series: Series, id: string) => points(series, id)?.map((point) => [point[0], point[1] == null ? null : Math.round(point[1] * 100) / 100]);
+
+    it('on values, follows the comprehensive value less the costs, and is interrupted on the day they are unknown', () => {
+        const series = buildValueSeries(alone());
+
+        expect(ids(series)).toEqual(['value-residual', 'value-proceeds', 'value-income', 'value-comprehensive', AGGREGATE_NET_VALUE_SERIES_ID, 'value-opening']);
+        expect(net(series, AGGREGATE_NET_VALUE_SERIES_ID)).toEqual([
+            ['2026-01-05', 91],
+            ['2026-01-07', null],
+            ['2026-01-12', 117],
+        ]);
+        expect(read(series, AGGREGATE_NET_VALUE_SERIES_ID)?.name).toBe(LABELS.netLine);
+    });
+
+    it('on returns, comes right after the lots together, in money or in percent of the opening value', () => {
+        const money = buildReturnSeries(alone({mode: 'return', unit: 'abs'}));
+        const percent = buildReturnSeries(alone({mode: 'return'}));
+
+        expect(ids(money)).toEqual([AGGREGATE_RETURN_SERIES_ID, AGGREGATE_NET_RETURN_SERIES_ID]);
+        expect(net(money, AGGREGATE_NET_RETURN_SERIES_ID)).toEqual([
+            ['2026-01-05', 1],
+            ['2026-01-07', null],
+            ['2026-01-12', 27],
+        ]);
+        expect(net(percent, AGGREGATE_NET_RETURN_SERIES_ID)?.map((point) => point[1])).toEqual([1.11, null, 30]);
+        expect(read(percent, AGGREGATE_NET_RETURN_SERIES_ID)?.name).toBe(`${LABELS.netLine} (${LABELS.returnUnitPercent})`);
+        expect(read(percent, AGGREGATE_NET_RETURN_SERIES_ID)?.tooltip).toBeUndefined();
+    });
+
+    it('is one line for the lots together: a lot has none of its own', () => {
+        const values = [...COSTS, withCosts(VALUES[3], 1), withCosts(VALUES[4], 1)];
+        expect(ids(buildReturnSeries(alone({lots: [ALPHA, BRAVO], values, mode: 'return'})))).toEqual([AGGREGATE_RETURN_SERIES_ID, AGGREGATE_NET_RETURN_SERIES_ID, 'return-1', 'return-2']);
+    });
+
+    it('by week, reads the last day of each week: unknown there, the week is a gap', () => {
+        expect(net(buildValueSeries(alone({resolution: 'weekly'})), AGGREGATE_NET_VALUE_SERIES_ID)?.map((point) => point[1])).toEqual([null, 117]);
+    });
+
+    it.each([
+        ['with no fee and no tax', VALUES.slice(0, 3).map((point) => withCosts(point, 0))],
+        ['when what is left is never known', VALUES.slice(0, 3).map((point) => withCosts(point, null))],
+    ])('is not drawn %s', (_case, values) => {
+        expect(ids(buildValueSeries(alone({values})))).toEqual(VALUE_IDS);
+        expect(ids(buildReturnSeries(alone({values, mode: 'return'})))).toEqual([AGGREGATE_RETURN_SERIES_ID]);
+    });
+
+    it('is not drawn without the line of the lots together', () => {
+        expect(ids(buildReturnSeries(alone({mode: 'return', aggregate: []})))).toEqual([]);
     });
 });
 

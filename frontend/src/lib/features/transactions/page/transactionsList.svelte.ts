@@ -82,7 +82,7 @@ export function createTransactionsList() {
     }
 
     function sayListNotRefreshed(failure: unknown): void {
-        notify({name: 'tx.list.reload-failed', detail: {}, toast: {variant: 'error', message: withRequestId(get(_), get(_)('transactions.reloadFailed'), failure)}});
+        notify({name: 'tx.list.reload-failed', detail: {}, toast: {variant: 'error', message: withRequestId(get(_), get(_)('transactions.reloadFailed', {values: {button: get(_)('transactions.refresh')}}), failure)}});
     }
 
     /** The list at mount (PERF-5, rule E1): what the session holds is drawn at once, and the server is asked only when
