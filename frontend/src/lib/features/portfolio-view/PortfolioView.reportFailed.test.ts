@@ -17,6 +17,8 @@
  */
 import {createRawSnippet} from 'svelte';
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockInstance} from 'vitest';
+import {_} from 'svelte-i18n';
+import {get} from 'svelte/store';
 import {zodiosApi} from '$lib/api';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {transitionClientSession} from '$lib/stores/app/clientSession';
@@ -307,5 +309,9 @@ describe.each(PAGES)('a «Refresh» that fails with figures on screen, on $name'
         const said = () => toast.mock.calls.map((call) => String(call[0]));
         await waitFor(() => expect(said()).toContainEqual(expect.stringContaining('fake reason of the server')), WAIT);
         expect(said()).not.toContainEqual(expect.stringContaining('status code'));
+        // It opens with the word of the button that was pressed, not with another one for the same thing.
+        const button = get(_)('dashboard.syncData');
+        expect(button, 'the two words differ in this language').not.toBe(get(_)('common.refresh'));
+        expect(said()).toContainEqual(expect.stringMatching(new RegExp(`^${button} — .*fake reason of the server`)));
     });
 });
