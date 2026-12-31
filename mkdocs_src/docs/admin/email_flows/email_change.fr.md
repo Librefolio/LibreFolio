@@ -59,7 +59,7 @@ Au-delà d'une limite, la demande est refusée (`429`, avec le délai) et rien n
 
 Le refus ou le silence du serveur met fin à la demande : le lien est révoqué et rien n'attend (`502`) ; une limite épuisée est un `429`. **Jamais** de fallback vers le changement immédiat : cela sauterait la vérification. Les e-mails qui ne sont pas partis ne comptent pour aucune limite.
 
-### 🏢 Le propriétaire d'une instance gérée {: #change-managed-owner }
+### 🏢 Le titulaire d'une instance gérée {: #change-managed-owner }
 
 Inchangé : il ne peut pas changer son adresse depuis le Profil, et le changement de l'hôte est confirmé par un lien qu'il reçoit à la nouvelle adresse, sans session nécessaire ([Changements d'adresse e-mail](#email-change-notice)).
 

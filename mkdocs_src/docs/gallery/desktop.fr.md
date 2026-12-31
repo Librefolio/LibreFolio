@@ -561,12 +561,12 @@ Quand la sauvegarde de sécurité risque de manquer de place : les sauvegardes q
     <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="Rapport de restauration : sauvegardes à supprimer (Admin)">
 </div>
 
-### 🗝️ Le propriétaire d'une instance gérée (Admin)
+### 🗝️ Le titulaire d'une instance gérée (Admin)
 
-Sur une instance gérée, la dernière question avant la restauration : quel compte de la sauvegarde devient celui du propriétaire, et son mot de passe.
+Sur une instance gérée, la dernière question avant la restauration : quel compte de la sauvegarde devient celui du titulaire, et son mot de passe.
 
 <div class="screenshot-container">
-    <img class="gallery-img" data-category="settings" data-name="restore-owner" alt="Le propriétaire d'une instance gérée (Admin)">
+    <img class="gallery-img" data-category="settings" data-name="restore-owner" alt="Le titulaire d'une instance gérée (Admin)">
 </div>
 
 ### ⏳ Restauration en attente d'espace (Admin)

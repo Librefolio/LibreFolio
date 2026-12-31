@@ -1,6 +1,6 @@
 # 📋 Liens de compte {: #account-links }
 
-Tous les liens à usage unique de l'instance, et leur état : invitations, liens de réinitialisation du mot de passe, vérifications d'e-mail, lien de configuration du premier administrateur, changement d'e-mail du propriétaire d'une instance gérée, et les changements d'adresse que les utilisateurs ont demandés depuis leur Profil. Le lien lui-même n'apparaît jamais ici : il n'est affiché qu'une seule fois, au moment de sa création.
+Tous les liens à usage unique de l'instance, et leur état : invitations, liens de réinitialisation du mot de passe, vérifications d'e-mail, lien de configuration du premier administrateur, changement d'e-mail du titulaire d'une instance gérée, et les changements d'adresse que les utilisateurs ont demandés depuis leur Profil. Le lien lui-même n'apparaît jamais ici : il n'est affiché qu'une seule fois, au moment de sa création.
 
 **Où :** **Utilisateurs**, la section **Liens de compte**, sous les comptes.
 
@@ -37,4 +37,4 @@ Le lien cesse immédiatement de fonctionner, et une invitation libère sa place.
   d'adresse annule la demande : le compte conserve son adresse.
 - 👑 Le lien de configuration de l'administrateur en attente est annulé depuis son compte :
   [Annuler son lien de configuration](waiting.md#cancel-setup).
-- 🗝️ Le changement d'e-mail du propriétaire d'une instance gérée suit l'adresse définie par l'hôte : il n'est pas révoqué ici.
+- 🗝️ Le changement d'e-mail du titulaire d'une instance gérée suit l'adresse définie par l'hôte : il n'est pas révoqué ici.
