@@ -41,7 +41,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from backend.app.schemas.common import Currency
 from backend.app.schemas.portfolio.lots import LotAnalysisType, LotCustodySummarySchema, LotsAnalysisMetadata, LotsAnalysisResponse, LotSummarySchema
-from backend.app.schemas.portfolio.report import PortfolioReportMetadata, PortfolioReportResponse
+from backend.app.schemas.portfolio.report import PortfolioReportMetadata, PortfolioReportQuery, PortfolioReportResponse
 from backend.app.schemas.portfolio.summary import AssetPeriodContribution, PortfolioHolding, PortfolioSummary, PositionsContribution
 from backend.app.schemas.portfolio.yield_on_cost import YieldOnCostProvenance, YieldOnCostResult, YieldOnCostStatus
 from backend.app.schemas.prices import FAPricePoint, FAPriceQueryResult
@@ -370,6 +370,19 @@ def _patch_report(monkeypatch: pytest.MonkeyPatch, report: PortfolioReportRespon
 
     monkeypatch.setattr(PortfolioService, "get_report", _fake_get_report)
     return calls
+
+
+def _patch_total_return(monkeypatch: pytest.MonkeyPatch, report: PortfolioReportResponse, percent: object) -> list[PortfolioReportQuery]:
+    """Monkeypatches `PortfolioService.get_report`: `report` by broker, and one row of the asset with `percent` by asset («Global»). Returns the queries."""
+    asked: list[PortfolioReportQuery] = []
+    of_the_asset = _contribution(1).model_copy(update={"broker_id": None, "period_pnl_percent": Decimal(str(percent))})
+
+    async def _fake_get_report(self, user_id, query):  # noqa: ARG001
+        asked.append(query)
+        return report.model_copy(update={"positions_contribution": PositionsContribution(positions=[of_the_asset])}) if query.group_by == "asset" else report
+
+    monkeypatch.setattr(PortfolioService, "get_report", _fake_get_report)
+    return asked
 
 
 def _patch_lots(monkeypatch: pytest.MonkeyPatch, response: LotsAnalysisResponse | BaseException) -> list[int]:
@@ -792,7 +805,7 @@ class TestPerformance:
         scope = _scope(period_start=date(2026, 2, 1), period_end=date(2026, 2, 28))
         contributions = PositionsContribution(positions=[_contribution(1, start_value=1000, end_value=1100, period_pnl=100), _contribution(2, start_value=500, end_value=600, period_pnl=100)])
         _patch_metadata(monkeypatch, _metadata())
-        _patch_report(monkeypatch, _report(scope, holdings=[_holding(1), _holding(2)], contribution=contributions))
+        asked = _patch_total_return(monkeypatch, _report(scope, holdings=[_holding(1), _holding(2)], contribution=contributions), "0.0917")
         context = _make_context(scope, _make_async_session())
 
         envelope = await context.resolve("asset.performance", required=True)
@@ -803,8 +816,12 @@ class TestPerformance:
         assert envelope.payload["total_end_value"] == "1700"
         assert envelope.payload["total_period_pnl"] == "200"
         assert envelope.payload["zero_semantics"].startswith("The Portfolio Engine omits zero-valued")
-        # The house ratio on the start value (contributions.period_return_on_start: 4 decimals), at the aggregate level.
-        assert Decimal(envelope.payload["total_period_pnl_percent"]) == Decimal("0.1333")
+        # The engine's own return of the asset over its brokers, never a ratio of the totals above (200 on 1 500).
+        assert Decimal(envelope.payload["total_period_pnl_percent"]) == Decimal("0.0917")
+        by_broker, by_asset = asked
+        assert (by_broker.group_by, by_asset.group_by) == ("broker", "asset")
+        asked_alike = {"broker_ids", "date_range", "target_currency", "apply_ownership_share"}
+        assert by_asset.model_dump(include=asked_alike) == by_broker.model_dump(include=asked_alike)
         assert envelope.payload["coverage"] == {"total_broker_count": 2, "valued_broker_count": 2, "omitted": [], "is_complete": True}
 
     @pytest.mark.asyncio
@@ -864,8 +881,8 @@ class TestPerformanceCoverage:
         assert coverage["omitted"] == [{"broker_id": 1, "missing_fields": ["start_value"]}]
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("positions", [(), ({"start_value": 0, "end_value": 100, "period_pnl": 100},)], ids=["no broker row", "start value zero"])
-    async def test_a_complete_coverage_without_a_start_value_gives_no_percent(self, monkeypatch, positions):
+    @pytest.mark.parametrize("positions", [(), ({"start_value": 0, "end_value": 100, "period_pnl": 100},)], ids=["no broker row", "a row without a percent"])
+    async def test_a_complete_coverage_without_a_percent_of_its_row_gives_none(self, monkeypatch, positions):
         scope = _scope()
         contributions = PositionsContribution(positions=[_contribution(1, **fields) for fields in positions])
         _patch_metadata(monkeypatch, _metadata())

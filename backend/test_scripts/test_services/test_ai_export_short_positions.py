@@ -13,7 +13,8 @@ A short is a debt: units sold without owning them. The rules:
    not looked at;
 7. without a short every one of these fields is None, and the prompt says nothing of them (the renderer's half is in
    ``snapshotDataRendererShorts.test.ts``);
-8. the risk on today's holdings says that a short is open, as unavailable and never as failed.
+8. the risk on today's holdings says that a short is open, as unavailable and never as failed;
+9. the return of an asset over its brokers is on what entered the asset: a transfer between them counts once.
 
 Invented numbers, every expected figure worked out by hand from the rows of the book. The period of the exports goes from day
 0 to day 90; the books start before it. A field that is not in the payload reads as ``ABSENT``, never as None.
@@ -38,7 +39,7 @@ import pytest
 from backend.app.db.models import Broker, FxRate
 from backend.app.services.ai_export.runtime_service import AiExportSnapshotService
 from backend.test_scripts.test_services import test_portfolio_twrr_new_money as books
-from backend.test_scripts.test_services.test_portfolio_short_rows import EXPORT_LAST, _export_request, _no_holidays, _sold, _units_out
+from backend.test_scripts.test_services.test_portfolio_short_rows import EXPORT_LAST, _export_request, _no_holidays, _sent, _sold, _units_out
 from backend.test_scripts.test_services.test_portfolio_twrr_new_money import _Book, _buy, _day, _deposit, _Row, _Stored, _stored
 
 # Both run around every test here too
@@ -319,6 +320,18 @@ class TestOwnedAndShort:
         assert (D(payload["total_start_value"]), D(payload["total_period_pnl"])) == (D(start), D(pnl)), "the start value keeps its sign"
         assert payload["total_period_pnl_percent"] is not None
         assert D(payload["total_period_pnl_percent"]) == D(percent)
+
+    async def test_what_moved_between_the_brokers_is_in_the_base_once(self, tmp_path):
+        """1 000 at the start, 500 more bought at «other», then the first 10 units sent there: 150 gained on 1 500.
+
+        On the start values alone it would be 15 %, and on the two rows' bases, 2 500 with the arrival, 6 %.
+        """
+        moved = _Book([_deposit(-30, "5000"), _deposit(-30, "5000", broker="other"), _buy(-20, "A", "10", "900"), _buy(5, "A", "5", "500", broker="other"), *_sent("10", "90", 10)], OWNED_AND_SHORT.closes)
+        async with _exported(tmp_path, moved) as stored:
+            payload = (await _export(stored, "asset"))["asset.performance"]
+
+        assert (len(payload["brokers"]), D(payload["total_period_pnl"])) == (2, D("150")), "precondition: the figures of the book"
+        assert D(payload["total_period_pnl_percent"]) == D("0.1")
 
     async def test_every_row_of_the_asset_says_its_direction(self, tmp_path):
         async with _exported(tmp_path, OWNED_AND_SHORT) as stored:

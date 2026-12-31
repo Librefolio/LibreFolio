@@ -93,6 +93,7 @@ from backend.app.services.assets.manager import AssetSourceManager
 from backend.app.services.assets.profile import store as profile_store
 from backend.app.services.assets.profile.catalogue import CATALOGUE, normalize_value
 from backend.app.services.financial_math.fifo.models import LotMatchingMethod
+from backend.app.services.financial_math.portfolio.engine import PortfolioCalculationEngine
 from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.portfolio.report import _portfolio_l2_cache
@@ -617,23 +618,27 @@ class TestResourceSharingAsset:
         assert ohlc["currency"] == scenario.usd_asset.currency
 
     @pytest.mark.asyncio
-    async def test_one_report_call_shared_across_positions_cost_performance_lots(self, session, test_user, scenario):
-        real_get_report = PortfolioService.get_report
-        calls = []
+    async def test_one_report_call_shared_across_positions_cost_performance_lots(self, session, test_user, scenario, monkeypatch):
+        """Every section reads one report. The return of an asset held at two brokers is one more question, by asset, answered
+        by the same engine run."""
+        real_get_report, real_run = PortfolioService.get_report, PortfolioCalculationEngine._compute_uncached
+        asked, runs = [], []
 
         async def _counting(self, *args, **kwargs):
-            calls.append(1)
+            asked.append(kwargs["query"].group_by)
             return await real_get_report(self, *args, **kwargs)
 
-        PortfolioService.get_report = _counting
-        try:
-            context = _asset_context(session, scenario, asset_id=scenario.usd_asset.id, user_id=test_user.id)
-            registry = build_asset_fx_dataset_registry()
-            composer = Composer()
-            await composer.compose_dataset(registry.get("asset.position_and_history"), context, detail_level=DetailLevel.STANDARD)
-        finally:
-            PortfolioService.get_report = real_get_report
-        assert len(calls) == 1
+        async def _counting_runs(self, *args, **kwargs):
+            runs.append(1)
+            return await real_run(self, *args, **kwargs)
+
+        monkeypatch.setattr(PortfolioService, "get_report", _counting)
+        monkeypatch.setattr(PortfolioCalculationEngine, "_compute_uncached", _counting_runs)
+        context = _asset_context(session, scenario, asset_id=scenario.usd_asset.id, user_id=test_user.id)
+        await Composer().compose_dataset(build_asset_fx_dataset_registry().get("asset.position_and_history"), context, detail_level=DetailLevel.STANDARD)
+
+        assert asked == ["broker", "asset"]
+        assert len(runs) <= 1
 
     @pytest.mark.asyncio
     async def test_one_lots_call_for_lot_detail(self, session, test_user, scenario):
