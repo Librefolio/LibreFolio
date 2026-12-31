@@ -24,7 +24,7 @@ closed since, the biggest movers first. LibreFolio computes it the first time yo
     A position worth 1,000 € at the start is worth 1,080 € at the end, and paid 20 € of dividends. Its Period P&L
     is +100 €: **Unrealized change** +80 €, **Income** +20 €.
 
-## 👁️ How to read it
+## 👁️ How to read it {: #how-to-read-it }
 
 - **Closed positions** are in italics, or carry a **Closed** badge in the chart. To list one kind only, show
   **Status** and filter it.
@@ -35,6 +35,8 @@ closed since, the biggest movers first. LibreFolio computes it the first time yo
   cost: it is not a zero.
 - **Securities moved between two of your brokers** split their result: the sending broker keeps what they did until
   they arrived, the receiving broker what they did after. The total does not change.
+- **The percentages**, in the Map and in **Annualized**, are on the value at the start plus everything that entered the
+  position during the period. A sale takes nothing off, and a purchase counts the same on the first day or the last.
 - **In the Map**, gains stack right of zero and losses left, the net result closing the row.
 
 ??? info "`—` in Annualized"

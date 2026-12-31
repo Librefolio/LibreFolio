@@ -73,7 +73,7 @@ $$
 
 Esto incluye sucesiones en especie, traspasos entre brókeres, recompensas recibidas en especie y posiciones creadas mediante ajustes. La antigua detección basada únicamente en BUY/SELL omitiría esas posiciones.
 
-## 🪟 Vista por periodo
+## 🪟 Vista por periodo {: #period-view }
 
 Para la contribución por activo del periodo:
 
@@ -85,103 +85,108 @@ $$
 - \mathrm{FeesTaxes}
 $$
 
-El porcentaje mostrado del periodo sigue siendo:
+El porcentaje del periodo, cada una de sus partes y la rentabilidad anualizada se apoyan en **una sola base**: lo que valía la
+posición al inicio, más todo lo que entró en ella durante el periodo.
 
 $$
-r_{\mathrm{period}} = \frac{\mathrm{PnL}_{period}}{|\mathrm{StartValue}|}
+\mathrm{Base} = |\mathrm{StartValue}| + \sum_{e\,\in\,(t_{\mathrm{from}},\ t_{\mathrm{end}}]} E_e
+\qquad
+r_{\mathrm{period}} = \frac{\mathrm{PnL}_{period}}{\mathrm{Base}}
 $$
 
-cuando `StartValue` no es cero. La anualización puede recurrir al coste base final para los activos abiertos a mitad del periodo:
+| Qué entra | Contado a ($E_e$) |
+|---|---|
+| Una compra | su coste, en $C^*$, el mismo desde el que se mide el resultado |
+| Una venta que abre o amplía un corto | lo que ingresa, como tamaño |
+| Unidades de otro bróker del ámbito | su valor a la llegada; su coste histórico si habían salido antes del periodo |
+| Unidades recibidas como recompensa | su valor al recibirlas, que también es un ingreso |
+| Unidades recibidas de cualquier otro modo | el coste que llevan; nada en el caso de unidades gratuitas |
 
-$$
-\mathrm{ann\_base}=
-\begin{cases}
-|\mathrm{StartValue}|, & |\mathrm{StartValue}|>0\\
-\mathrm{CostBasis}_{end} + \sum_a \left(V_a - C_a\right), & \text{en caso contrario}
-\end{cases}
-$$
+Una venta no resta nada a la base, y recomprar un corto no añade nada. Lo comprado hasta el final de $t_{\mathrm{from}}$ ya
+está en $\mathrm{StartValue}$.
 
-La suma abarca los traspasos desde otro bróker del ámbito que la posición recibió en el periodo, contabilizados como en
-[Posiciones cerradas en el periodo](#closed-in-period): lo que sus unidades ganaron antes de llegar, el valor al llegar menos
-el coste histórico movido (MF-A9). El resultado de la posición contabiliza esas unidades desde su valor al llegar, y su coste final
-se contabiliza a su coste histórico, por lo que la base suma la misma cantidad. Solo se aplica mientras ninguna unidad haya salido de la posición en el
-periodo, ni antes de la llegada ni después de esta: una vez que han salido unidades, un traspaso no conlleva cantidad alguna que indique qué parte de la suma salió con
-ellas, y la suma se descarta; solo el coste final es la base, como para cualquier posición abierta a mitad del periodo que vendió parte de
-lo que compró.
+!!! example "Una compra a los diez días"
 
-El inicio de la ventana se acota al lote FIFO más antiguo que siga abierto al final del periodo:
+    La posición vale 100 al inicio. Diez días después compras 900 más, y al final ha perdido 200:
 
-$$
-t_{\mathrm{start}}=\max(t_{\mathrm{from}},\ t_{\mathrm{oldest\ open\ lot}})
-$$
+    $$
+    r_{\mathrm{period}} = \frac{-200}{100 + 900} = -20\%
+    $$
 
-Los lotes se cuentan en cada bróker: un traspaso abre un lote con fecha de su llegada al bróker receptor. Un desdoblamiento de acciones reescala los lotes abiertos y conserva sus fechas, por lo que nunca acorta la ventana. Los lotes más antiguos que en conjunto contienen $10^{-5}$ unidades o menos —el residual que deja una venta— se apartan, ya que una posición cerrada cuenta ese residual como cerrado: un residual dejado hace años no hace retroceder el inicio de la ventana hasta su fecha, y una posición que no contiene más que ese residual no tiene ningún lote abierto (MF-A7). Las cantidades son las del motor, con la participación del propietario en el bróker: en un bróker con una participación del 50 %, un residual de $0{,}000012$ unidades es $0{,}000006$ para el propietario, polvo para la ventana y para la fila (MF-A10).
+    Solo sobre el valor inicial se leería −200 %, una pérdida mayor que el dinero invertido.
 
-Entonces:
+Cuando se desconoce el coste de algo que entró, la base es desconocida y no hay porcentaje.
+
+??? info "Lo que esta base no distingue"
+
+    - **Cuándo llegó el dinero.** 900 comprados el segundo día y 900 comprados el último día pesan lo mismo.
+    - **El mismo dinero usado dos veces.** Compras por 1.000, vendes a 1.100, vuelves a comprar a 1.100: la base es 2.100.
+    - **Un corto puede perder más del 100 %**, porque su pérdida no tiene techo.
+
+El mismo activo en varios brókeres ([Global](../../../../user/dashboard/positions/index.md#global-or-broker)) tiene la suma de
+sus bases, pero un traspaso entre dos de ellos no es dinero nuevo y no cuenta nada.
+
+### 📅 Ventana de anualización
 
 $$
 r_{\mathrm{ann}} =
-\operatorname{annualize}\left(\frac{\mathrm{PnL}_{period}}{\mathrm{ann\_base}},\ t_{\mathrm{end}}-t_{\mathrm{start}}\right)
+\operatorname{annualize}\left(r_{\mathrm{period}},\ t_{\mathrm{last}}-t_{\mathrm{first}}\right)
 $$
+
+Para una posición mantenida al final, $t_{\mathrm{last}} = t_{\mathrm{end}}$ y la ventana empieza en el lote FIFO más antiguo que
+siga abierto:
+
+$$
+t_{\mathrm{first}}=\max(t_{\mathrm{from}},\ t_{\mathrm{oldest\ open\ lot}})
+$$
+
+- **En cada bróker.** Un traspaso abre un lote con fecha de su llegada al bróker receptor. Un desdoblamiento de acciones
+  reescala los lotes abiertos y conserva sus fechas.
+- **Polvo.** Los lotes más antiguos que en conjunto contienen $10^{-5}$ unidades o menos, el residual que deja una venta, se
+  apartan. Las cantidades son las de la participación del propietario en el bróker.
 
 ### 🔚 Posiciones cerradas en el periodo {: #closed-in-period }
 
-Una posición está cerrada cuando su cantidad en $t_{\mathrm{end}}$, con la participación del propietario en el bróker, es igual o inferior al umbral de polvo de $10^{-5}$ unidades, de modo que un residual dejado por reembolsos por tramos cuenta como cerrado. No tiene coste final, y un valor inicial no dice nada sobre una posición vendida a las pocas semanas. Su rentabilidad anualizada usa el capital que desplegó y el tiempo que se mantuvo dentro del periodo:
+Una posición está cerrada cuando su cantidad en $t_{\mathrm{end}}$, con la participación del propietario en el bróker, es igual o
+inferior al umbral de polvo de $10^{-5}$ unidades. La base es la misma; la ventana es el tiempo que se mantuvo dentro del
+periodo:
 
 $$
-\mathrm{CostOut} = \sum_{s\,\in\,(t_{\mathrm{from}},\ t_{\mathrm{end}}]} C_s \;+\; \sum_{m\,\in\,(t_{\mathrm{from}},\ t_{\mathrm{end}}]} C_m \;+\; \sum_{a\,\in\,(t_{\mathrm{from}},\ t_{\mathrm{end}}]} \left(V_a - C_a\right)
+t_{\mathrm{first}} = \max(t_{\mathrm{from}},\ t_{\mathrm{first\ opening}}), \qquad t_{\mathrm{last}} = \text{último día en que su cantidad cayó al umbral de polvo o por debajo}
 $$
 
-$$
-t_{\mathrm{start}} = \max(t_{\mathrm{from}},\ t_{\mathrm{first\ opening}}), \qquad t_{\mathrm{close}} = \text{último día en que su cantidad cayó al umbral de polvo o por debajo}
-$$
-
-$$
-r_{\mathrm{ann}} =
-\operatorname{annualize}\left(\frac{\mathrm{PnL}_{period}}{\mathrm{CostOut}},\ t_{\mathrm{close}}-t_{\mathrm{start}}\right)
-$$
-
-- $C_s$ es el coste histórico, en $C^*$, de cada enajenación que cuenta el P&L realizado del periodo —una SELL, o un ADJUSTMENT saliente no vinculado a un desdoblamiento ([Motor de cartera — §8](period-contribution.md#8-realized-gain-loss)). Una enajenación excluida del P&L realizado no añade coste.
-- $C_m$ es el coste histórico que movió fuera cada traspaso a otro bróker del ámbito, cuando la fila contabiliza el tramo de ese traspaso: salió después de $t_{\mathrm{from}}$, llegó a más tardar en $t_{\mathrm{end}}$, y se conocen tanto su valor al llegar como el coste movido ([P&L período](period-pnl/index.md), decisión del desarrollador P22). El resultado de la fila recoge lo que hicieron esas unidades hasta su llegada (el ajuste de tramo), por lo que su coste pertenece a la base.
-- $V_a - C_a$ es, para cada uno de esos traspasos que la posición **recibió**, lo que sus unidades ganaron antes de llegar: su valor al llegar menos el coste histórico movido con ellas. El resultado de la fila hace que esas unidades partan de $V_a$ (el ajuste de tramo descuenta $V_a - C_a$), mientras que $C_s$ y $C_m$ llevan su coste histórico, de modo que la base suma la misma cantidad y también las cuenta por su valor al llegar (MF-A8). Así, $\mathrm{CostOut}$ no es solo coste histórico: para las unidades que recibió la posición, la base contiene su valor al llegar.
-- $t_{\mathrm{first\ opening}}$ es la primera adquisición de la posición en ese bróker: un traspaso la abre a su llegada allí, un desdoblamiento nunca lo hace. Es la primera de todas, no la del último lote, por lo que los días a cero entre dos cierres dentro del periodo permanecen en la ventana.
-- El numerador es el $\mathrm{PnL}_{period}$ completo de la fila: para una posición mantenida en $t_{\mathrm{from}}$, su $\Delta\mathrm{UGL}$ descuenta la ganancia/pérdida no realizada con la que empezó.
-- El porcentaje mostrado del periodo mantiene $|\mathrm{StartValue}|$ como base: solo el valor anualizado cambia de base y de ventana.
-
-Cuando esto no da valor, se dan dos casos:
-
-- **Menos de 30 días mantenidos** en el periodo, $t_{\mathrm{close}} - t_{\mathrm{start}} < 30$: la fila no tiene rentabilidad anualizada (`—`), independientemente de cualquier otra cosa que hiciera inutilizable la base. La regla anterior anualizaría sobre $t_{\mathrm{from}} \to t_{\mathrm{end}}$, como si diez días de tenencia hubieran durado todo el periodo (MF-A3).
-- **En caso contrario**, la fila mantiene la regla anterior. Eso ocurre cuando las unidades salieron de la posición de cualquier otra forma —un traspaso fuera del ámbito, o unidades aún en tránsito en $t_{\mathrm{end}}$, un traspaso o una enajenación cuyo valor o coste es desconocido—, ya que entonces el resultado de la fila contendría más de lo que cubre su base; y con una rentabilidad de $-100\%$ o peor. La regla anterior es: $|\mathrm{StartValue}|$ sobre $t_{\mathrm{from}} \to t_{\mathrm{end}}$, y ningún valor para una posición abierta en el periodo.
+$t_{\mathrm{first\ opening}}$ es la primera adquisición de la posición en ese bróker, no la del último lote: los días a cero entre
+dos cierres dentro del periodo permanecen en la ventana. Si se mantuvo menos de 30 días, no tiene rentabilidad anualizada (`—`).
 
 ??? example "Ejemplo: una posición vendida a los 90 días de un periodo de un año"
 
     En $t_{\mathrm{from}}$, la posición vale 1.100 con un coste de 1.000. Se vende toda 90 días después por 1.250:
 
     $$
-    \mathrm{PnL}_{period} = (0 - 100) + (1\,250 - 1\,000) = +150
+    \mathrm{PnL}_{period} = (0 - 100) + (1{.}250 - 1{.}000) = +150
+    \qquad
+    r_{\mathrm{period}} = \frac{150}{1{.}100} = 13{,}64\%
     $$
 
     $$
-    r_{\mathrm{ann}} = \operatorname{annualize}\left(\frac{150}{1\,000},\ 90\right) = 1{,}15^{365/90} - 1 \approx +76{,}3\%
+    r_{\mathrm{ann}} = 1{,}1364^{365/90} - 1 \approx +68{,}0\%
     $$
 
-    La ganancia no realizada de +100 con la que empezó se descuenta de $\Delta\mathrm{UGL}$, y el P&L realizado añade +250. El porcentaje del periodo se mantiene en $150 / 1\,100 = 13{,}64\%$; anualizado durante todo el año sobre el valor inicial, como se haría con una posición abierta, el mismo +150 también daría 13,64 %.
+    Los +100 no realizados con los que empezó salen de $\Delta\mathrm{UGL}$, el realizado añade +250.
 
 ??? example "Ejemplo: la mitad vendida, la mitad traspasada a otro bróker"
 
-    En $t_{\mathrm{from}}$, la posición tiene 10 unidades, valoradas en 1.100 con un coste de 1.000. Cinco se venden por 625; cinco se traspasan a otro bróker del ámbito y valen 600 cuando llegan:
+    En $t_{\mathrm{from}}$, la posición tiene 10 unidades, valoradas en 1.100 con un coste de 1.000. Cinco se venden por 625; cinco
+    se traspasan a otro bróker del ámbito y valen 600 cuando llegan:
 
     $$
     \mathrm{PnL}_{period} = \underbrace{(0 - 100)}_{\Delta\mathrm{UGL}} + \underbrace{(625 - 500)}_{\text{Realizado}} + \underbrace{(600 - 500)}_{\text{tramo}} = +125
+    \qquad
+    r_{\mathrm{period}} = \frac{125}{1{.}100} = 11{,}36\%
     $$
 
-    $$
-    \mathrm{CostOut} = 500 + 500 = 1\,000, \qquad \frac{125}{1\,000} = 12{,}5\%
-    $$
-
-    El coste de las unidades vendidas por sí solo daría $125 / 500 = 25\%$: el resultado de las unidades traspasadas en el numerador, sin su coste en la base (MF-A5).
-
-    El bróker que recibió las cinco unidades y después las vendió por 660 muestra la imagen especular: su resultado es $(660 - 500) - (600 - 500) = +60$, y su base $500 + (600 - 500) = 600$, así que $60 / 600 = 10\%$; las unidades cuentan desde su valor al llegar, tanto en el resultado como en la base (MF-A8).
+    El bróker que recibió las cinco unidades y después las vendió por 660 las cuenta desde su valor a la llegada, en el resultado y
+    en la base por igual: $(660 - 500) - (600 - 500) = +60$ sobre $600$, es decir, 10 %.
 
 ## 🧬 Lotes FIFO
 

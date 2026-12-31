@@ -20,7 +20,7 @@ Junto al gráfico se encuentran la asignación por activo, el gráfico circular 
 | Vista | Qué muestra una línea |
 |---|---|
 | **Abs** | La ganancia o pérdida de la posición en dinero, desde el inicio del periodo |
-| **%** | Su rentabilidad en *base 100*: cada línea empieza en 100 el primer día, así que 112 significa +12 % |
+| **%** | Su rentabilidad en *base 100*: cada línea empieza en 100 el primer día, así que 112 significa +12 % sobre la misma base que [Período](period.md#how-to-read-it) |
 | **Móvil** | El movimiento del precio del activo en una ventana móvil (más abajo) |
 
 ## 👁️ Lee las líneas

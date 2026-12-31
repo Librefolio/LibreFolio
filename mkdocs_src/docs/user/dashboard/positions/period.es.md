@@ -25,7 +25,7 @@ abres, así que puede tardar un momento.
     Una posición que valía 1.000 € al inicio vale 1.080 € al final y pagó 20 € en dividendos. Su P&L período
     es +100 €: **Variación no realizada** +80 €, **Ingresos** +20 €.
 
-## 👁️ Cómo leerlo
+## 👁️ Cómo leerlo {: #how-to-read-it }
 
 - Las **posiciones cerradas** aparecen en cursiva o llevan una insignia **Cerrada** en el gráfico. Para listar solo
   un tipo, muestra **Estado** y fíltralo.
@@ -36,6 +36,8 @@ abres, así que puede tardar un momento.
   un coste de compra ausente: no es un cero.
 - Los **títulos traspasados entre dos de tus brókers** reparten su resultado: el bróker de origen se queda con lo que
   hicieron hasta que llegaron, y el de destino con lo que hicieron después. El total no cambia.
+- **Los porcentajes**, en el mapa y en **Anualizado**, se calculan sobre el valor inicial más todo lo que entró en la posición
+  durante el período. Una venta no resta nada, y una compra cuenta igual el primer día que el último.
 - **En el mapa**, las ganancias se apilan a la derecha del cero y las pérdidas a la izquierda, y el resultado neto
   cierra la fila.
 

@@ -36,8 +36,13 @@ Cuando se conoce cada fila, $\sum_{(a,b)} \Delta\mathrm{UGL}(a,b) = \Delta\mathr
 
 ## 📈 Rentabilidad anualizada del período
 
-La rentabilidad anualizada del período limita el inicio de su ventana a la fecha más tardía entre el inicio solicitado y la fecha del lote abierto más antiguo. Usa $|\mathrm{StartValue}|$ como base de anualización, recurriendo al coste base de cierre para las posiciones abiertas a mitad del período ([Rentabilidad anualizada neta](../net-annualized-return.md)).
+El porcentaje del período, sus partes y la rentabilidad anualizada se apoyan en una sola base: el valor inicial de la posición,
+como tamaño, más todo lo que entró en ella en el período. Una venta no resta nada. Una compra de 900 en una posición que vale 100
+da una base de 1.000. Qué cuenta como entrada, y a qué valor:
+[Rentabilidad anualizada neta — Vista por periodo](../net-annualized-return.md#period-view).
 
-Una posición cerrada en el período —sin nada restante en $t_1$— se anualiza sobre el coste histórico de las unidades que salieron de ella en el período, vendidas o trasladadas a otro bróker del ámbito. El tiempo es el tiempo que se mantuvo dentro del período, desde la fecha más tardía entre $t_0$ y su primera apertura hasta el día en que salieron sus últimas unidades.
+La rentabilidad anualizada lleva ese porcentaje a un año sobre el tiempo que la posición se mantuvo dentro del período:
 
-Su porcentaje del período mantiene $|\mathrm{StartValue}|$ como base ([Rentabilidad anualizada neta — Posiciones cerradas en el período](../net-annualized-return.md#closed-in-period)).
+- **mantenida en $t_1$**: desde la fecha más tardía entre $t_0$ y su lote abierto más antiguo, hasta $t_1$;
+- **cerrada en el período**: desde la fecha más tardía entre $t_0$ y su primera apertura, hasta el día en que salieron sus últimas
+  unidades ([Posiciones cerradas en el periodo](../net-annualized-return.md#closed-in-period)).
