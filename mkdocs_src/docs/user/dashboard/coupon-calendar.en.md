@@ -77,6 +77,9 @@ The rows of the time range have a tinted background, the same the range has in t
     EUR**. When the coupon arrives with 26.00 EUR of tax linked to it, **Collected** reads 100.00 EUR, and *net 74.00
     EUR* under it.
 
+A tax in another currency is turned into the coupon's at the exchange rate of the day the coupon arrived: 100.00 USD with
+12.50 EUR of tax, at 1.10, is *net 86.25 USD*. Without that rate the row shows the gross and no net.
+
 The amounts of a row are in the bond's currency. The figures at the top and the bars are in the Dashboard's currency.
 The redemption of the capital is not a coupon: it is in no row and in no total.
 
@@ -131,7 +134,7 @@ The lines under the table name each bond the calendar cannot fully count:
 | *loyalty bonus not counted in the expected amounts: the interest start date is missing* | The coupons are counted, the bonus is not. Click **Open the profile** and add the [**Interest start date**](../assets/detail/profile/index.md#coupons-missing). |
 | *missing: the quantity as a nominal* | The bond is not priced per 100 (**Units per single price** in the [asset form](../assets/create-edit/index.md)), so its quantity cannot be read as a nominal. If its price is per 100, correct that field. |
 | *… found no coupon* | An interest of the period is too far from every payment day. Set its **Linked Event**, as above. |
-| *Exchange rates missing for …* | The coupons that need those rates are left out of the totals. [Sync the pair](../fx/sync.md). |
+| *Exchange rates missing for …* | The coupons that need those rates are left out of the totals. If only a tax's rate is missing, the net is missing. [Sync the pair](../fx/sync.md). |
 
 ---
 

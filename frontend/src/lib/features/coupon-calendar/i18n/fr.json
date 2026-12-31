@@ -115,7 +115,7 @@
       "nominalVoice": "la quantité en nominal",
       "profileLink": "Ouvrir le profil",
       "unmatched": "{count, plural, one {# encaissement d’intérêts n’a trouvé aucun coupon} other {# encaissements d’intérêts n’ont trouvé aucun coupon}}",
-      "fxMissing": "Taux de change manquants pour {pairs} : les coupons qui en ont besoin sont exclus des totaux.",
+      "fxMissing": "Taux de change manquants pour {pairs} : les coupons qui en ont besoin sont exclus des totaux. S’il ne manque que le taux d’un impôt, c’est le net qui manque.",
       "loyaltyPart": "prime de fidélité, sur le nominal détenu depuis l’émission ({nominal})",
       "loyaltyStartVoice": "la date de jouissance pour la prime de fidélité"
     },

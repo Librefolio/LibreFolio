@@ -115,7 +115,7 @@
       "nominalVoice": "la quantità in valore nominale",
       "profileLink": "Apri il profilo",
       "unmatched": "{count, plural, one {# incasso di interessi non ha trovato la sua cedola} other {# incassi di interessi non hanno trovato la loro cedola}}",
-      "fxMissing": "Mancano i cambi {pairs}: le cedole che li usano restano fuori dai totali.",
+      "fxMissing": "Mancano i cambi {pairs}: le cedole che li usano restano fuori dai totali. Se manca solo il cambio di una tassa, manca il netto.",
       "loyaltyPart": "premio fedeltà, sul nominale tenuto dall'emissione ({nominal})",
       "loyaltyStartVoice": "la data di godimento per il premio fedeltà"
     },

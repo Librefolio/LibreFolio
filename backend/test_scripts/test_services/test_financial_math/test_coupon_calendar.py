@@ -811,6 +811,14 @@ def test_collected_between_net_is_collected_net_else_the_gross(cc):
     assert (result.gross, result.net) == (D(75), D("66.25"))
 
 
+def test_collected_between_net_is_unknown_with_a_days_net_unknown_in_the_period_only(cc):
+    unknown = cc.PaymentLine(date(2027, 6, 10), D(70), D(70), None, status=cc.CouponStatus.COLLECTED, net_known=False)
+    lines = [unknown, _line(cc, date(2027, 7, 20), D(5), D(5), D(4))]
+    june, july = (cc.collected_between(lines, date(2027, month, 1), date(2027, month, 28)) for month in (6, 7))
+    assert (june.gross, june.net) == (D(70), None), "never the gross as if it were the net"
+    assert (july.gross, july.net) == (D(5), D(4))
+
+
 def test_collected_between_ignores_lines_not_collected(cc):
     lines = [_line(cc, date(2027, 6, 10), D(70), None), _line(cc, date(2027, 6, 20), None, None)]
     result = cc.collected_between(lines, date(2027, 6, 1), date(2027, 6, 30))
