@@ -34,6 +34,9 @@
         has_password: boolean;
     }
 
+    /** The longest password the server takes with a confirmation (`RestoreConfirmRequest.owner_password`): past it, it refuses the whole request. */
+    const OWNER_PASSWORD_MAX_LENGTH = 1024;
+
     interface Props {
         open: boolean;
         /** The owner's email (`LIBREFOLIO_ADMIN_EMAIL`): the notice names it. */
@@ -73,7 +76,10 @@
 
     const off = $derived(busy || sending);
     const byPassword = $derived(mayUsePassword && !notOwner);
-    const hasPassword = $derived(account !== null && account.has_password && !foundWithout.includes(account.id));
+    const keepsPassword = (user: OwnerCandidate): boolean => user.has_password && !foundWithout.includes(user.id);
+    const hasPassword = $derived(account !== null && keepsPassword(account));
+    /** The opening words ask for a password: an account that may be chosen has one. */
+    const speaksOfPassword = $derived(byPassword && (holder ? [holder] : users).some(keepsPassword));
     /** The password of the chosen account is asked. */
     const asks = $derived(byPassword && hasPassword && !byLink);
     const ready = $derived(selected !== null && (!asks || password !== ''));
@@ -157,7 +163,7 @@
     <div class="max-h-[85vh] space-y-4 overflow-y-auto p-6 text-lf-primary" data-locked={String(locked)} data-testid="owner-choice-modal">
         <div class="space-y-1">
             <h2 class="text-lg font-semibold" id="{uid}-title">{$_('backup.ownerChoice.title')}</h2>
-            <p class="text-sm text-lf-secondary">{$_(byPassword ? 'backup.ownerChoice.introPassword' : 'backup.ownerChoice.intro')}</p>
+            <p class="text-sm text-lf-secondary">{$_(speaksOfPassword ? 'backup.ownerChoice.introPassword' : 'backup.ownerChoice.intro')}</p>
             {#if locked}
                 <p class="text-xs text-lf-muted">{$_('backup.ownerChoice.locked')}</p>
             {/if}
@@ -226,6 +232,7 @@
                         disabled={off}
                         hasError={refusal !== null}
                         id="{uid}-password"
+                        maxlength={OWNER_PASSWORD_MAX_LENGTH}
                         oninput={() => (refusal = null)}
                         onkeydown={(event) => {
                             if (event.key === 'Enter') void confirm();

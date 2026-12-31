@@ -25,7 +25,8 @@
  *
  * The password of the backup (OCM-15…25), only with `mayUsePassword` (the report's `may_use_password`: whoever confirms is
  * the owner now); without it, everything above and nothing below:
- *   - nothing under the list until an account is chosen; then `owner-choice-password` (a secret no browser offers to save),
+ *   - the opening words ask for the password only while an account that may be chosen has one;
+ *   - nothing under the list until an account is chosen; then `owner-choice-password` (a secret no browser offers to save, 1024 characters at most, as the server takes),
  *     `owner-choice-password-toggle` («I do not have this password» / «I have the password») and the notice of that way:
  *     `owner-choice-notice` publishes `data-way="password|link"`. «Confirm» is off until a password is typed or the link
  *     way is taken;
@@ -264,6 +265,34 @@ describe('OwnerChoiceModal — the owner chosen with the password of the backup 
         expect(confirm()).toBeDisabled();
     });
 
+    it.each([
+        ['the only account has none', [SARA]],
+        ['no account has one', [SARA, {...LUCA, has_password: false}]],
+        ['the choice is forced on an account with none', [MARIO, {...HOLDER, has_password: false}]],
+    ])('OCM-16b: %s — the opening words ask for no password', (_case, users) => {
+        withPassword(users);
+
+        expect(modal()).toHaveTextContent(/backup\.ownerChoice\.intro(?!Password)/);
+        expect(modal()).not.toHaveTextContent('backup.ownerChoice.introPassword');
+    });
+
+    it('OCM-16c: one account with a password is enough for the opening words to ask for it, whoever is chosen', async () => {
+        withPassword([MARIO, SARA]);
+
+        await fireEvent.click(optionOf(SARA.id));
+
+        expect(modal()).toHaveTextContent('backup.ownerChoice.introPassword');
+    });
+
+    it('OCM-16d: the server finds the only account without a password — the opening words stop asking for it', async () => {
+        withPassword([MARIO]);
+        expect(modal()).toHaveTextContent('backup.ownerChoice.introPassword');
+
+        await refusedWith('owner_no_password');
+
+        expect(modal()).not.toHaveTextContent('backup.ownerChoice.introPassword');
+    });
+
     it('OCM-17: an account chosen — its password is asked by name, the notice says it stays, and «confirm» waits for it', async () => {
         withPassword([MARIO, ANNA]);
 
@@ -280,6 +309,13 @@ describe('OwnerChoiceModal — the owner chosen with the password of the backup 
         await fireEvent.click(confirm());
 
         expect(onConfirm.mock.calls).toEqual([[MARIO.id, SECRET]]);
+    });
+
+    it('OCM-17b: the field takes no more characters than the server does (1024)', async () => {
+        withPassword([MARIO]);
+        await fireEvent.click(optionOf(MARIO.id));
+
+        expect(field()).toHaveAttribute('maxlength', '1024');
     });
 
     it('OCM-18: Enter in the field confirms once there is a password, and does nothing without one', async () => {

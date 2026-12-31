@@ -15,6 +15,8 @@
         id?: string;
         name?: string;
         testId?: string;
+        /** The most characters the field takes; none when not given. */
+        maxlength?: number;
         /** An icon drawn inside the field on the left, decorative (the lock of the credential forms). */
         icon?: ComponentType | null;
         /**
@@ -28,7 +30,7 @@
         onkeydown?: (event: KeyboardEvent) => void;
     }
 
-    let {value = $bindable(''), placeholder = '', disabled = false, autocomplete = 'current-password', hasError = false, id = '', name = '', testId = '', icon = null, neverSaved = false, onblur, oninput, onkeydown}: Props = $props();
+    let {value = $bindable(''), placeholder = '', disabled = false, autocomplete = 'current-password', hasError = false, id = '', name = '', testId = '', maxlength = undefined, icon = null, neverSaved = false, onblur, oninput, onkeydown}: Props = $props();
 
     // Internal state
     let showPassword = $state(false);
@@ -65,6 +67,7 @@
         data-testid={testId || undefined}
         {disabled}
         id={id || undefined}
+        {maxlength}
         name={name || undefined}
         {onblur}
         {oninput}
