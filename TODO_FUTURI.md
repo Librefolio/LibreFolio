@@ -98,6 +98,32 @@ diritto solo per una parte. Serve per eredità, date sbagliate e trasferimenti, 
 **Cosa servirebbe** (circa 3 giorni di corsia): un dato nuovo per utente e asset nella migrazione unica della release, l'API, il controllo
 nella card «Cedole», la chiave della cache del report, la guida.
 
+## 🧾 Cedole e profilo sull'asse del tempo: quello che resta dopo la 1.5 (31/12/2026)
+
+**Status**: ⏳ IN ATTESA · **Priorità**: Bassa, nessuna versione decisa
+
+Dal tema PF della 1.5 (journal, `Release_2/Phase_1.5/04_profileTimeline/CHIUSURA-PF.md`).
+
+- **Prima cedola lunga.** Il catalogo non ha la «data della prima cedola»: il conto la spezza in una corta più una
+  regolare. Serve una voce nuova del profilo.
+- **Obbligazioni quotate non per 100.** L'atteso «per te» manca, perché la quantità può non essere il nominale.
+  Serve una voce «nominale di un titolo».
+- **Variabile con la stessa cedola per due periodi.** Il secondo resta «da fissare», perché lo store non scrive una
+  riga uguale. Servirebbe salvare «confermato il», o leggere lo stato delle letture.
+- **Quale fonte vince sul tipo di cedola.** Se Borsa Italiana non legge e ESMA sì, il tipo di ESMA (plausibile:
+  «fisso») sostituisce «a cedole crescenti», e le cedole escono tutte uguali e certe fino alla lettura dopo.
+  Serve un ordine fra le fonti che valga anche fra letture diverse.
+- **«Fixed Rate» più «Plain Vanilla» → tasso fisso** da Borsa Italiana: riempirebbe il tipo dei BTP ordinari, che
+  oggi viene solo da ESMA. La tabella dei valori di «Tipo Bond» va vista su più schede.
+- **Calendario dei dividendi attesi**, e degli asset i cui interessi sono già eventi salvati (i prestiti a rate).
+- **«Attesi nei prossimi 12 mesi»**: il developer ha detto «ok per ora, con un dubbio» (15/12). Da rivedere dopo l'uso.
+- **Asse a corsie**: la finestra dopo uno zoom non segue il cursore; in «Storia del dato» un segno non porta alla
+  pagina della sua riga.
+- **Il Gantt di tutto il profilo** (tutte le voci su un asse solo): idea dello studio, mai in un lotto.
+- **Un conto di date parente del calendario**: `_compute_maturation_dates`, nel plugin degli investimenti
+  programmati (`asset_source_providers/scheduled_investment/plugin.py`), conta date in avanti dall'inizio. Non è una
+  copia del conto delle cedole, ma va guardato quando si fa la caccia ai doppioni.
+
 ## 🔀 Split e prezzi rettificati dai fornitori (MF-SPL1, 23/10/2026)
 
 **Il problema.** Dopo uno split, Yahoo **riscrive all'indietro** le chiusure (e i dividendi) nelle unità di oggi, anche
