@@ -154,6 +154,13 @@ describe("LinkStatusCard — the hint, the page's to choose (A7b)", () => {
         expect(keysShown(), 'the message itself does not change').toEqual([MESSAGE[status]]);
     });
 
+    it.each(DEAD_LINKS)('draws no line at all when the page does not know it yet (null) and the link is %s', (status) => {
+        render(LinkStatusCard, {props: {status, hintKey: null}});
+
+        expect(keysShown(), 'premise: the message is there').toEqual([MESSAGE[status]]);
+        expect(hint()).toBeNull();
+    });
+
     // red until A7b
     it.each(['checking', 'closed', 'error'] as LinkStatus[])('draws no hint while %s, though the page passed one; the same card draws it once the link turns out expired', async (status) => {
         const {rerender} = render(LinkStatusCard, {props: {status, hintKey: SETUP_HINT, onretry: vi.fn()}});
