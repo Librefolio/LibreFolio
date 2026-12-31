@@ -149,4 +149,4 @@ class PortfolioCouponCalendar(StrictModel):
     next_12_months: PortfolioCouponNextMonths
     without_calendar: List[PortfolioCouponWithoutCalendar] = Field(default_factory=list)
     unmatched_income: int = Field(0, description="Positive interest incomes from «da» to today that found no payment day (PF-D34)")
-    missing_fx_pairs: List[str] = Field(default_factory=list, description="Pairs without a rate: the payment days they touch are left out of the totals")
+    missing_fx_pairs: List[str] = Field(default_factory=list, description="Pairs without a rate: the payment days they touch are left out of the totals; a day that lacks only the rate of a linked tax keeps its gross and has no net")
