@@ -85,7 +85,8 @@ ledger (period 01-15 → 04-30, every amount EUR): A: DEPOSIT 1000, BUY 10 X for
 last 5 leave A for B (a linked TRANSFER, arriving 03-19, worth 600 there: tract 100). A is held 61 days, 01-15 → 03-17:
 
 - in the scope: P&L 125 (ΔUGL −100 + tract 100, realized 125), 125 / 1100;
-- the scope is A alone (B outside it), or the arrival on 05-12, after the period: P&L 25, 25 / 1100;
+- the scope is A alone (B outside it), or the arrival on 05-12, after the period: P&L 25, 25 / 1100. Two exits, one sale
+  counted: the result does not cover the 5 that left, so the days are the period's 105 (MF-A5);
 - the last 5 sold for 650 instead (no transfer): 175 / 1100;
 - nothing sold, all 10 moved (worth 1200 on arrival): 100 / 1100.
 
@@ -1308,9 +1309,10 @@ def _sold_out_row(contribution: PositionsContribution, book: _Book, broker: str,
 
 class TestClosedPositionBase:
     """A position closed in the period annualizes its P&L over the days it was held in it, CB_FROM → CB_DEPARTURE (61
-    days) for A, on the base of every other percentage of its row: |start value| + what entered in the period. Units that
-    leave take nothing off it, and units an internal transfer brings in enter at their value on arrival, from which the
-    row's result measures them."""
+    days) for A — over the whole period when a unit left in a way its result does not cover (MF-A5) — on the base of
+    every other percentage of its row: |start value| + what entered in the period. Units that leave take nothing off
+    it, and units an internal transfer brings in enter at their value on arrival, from which the row's result measures
+    them."""
 
     @pytest.mark.asyncio
     async def test_sold_and_moved_in_scope(self, session, keep_alive, path):
@@ -1335,16 +1337,17 @@ class TestClosedPositionBase:
             pytest.param(_sold_and_moved_in_transit_at_end, id="still-in-transit-at-the-end"),
         ],
     )
-    async def test_a_unit_that_left_another_way_changes_nothing(self, session, keep_alive, path, builder):
-        """A: ΔUGL 0 − 100, realized 125, P&L 25 on the 1100 of the start, 0.0227 over the same 61 days."""
+    async def test_a_unit_that_left_another_way_leaves_the_general_rule(self, session, keep_alive, path, builder):
+        """Two exits, one sale counted: the result does not cover what left. A: ΔUGL 0 − 100, realized 125, P&L 25 on the
+        1100 of the start, 0.0227 over the period's 105 days, never over the 61 held."""
         print_section(f"closed position, a unit left another way: {builder.__name__} ({path})")
         scenario = await builder(session, keep_alive)
 
         contribution, _summary = await _read(session, scenario, path)
         row = _closed_row(contribution, scenario.book, delta="-100", pnl="25", realized="125")
 
-        assert row.annualized_return == _annualized("25", "1100", CB_FROM, CB_DEPARTURE)
-        print_success(f"25 / 1100 over 61 days: {row.annualized_return}")
+        assert row.annualized_return == _annualized("25", "1100", CB_FROM, CB_TO)
+        print_success(f"25 / 1100 over 105 days: {row.annualized_return}")
 
     @pytest.mark.asyncio
     async def test_sold_only(self, session, keep_alive, path):

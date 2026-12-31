@@ -33,6 +33,12 @@ never at module level, so the file collects on HEAD and every test fails there o
   no opening, a split then a full sale closes on the sale;
 - ``TestQuantityMoves`` — replay order, the split flag, a quantity of None.
 
+MF-A5 adds ``exits_in(moves, date_from, end)``: how many outgoing quantity moves the position had in
+``(date_from, end]``, a split's aside — what a closed position's result must cover (``contributions.exits_covered``).
+``TestExitsIn``, red on HEAD by absence (AttributeError): the window's bounds (``date_from`` exclusive, ``end``
+inclusive, no ``date_from`` = from the beginning), each outgoing move counted once even on the same day, splits and
+incoming or zero moves never counted.
+
 MF-A7 gives ``oldest_open_lot_date(moves, dust=QUANTITY_DUST_THRESHOLD)`` the threshold ``closed_position_window``
 already has: walking the open lots oldest first, the date is that of the lot at which the accumulated open quantity
 first exceeds ``dust``, None when the whole position holds ``dust`` or less — the residual a sale leaves is set aside.
@@ -58,7 +64,8 @@ quantity. Before it (HEAD 79d526d9d) the moves carried the raw quantity: on a br
   quantity and keeps dates, order and split flags; J's case — BUY 10 (2015), SELL 9.999988, BUY 5 (2024): 0.000012
   left, 0.000006 at half — dates from the 2024 BUY at half and from 2015 at the whole broker; BUY 10, SELL 9.999988
   closes on the sale at half and never at the whole broker; the default share is the whole broker on the corpus; a
-  split at half still rescales and keeps the dates; a share of 0 moves nothing, as the engine's.
+  split at half still rescales and keeps the dates; a share of 0 moves nothing, as the engine's; ``exits_in`` counts
+  the same at any positive share.
 
 A position can be sold short, and then its quantity is below zero. The old functions could not read that: they dropped the
 units sold past the ones owned. Now:
@@ -549,6 +556,84 @@ class TestQuantityMoves:
 
 
 # =============================================================================
+# exits_in (MF-A5): the outgoing moves of a period
+# =============================================================================
+
+
+def _exits(txns: list[_Tx], date_from: date | None, end: date, split_ids: tuple[int, ...] = ()) -> int:
+    module = _holding_window()
+    return module.exits_in(module.quantity_moves(txns, set(split_ids)), date_from, end)
+
+
+class TestExitsIn:
+    # BUY 10 on D1, then one SELL of 1 on each of D2, D3, D4, D5.
+    ONE_EXIT_A_DAY = [_tx(D1, 1, "10"), _tx(D2, 2, "-1"), _tx(D3, 3, "-1"), _tx(D4, 4, "-1"), _tx(D5, 5, "-1")]
+
+    @pytest.mark.parametrize(
+        ("date_from", "end", "expected"),
+        [
+            # (D2, D4]: the exit on D2 is the start state's, the one on D4 the period's.
+            pytest.param(D2, D4, 2, id="from-exclusive-end-inclusive"),
+            pytest.param(D1, D5, 4, id="all-four"),
+            pytest.param(D3, D3, 0, id="empty-window"),
+            pytest.param(D4, D5, 1, id="last-day-only"),
+            pytest.param(D5, D5, 0, id="after-the-last-exit"),
+            # No date_from: from the beginning.
+            pytest.param(None, D3, 2, id="no-start"),
+            pytest.param(None, D1, 0, id="no-start-before-any-exit"),
+        ],
+    )
+    def test_the_window_bounds(self, date_from, end, expected):
+        assert _exits(self.ONE_EXIT_A_DAY, date_from, end) == expected
+
+    def test_every_outgoing_move_counts_once(self):
+        """A SELL, a TRANSFER out and an ADJUSTMENT out on the same day: three exits — the quantity stream cannot tell
+        them apart, and the result must cover each."""
+        txns = [_tx(D1, 1, "10"), _tx(D2, 2, "-3"), _tx(D2, 3, "-3"), _tx(D2, 4, "-4")]
+
+        assert _exits(txns, D1, D2) == 3
+
+    def test_a_split_is_no_exit(self):
+        """A reverse split (−10) between two SELLs: two exits. Without the split link the same −10 is a third."""
+        txns = [_tx(D1, 1, "20"), _tx(D2, 2, "-5"), _tx(D3, 3, "-10"), _tx(D4, 4, "-5")]
+
+        assert _exits(txns, D1, D4, split_ids=(3,)) == 2
+        assert _exits(txns, D1, D4) == 3
+
+    def test_incoming_and_zero_moves_are_no_exit(self):
+        """BUYs, a TRANSFER in, a forward split and quantities of 0 or None: no exit."""
+        txns = [_tx(D2, 1, "10"), _tx(D3, 2, "5"), _tx(D3, 3, "15"), _tx(D4, 4, "0"), _tx(D4, 5, None)]
+
+        assert _exits(txns, D1, D5, split_ids=(3,)) == 0
+
+    def test_no_move_no_exit(self):
+        assert _holding_window().exits_in([], D1, D5) == 0
+
+
+class TestExitsOfAShort:
+    def test_a_purchase_that_buys_back_is_an_exit_and_the_sales_are_not(self):
+        """10 and 5 sold short on D1 and D2, 4 and 11 bought back on D3 and D4: two exits."""
+        txns = [_tx(D1, 1, "-10"), _tx(D2, 2, "-5"), _tx(D3, 3, "4"), _tx(D4, 4, "11")]
+
+        assert _exits(txns, None, D5) == 2
+        assert _exits(txns, D3, D4) == 1, "the start day is out, the end day in"
+
+    @pytest.mark.parametrize("first, second", [("10", "-15"), ("-10", "15")], ids=["owned-then-short", "short-then-owned"])
+    def test_a_move_past_zero_is_one_exit(self, first, second):
+        """It closes the first position; the units past it only open the other."""
+        txns = [_tx(D1, 1, first), _tx(D2, 2, second)]
+
+        assert _exits(txns, None, D5) == 1
+
+    def test_a_split_of_a_short_is_no_exit(self):
+        """A reverse split takes 5 off the 10 owed: units come in, and no purchase bought them back."""
+        txns = [_tx(D1, 1, "-10"), _tx(D2, 2, "5"), _tx(D3, 3, "5")]
+
+        assert _exits(txns, None, D5, split_ids=(2,)) == 1
+        assert _exits(txns, None, D5) == 2, "without the split link the same 5 are a buy-back"
+
+
+# =============================================================================
 # MF-A7: a dust residual is no open lot
 # =============================================================================
 
@@ -825,6 +910,22 @@ class TestQuantityMovesAtTheOwnersShare:
         assert [move.quantity for move in moves] == [Decimal("0")] * len(txns)
         assert module.oldest_open_lot_date(moves) is None
         assert module.closed_position_window(moves) == (None, None)
+        assert module.exits_in(moves, None, J_REBUY) == 0
+
+    @pytest.mark.parametrize("share", ["1", "0.5", "0.333333", "0.000001"])
+    def test_exits_in_counts_the_same_at_any_positive_share(self, share):
+        """An exit is an outgoing move whatever its size: TestExitsIn's streams count the same at any positive share."""
+        module = _holding_window()
+        cases = [
+            (TestExitsIn.ONE_EXIT_A_DAY, D2, D4, ()),
+            (TestExitsIn.ONE_EXIT_A_DAY, None, D5, ()),
+            ([_tx(D1, 1, "10"), _tx(D2, 2, "-3"), _tx(D2, 3, "-3"), _tx(D2, 4, "-4")], D1, D2, ()),
+            ([_tx(D1, 1, "20"), _tx(D2, 2, "-5"), _tx(D3, 3, "-10"), _tx(D4, 4, "-5")], D1, D4, (3,)),
+        ]
+
+        counts = [module.exits_in(_at_share(txns, Decimal(share), split_ids), date_from, end) for txns, date_from, end, split_ids in cases]
+
+        assert counts == [_exits(txns, date_from, end, split_ids) for txns, date_from, end, split_ids in cases] == [2, 4, 3, 2]
 
 
 # =============================================================================

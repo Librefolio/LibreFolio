@@ -74,7 +74,8 @@ class Expected:
 
     pnl: str | None
     base: str | None
-    days: int
+    #: The days it is annualized over; None: no annualized return
+    days: int | None
 
 
 @dataclass(frozen=True)
@@ -174,6 +175,22 @@ CASES: dict[str, Case] = {
         (Move("A", BUY, EARLIER, "10", "-1000"), Move("A", TRANSFER, date(2023, 12, 30), "-10", unit_cost="100", to="B", arrives=date(2024, 1, 3))),
         {FROM: "110", date(2024, 1, 3): "110", TO: "130"},
         {"B": Expected("300", "1000", 363), None: Expected("300", "1000", 363)},
+    ),
+    "in-transit-at-the-end": Case(
+        "1.100 € all'inizio da A, partiti il 1° marzo e arrivati a B dopo la fine: il risultato non copre l'uscita, contano i giorni del periodo",
+        (Move("A", BUY, EARLIER, "10", "-1000"), Move("A", TRANSFER, date(2024, 3, 1), "-10", unit_cost="100", to="B", arrives=date(2025, 1, 10))),
+        {FROM: "110", TO: "130"},
+        {"A": Expected("-100", "1100", 365), None: Expected("-100", "1100", 365)},
+    ),
+    "opened-in-the-period-and-in-transit-at-the-end": Case(
+        "Aperta il 4 luglio con 1.000 €, metà venduta a 600 €, metà partita e non ancora arrivata alla fine: nessuna annua",
+        (
+            Move("A", BUY, date(2024, 7, 4), "10", "-1000"),
+            Move("A", SELL, date(2024, 9, 2), "-5", "600"),
+            Move("A", TRANSFER, date(2024, 10, 1), "-5", unit_cost="100", to="B", arrives=date(2025, 1, 10)),
+        ),
+        {FROM: "100", date(2024, 7, 4): "100", TO: "130"},
+        {"A": Expected("100", "1000", None), None: Expected("100", "1000", None)},
     ),
     "two-brokers": Case(
         "A: 1.000 € all'inizio, +100 €; B: aperta il 4 luglio con 500 €, +50 €",
@@ -283,8 +300,8 @@ def fraction(amount: Decimal | None, base: str | None) -> Decimal | None:
     return None if amount is None or base is None else (amount / D(base)).quantize(D("0.0001"))
 
 
-def annualized(ratio: Decimal | None, days: int) -> Decimal | None:
-    return None if ratio is None else D(str((1 + float(ratio)) ** (365 / days) - 1))
+def annualized(ratio: Decimal | None, days: int | None) -> Decimal | None:
+    return None if ratio is None or days is None else D(str((1 + float(ratio)) ** (365 / days) - 1))
 
 
 @pytest.mark.asyncio

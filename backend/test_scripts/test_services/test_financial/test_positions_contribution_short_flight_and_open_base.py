@@ -16,9 +16,9 @@ Tests (period 2025-01-01 → 2025-12-31, one EUR stock, the table read in EUR):
   10 on 2024-12-31 (start value 1 000), all sold for 1 100 on 2025-01-11 — ten days into the period. Thirty days
   are needed; the row's ``annualized_return`` is None. HEAD: the general rule, +10 % on the start
   value annualized over the year, 0.100288;
-- ``test_moved_out_of_the_scope_it_runs_to_the_day_it_left``: the same 100 units leave broker A on 2025-03-01 (59 days
-  into the period) by a TRANSFER to broker B, outside the table's scope (``broker_ids=[A]``): the row's P&L on its start
-  value 1 100, over the 59 days it was held (PB-1; until then over the whole period, −0.091138).
+- ``test_a_long_flight_the_result_does_not_cover_keeps_the_general_rule``: the same 100 units leave broker A on 2025-03-01
+  (59 days into the period) by a TRANSFER to broker B, outside the table's scope (``broker_ids=[A]``): no unit was sold,
+  the result does not cover the departure, so the row's P&L on its start value 1 100 runs over the period: −0.091138.
 
 Red on HEAD ``33b66ba1c`` (the backend of that commit extracted with ``git archive``, this file copied into it), the
 exact messages:
@@ -212,8 +212,8 @@ class TestShortFlight:
         assert row.annualized_return is None, f"annualized_return {row.annualized_return} for a position held 10 days in the period: too short to annualize"
 
     @pytest.mark.asyncio
-    async def test_moved_out_of_the_scope_it_runs_to_the_day_it_left(self, tmp_path):
-        """Moved out of the scope 59 days in, nothing sold: the row's P&L on its start value over the days it was held."""
+    async def test_a_long_flight_the_result_does_not_cover_keeps_the_general_rule(self, tmp_path):
+        """Moved out of the scope 59 days in, nothing sold: the row's P&L on its start value over the period."""
         async with _private_book(tmp_path, LONG_FLIGHT_NO_BASE) as book:
             row = await _row(book, LONG_FLIGHT_NO_BASE)
 
@@ -221,4 +221,4 @@ class TestShortFlight:
         assert row.start_value == D("1100"), f"precondition: held at the start, worth 1 100; got {row.start_value}"
         assert row.period_realized_gain_loss is None, f"precondition: nothing sold, got {row.period_realized_gain_loss}"
         assert row.period_pnl == D("-100"), f"precondition: the start unrealized given up, got {row.period_pnl}"
-        assert row.annualized_return == D("-0.445434"), f"annualized_return {row.annualized_return}: −100 / 1 100 = −0.0909 over the 59 days held"
+        assert row.annualized_return == D("-0.091138"), f"annualized_return {row.annualized_return}: −100 / 1 100 = −0.0909 over the period's 364 days"

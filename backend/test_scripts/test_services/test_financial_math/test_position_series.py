@@ -199,6 +199,25 @@ class TestAPositionBoughtInTwoGoes:
         assert day(1) not in points_of(series) and day(2) not in points_of(series)
 
 
+class TestAPositionBoughtBeforeTheWindowAndInIt:
+    """10 units bought before the window for 500, worth 1 000 on its first day; 5 more bought on 5 Jan for 600; 1 800 in all at the end."""
+
+    FRAMES = (
+        frame(1, 10, 1, 4, "10", "1000", "500"),
+        frame(1, 10, 5, 10, "15", "1800", "1100"),
+    )
+
+    @pytest.mark.parametrize("bought", [-20, 1], ids=["long-before", "on-the-first-day"])
+    def test_what_the_start_value_holds_is_not_counted_again(self, bought):
+        """200 on 1 000 + 600: on 2 100, the 500 paid before counted twice, the percent would be the smaller 9.5 %."""
+        acquisitions = {(1, 10): [(day(1) + timedelta(days=bought - 1), D("500")), (day(5), D("600"))]}
+        [series] = build([(1, 10)], date_from=1, date_to=10, frames=self.FRAMES, acquisitions=acquisitions)
+
+        points = points_of(series)
+        assert (points[day(1)].base, points[day(1)].pnl_percent) == (D("1000"), D("0"))
+        assert (points[day(10)].pnl, points[day(10)].base, points[day(10)].pnl_percent) == (D("200"), D("1600"), D("0.125"))
+
+
 # =============================================================================
 # Sold in two goes: the base does not fall, the series ends the day it is closed
 # =============================================================================

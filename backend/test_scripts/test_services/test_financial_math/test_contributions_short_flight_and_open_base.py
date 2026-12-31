@@ -4,7 +4,8 @@ Module under test: ``backend/app/services/financial_math/portfolio/contributions
 ``annualized_on_base``. The return is the period's, on the period's one base (PB-1); only the days change:
 
 * a position held at the end: from its oldest open lot, or the period's start when that is later, to the period's end;
-* a position closed in the period: its flight, from its first opening clamped to the period's start to its last close. A
+* a position closed in the period: its flight, from its first opening clamped to the period's start to its last close; the
+  period's own days when a unit left it in a way its result does not cover (MF-A5). A
   flight under the 30 days ``returns.annualizes`` needs has no annualized return (MF-A3), never the period's own days, which
   would spread ten days held over a year.
 
@@ -55,6 +56,29 @@ class TestWindow:
     )
     def test_closed_over_its_flight(self, date_from, opened, expected):
         assert annualization_window(date_from, END, is_closed=True, opened=opened, closed=SOLD) == expected
+
+    def test_closed_by_an_exit_its_result_does_not_cover_over_the_period(self):
+        """MF-A5: units moved out of the scope, or still in transit at the end, take their gain with them: the result is not
+        whole, and the days held would only make it look larger."""
+        assert annualization_window(DATE_FROM, END, is_closed=True, result_covers_exits=False, opened=OPENED, closed=SOLD) == (DATE_FROM, END)
+
+    def test_opened_in_the_period_and_closed_by_such_an_exit_it_has_no_window(self):
+        """Not held at the start: the whole period would count days before it was opened, its own days would enlarge a result
+        that is not whole. No annualized return."""
+        window = annualization_window(DATE_FROM, END, is_closed=True, result_covers_exits=False, held_at_start=False, opened=OPENED, closed=SOLD)
+        assert window == (None, None)
+        assert annualized_on_base(D("100"), D("1000"), window) is None
+
+    def test_opened_in_the_period_with_every_exit_covered_over_its_flight(self):
+        assert annualization_window(DATE_FROM, END, is_closed=True, held_at_start=False, opened=OPENED, closed=SOLD) == (OPENED, SOLD)
+
+    def test_the_general_rule_never_stands_for_a_flight_too_short(self):
+        """MF-A3 holds whatever way the units left: under thirty days held, no annualized return."""
+        window = annualization_window(DATE_FROM, END, is_closed=True, result_covers_exits=False, opened=OPENED, closed=OPENED + timedelta(days=29))
+        assert annualized_on_base(D("100"), D("1000"), window) is None
+
+    def test_held_at_the_end_the_exits_are_not_asked(self):
+        assert annualization_window(DATE_FROM, END, is_closed=False, result_covers_exits=False, oldest_open_lot=OPENED) == (OPENED, END)
 
 
 class TestAnnualized:

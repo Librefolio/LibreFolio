@@ -66,6 +66,7 @@ def contribution(broker_id: int, **overrides) -> ContributionFacts:
         "fees": None,
         "period_pnl": D("100"),
         "new_money_base": D("1000"),
+        "result_covers_exits": True,
         "is_fully_sold": False,
         "opened": date(2025, 1, 1),
         "closed": None,
@@ -304,6 +305,27 @@ class TestGroupContributions:
         assert group.closed_by == "SELL"
         assert group.period_pnl_percent == D("0.1500")
         assert group.annualized_return == pytest.approx(D("0.2336"), abs=D("0.0005"))
+
+    def test_a_closed_group_a_member_of_which_lost_units_its_result_does_not_cover_runs_over_the_period(self):
+        # As a row's (MF-A5): 200 on the 2 000 of the start over 01/01 → 16/11 (319 days), not over the 243 days to the last close.
+        closed = {"held_at_end": False, "end_value": D("0"), "is_fully_sold": True, "opened": date(2025, 1, 1)}
+        a = contribution(1, **closed, closed=date(2026, 3, 1), closed_by="TRANSFER", result_covers_exits=False)
+        b = contribution(2, **closed, closed=date(2026, 9, 1), closed_by="SELL")
+        group = group_contributions([a, b], date_from=date(2026, 1, 1), end=END)
+        assert group.is_fully_sold is True
+        assert group.annualized_return == pytest.approx(D("1.1") ** (D("365") / D("319")) - 1, abs=D("0.0005"))
+
+    @pytest.mark.parametrize("held_at_start", [(True, False), (False, True), (False, False)])
+    def test_such_a_closed_group_opened_in_the_period_has_no_annualized_return(self, held_at_start):
+        # Opened in the period: no member held it at the start. One that did is enough for the whole period (319 days).
+        closed = {"held_at_end": False, "end_value": D("0"), "is_fully_sold": True}
+        a, b = (contribution(broker_id, **closed, held_at_start=held, opened=date(2025, 1, 1) if held else date(2026, 2, 1), closed=date(2026, 9, 1), result_covers_exits=broker_id == 1) for broker_id, held in zip((1, 2), held_at_start, strict=True))
+        group = group_contributions([a, b], date_from=date(2026, 1, 1), end=END)
+        assert group.period_pnl_percent == D("0.1000")
+        if any(held_at_start):
+            assert group.annualized_return == pytest.approx(D("1.1") ** (D("365") / D("319")) - 1, abs=D("0.0005"))
+        else:
+            assert group.annualized_return is None
 
     def test_one_unknown_base_makes_the_group_s_unknown(self):
         group = group_contributions([contribution(1), contribution(2, new_money_base=None)], date_from=date(2026, 1, 1), end=END)
