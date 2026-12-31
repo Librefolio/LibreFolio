@@ -62,7 +62,8 @@ lives where, inside and outside the layer, is in `.claude/rules/backend.md`, sec
    aggregates of the lots the user chooses, D-MF6(b), their return one rule for the table and the comparison chart,
    `selectionReturn` of `lots/unifiedLotsTableHelpers.ts`: Σ gains ÷ Σ costs of the lots with a real cost, a free
    reward's gain apart, «—» with a lot whose cost is not known, EX-L1, the rule the backend's reward group row reads
-   from `lots/summary.py` `selection_return`; and the trade amount of the transaction form, `txTradeAmount.ts`:
+   from `lots/summary.py` `selection_return`; the comparison chart's own sums per day, its line after fees and taxes
+   included, live in `lots/lotComparisonChartHelpers.ts`; and the trade amount of the transaction form, `txTradeAmount.ts`:
    one product or quotient on exact decimals, and the total of a parent with its linked charges, one sum per currency;
    and the Rebalancer's table «maximum acceptable cost», `planner/acceptableCost.ts`, on the preview's total and the
    levels' λ, with the «Custom» λ from the euros typed: developer decision of 21/11/2026, R1-F (b) of project 67, so a
