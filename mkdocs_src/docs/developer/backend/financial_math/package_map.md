@@ -130,7 +130,9 @@ backend/app/services/financial_math/
 │   ├── contributions.py     a position's row in the Dashboard's Performance table: its period P&L
 │   │                        (position_period_pnl), the one base of its percentages (base_entries: what
 │   │                        entered in the period, period_base) and the return on it (return_on_base,
-│   │                        annualized_on_base over annualization_window), the
+│   │                        annualized_on_base over annualization_window: the
+│   │                        whole period when exits_covered says no, none
+│   │                        if it was not held at the start), the
 │   │                        internal-transfer split (transfer_tract: the tract of one transfer for one
 │   │                        broker)
 │   ├── asset_groups.py      an asset held at several brokers as one row, the Dashboard's «Globale» view:
