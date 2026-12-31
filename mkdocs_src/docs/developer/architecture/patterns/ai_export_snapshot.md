@@ -281,8 +281,9 @@ cost-efficiency evidence.
 Conversely, `asset.performance` renders the zero realized P&L,
 income, and fees/taxes that the Portfolio Engine omits from contribution rows
 explicitly as recorded zero (`zero_semantics`). Its aggregate
-`total_period_pnl_percent` is the same ratio on the start value as the other
-period returns (4 decimals), and `null` while `coverage.is_complete` is false: the
+`total_period_pnl_percent` is the engine's return of the asset over the scope's
+brokers, the one the Dashboard shows under **Global** (4 decimals): a transfer
+between two of them is in its base once, so no ratio of the rows gives it. It is `null` while `coverage.is_complete` is false: the
 totals then cover only the valued brokers, and a percentage of a part would read
 as the asset's.
 

@@ -160,9 +160,9 @@ The labs: [Designer Lab](../designer-lab/index.md), [Buttons](../components/core
       and G/L)
     - a group not sent reads **Value** `—` and **Unrealized P&L** `—`, and has no NAV weight row; the tiles' areas are
       ECharts' sum of their leaves
-    - `PerformanceChart` computes no return: it shows the backend's fractions of `|start_value|`, rounded to 4
-      decimals and ×100 for display only. `period_pnl_percent` sits beside `period_pnl` (the bar label and the
-      tooltip's **Period P&L** row); `period_unrealized_delta_percent`, `period_realized_gain_loss_percent`,
+    - `PerformanceChart` computes no return: it shows the backend's fractions, all on the base of `period_pnl_percent` (the
+      start value plus what entered the position in the period), rounded to 4 decimals and ×100 for display only.
+      `period_pnl_percent` sits beside `period_pnl` (the bar label and the tooltip's **Period P&L** row); `period_unrealized_delta_percent`, `period_realized_gain_loss_percent`,
       `period_income_percent` and `period_fees_taxes_percent` beside the tooltip's four component rows
     - `period_fees_taxes_percent` is positive, a cost, and shown negative; a null fraction shows no return
     - the lots panel opens from the **Analyze Lots** row action (⋮) or the right-click menu of

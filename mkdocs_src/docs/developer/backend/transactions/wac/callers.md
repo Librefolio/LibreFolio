@@ -140,8 +140,10 @@ both reach the Dashboard.
 - **Realized of the period.** `period.period_realized_sales()` (`financial_math/portfolio/period.py`) keeps the
   engine's `realized_sales` (disposals and buy-backs) dated in `(date_from, date_to]` whose proceeds and
   cost are both known; realized = Σ (proceeds − cost). A disposal left out is reported instead: its pair, or the cost
-  basis its pool lacks. There is no per-sale WAC query. A row's count of sales and cost sold, the base of a closed
-  position's annualized return, leave the buy-backs out.
+  basis its pool lacks. There is no per-sale WAC query.
+- **The base of a position's percentages.** `contributions.acquisitions_from_average_costs()`
+  (`financial_math/portfolio/contributions.py`) reads the run's `average_costs` step by step: a purchase and a reward
+  enter at their cost, a sale that opens a short at its proceeds, a step of unknown cost as `None`.
 - **Period-boundary values** (positions contribution). Each row reads the engine's positions at the end of the
   period's first day (`held_spans.positions_held_on()`) and of its last (`position_states_end`): the end cost only when
   `cost_complete`. `unrealized_pnl` is `None` while the cost is

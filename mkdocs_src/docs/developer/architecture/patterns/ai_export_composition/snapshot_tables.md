@@ -152,7 +152,8 @@ What is summed, and how:
   shorts included;
 - the lot summary has one row per Asset and direction, and `asset_count` counts the Asset once;
 - `total_residual_cost_basis` takes the `SHORT` rows off, as the engine's `open_cost_basis` does;
-- `total_period_pnl_percent` of `asset.performance` divides by the sizes of the brokers' start values.
+- `total_period_pnl_percent` of `asset.performance` is the asset's return over its brokers, on the sizes of
+  their start values plus what entered the asset in the period; what moved between two of them counts once.
 
 !!! example "Owned and short together"
 

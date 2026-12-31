@@ -128,8 +128,9 @@ backend/app/services/financial_math/
 │   │                        residual (the AI Export reconciliation); the day's P&L change; the period's
 │   │                        realized sales (period_realized_sales)
 │   ├── contributions.py     a position's row in the Dashboard's Performance table: its period P&L
-│   │                        (position_period_pnl), return on the start value, annualized returns (a
-│   │                        closed flight too short to annualize: closed_flight_too_short), the
+│   │                        (position_period_pnl), the one base of its percentages (base_entries: what
+│   │                        entered in the period, period_base) and the return on it (return_on_base,
+│   │                        annualized_on_base over annualization_window), the
 │   │                        internal-transfer split (transfer_tract: the tract of one transfer for one
 │   │                        broker)
 │   ├── asset_groups.py      an asset held at several brokers as one row, the Dashboard's «Globale» view:
