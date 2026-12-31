@@ -22,7 +22,8 @@ il s'ouvre comme une application native, depuis sa propre icône, sans passer pa
 
     L'application a besoin d'une connexion à votre serveur LibreFolio : il n'existe pas de mode hors ligne —
     vos données résident sur votre serveur. Si vous ouvrez l'application alors que le serveur est
-    injoignable, une page **Serveur injoignable** s'affiche et réessaie automatiquement.
+    injoignable, ou ne répond pas dans les 15 secondes, une page **Serveur inaccessible** s'affiche et
+    réessaie automatiquement.
 
 ---
 

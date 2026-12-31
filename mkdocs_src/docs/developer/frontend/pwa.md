@@ -12,7 +12,7 @@ page, generated icons and an **Install App** button. This page documents the imp
 | `frontend/src/app.html` | Viewport meta (no zoom, `viewport-fit`), manifest link, Apple meta tags, `apple-touch-icon` link, `theme-color`, early `beforeinstallprompt` capture, SW registration |
 | `frontend/src/app.css` | Mobile CSS optimizations (overscroll, touch-action…) |
 | `frontend/static/manifest.json` | PWA manifest (display, icons, colors) |
-| `frontend/static/sw.js` | Service Worker (~30 lines, offline fallback only); line 2 is the `// build:` stamp |
+| `frontend/static/sw.js` | Service Worker (~70 lines, offline fallback only); line 2 is the `// build:` stamp |
 | `frontend/static/offline.html` | Offline fallback page (static, inline styles and script, i18n, dark mode) |
 | `frontend/static/icons/icon-{192,512}.png` | App icons, manifest purpose `any` (generated) |
 | `frontend/static/icons/icon-maskable-{192,512}.png` | App icons, manifest purpose `maskable` (generated) |
@@ -225,9 +225,21 @@ SW install event → pre-caches /offline.html (~24 KB)
      ↓
 User navigates → SW intercepts (mode === 'navigate')
      ↓
-fetch(request) succeeds → normal response (no caching)
-fetch(request) fails → serve cached /offline.html
+the server answers → its response, as it is (no caching)
+fetch(request) fails, a proxy answers for a server that is off,
+or nobody answers within 15 s → serve cached /offline.html
 ```
+
+**A proxy answers for the server** means a `502`, `503` or `504` with no `Content-Type`, the empty answer of a proxy whose
+server is off. The app names the type of every page it answers, so its own `503` («Frontend not built») is shown.
+
+**The 15 seconds** (`PAGE_WAIT_MS`) end at the first bytes of the answer, and nothing is aborted: a long page or a large
+file goes on for as long as it needs. A page opened again while its first request still hangs asks with
+`cache: 'no-store'`: in the browser's cache a second request for one address queues behind the first, and the page would
+not come back with the server.
+
+**An address under `/api/` opened as a page** (the return from a sign-in provider, a file's download) shows the offline
+page only when `fetch` fails: that page opens its address again by itself, and these must not be opened twice.
 
 ### 🧭 Key Design Decisions
 
@@ -237,6 +249,7 @@ fetch(request) fails → serve cached /offline.html
 | Only `navigate` intercept | API calls, CSS, JS pass through untouched |
 | `skipWaiting()` + `clients.claim()` | New SW activates immediately |
 | `// build:` stamp in `sw.js` (fixed cache name `offline-fallback`) | Editing `offline.html` changes `sw.js`, so clients install the new SW, which re-fetches the page |
+| The request of the browser passed on untouched | A `signal` or any other option would turn its mode `navigate` into `same-origin` |
 | Auto-retry (10s interval) | Page reloads automatically when server returns |
 
 ### 🌐 Offline Page Features
@@ -246,7 +259,7 @@ fetch(request) fails → serve cached /offline.html
 - Dark mode from the app's stored theme (`librefolio-theme`), falling back to
   `prefers-color-scheme`, with its own theme toggle
 - i18n: detects `navigator.language` → EN/IT/FR/ES, with a language menu
-- Auto-retry: pings server every 10s, reloads on success
+- Auto-retry: pings server every 10s, reloads on success; a ping that still hangs is aborted before the next one
 - Same animated background as the login page, and a toolbar with Buy Me a Coffee, theme,
   language and a link to the online documentation
 
