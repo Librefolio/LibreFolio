@@ -24,12 +24,16 @@ identifier from one address, 50 per address.
 - The address is workstream H's ``client_rate_key()`` of the address the routes pass: ``rate_limit_address()``, None
   behind a reverse proxy LibreFolio does not trust (N70), where 50 failures from anyone would refuse everyone; then only
   the identifier's limit applies. An IPv6 client counts by its /64, in the pair too.
+- The passwords of a backup's accounts, tried before a restore on a managed instance (``check_restored_password``), have
+  a limit of their own: 10 wrong ones in 15 minutes per signed-in account and address, by the account's id, which no
+  change of name changes. Nothing empties it before: whoever knows one password of the backup would otherwise get ten fresh
+  tries at another. A wrong one counts in the address's limit too, never in the identifier's: it closes nobody's sign-in.
 - The wait is real time, and the counts are kept in ``attempt_limits.sqlite3`` (``services/platform/attempt_store.py``):
   the time the server slept or was off counts, a restart lets nobody back in early, and every server process shares them.
 - ``LIBREFOLIO_LOGIN_LIMIT=off`` turns it off — the test lanes do, for their suites sign in wrongly on purpose from one
   address — and the configuration checks say so (``checks.check_login_limit``: the startup log, ``GET /security/checks``).
 
-The functions read the module's two limiters when they run, so a test replaces them with its own. They block (a small
+The functions read the module's limiters when they run, so a test replaces them with its own. They block (a small
 file, bcrypt): async code calls them with ``asyncio.to_thread``. What each asks and counts is one decision.
 """
 
@@ -44,6 +48,10 @@ from backend.app.utils.runtime.rate_window import RateDecision, SlidingWindowLim
 WINDOW_SECONDS = 15 * 60
 LOGIN_BY_IDENTIFIER = StoredWindowLimiter("login.identifier", 10, WINDOW_SECONDS)
 LOGIN_BY_ADDRESS = StoredWindowLimiter("login.address", 50, WINDOW_SECONDS)
+RESTORE_BY_ACCOUNT = StoredWindowLimiter("restore.account", 10, WINDOW_SECONDS)
+
+#: A limit an attempt counts in, and its key there.
+type Count = tuple[SlidingWindowLimiter, Hashable]
 
 
 class TooManyAttemptsError(Exception):
@@ -84,9 +92,26 @@ def check_password(identifier: str, address: str | None, verify: Callable[[], bo
     ``TooManyAttemptsError``, with nothing checked and nothing counted, when either limit is full. Every call counts at
     most one failure in each limit, and keeps it only when the password is wrong. While the limit is off, only the check.
     """
+    return _checked(lambda: _counts(identifier, address), verify)
+
+
+def check_restored_password(account_id: int, address: str | None, verify: Callable[[], bool]) -> bool:
+    """``check_password`` for the password of an account of a backup, tried by the signed-in account ``account_id``."""
+
+    def counts() -> list[Count]:
+        address_key = client_rate_key(address)
+        if address_key is None:
+            return [(RESTORE_BY_ACCOUNT, account_id)]
+        return [(RESTORE_BY_ACCOUNT, (account_id, address_key)), (LOGIN_BY_ADDRESS, address_key)]
+
+    return _checked(counts, verify)
+
+
+def _checked(counted_in: Callable[[], list[Count]], verify: Callable[[], bool]) -> bool:
+    """``verify()`` for an attempt counted before it in every limit of ``counted_in()``, and kept there only when wrong."""
     if not login_limit_enabled():
         return verify()
-    counts = _counts(identifier, address)
+    counts = counted_in()
 
     def reserve() -> tuple[RateDecision | None, list[RateDecision]]:
         refused = _refused(counts)
@@ -104,22 +129,22 @@ def check_password(identifier: str, address: str | None, verify: Callable[[], bo
     return not wrong
 
 
-def _counts(identifier: str, address: str | None) -> list[tuple[SlidingWindowLimiter, Hashable]]:
+def _counts(identifier: str, address: str | None) -> list[Count]:
     """The limits an attempt counts in, each with its key: the address's only with an address."""
-    counts: list[tuple[SlidingWindowLimiter, Hashable]] = [(LOGIN_BY_IDENTIFIER, failure_key(identifier, address))]
+    counts: list[Count] = [(LOGIN_BY_IDENTIFIER, failure_key(identifier, address))]
     address_key = client_rate_key(address)
     if address_key is not None:
         counts.append((LOGIN_BY_ADDRESS, address_key))
     return counts
 
 
-def _refused(counts: list[tuple[SlidingWindowLimiter, Hashable]]) -> RateDecision | None:
+def _refused(counts: list[Count]) -> RateDecision | None:
     """The refusal with the longest wait, None when every limit has room."""
     refused = [decision for limiter, key in counts if not (decision := limiter.peek(key)).allowed]
     return max(refused, key=lambda decision: decision.retry_after, default=None)
 
 
-def _give_back(counts: list[tuple[SlidingWindowLimiter, Hashable]], reserved: list[RateDecision]) -> None:
+def _give_back(counts: list[Count], reserved: list[RateDecision]) -> None:
     for (limiter, key), decision in zip(counts, reserved, strict=True):
         if decision.counted_at is not None:
             limiter.take_back(key, decision.counted_at)

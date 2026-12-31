@@ -14,6 +14,9 @@ contract ``B-5-1l-contratto.md`` «CLI»). Selector: ``utils backup-cli-owner-ke
     CLOSED at the restore, the state records the picked account and no outcome, nothing says ``kept``, and no address is
     printed. The command line revokes the owner's password all the same.
 
+(d) An owner who proved the password of the account when they confirmed from the app (161-H2, ``password_kept``): the same as (a)
+    and (b), with a line of its own.
+
 Pure, as ``test_backup_cli_restore.py``, whose fixtures and helpers are imported: data directories under ``tmp_path`` seen
 through ``LIBREFOLIO_DATA_DIR``, a real database at the head made once by alembic. POSIX only.
 """
@@ -51,6 +54,9 @@ no_inherited_instance_key = restore_cli.no_inherited_instance_key
 
 #: The line of the contract, word for word (the command line is English only).
 KEPT_LINE = "🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)"
+PASSWORD_KEPT_LINE = "🔑 The owner's account is set: it kept the password of the backup, checked when the restore was confirmed"
+#: What each outcome says, and how such a restore was confirmed.
+LINES = [pytest.param("kept", "panel", KEPT_LINE, id="kept"), pytest.param("password_kept", "admin", PASSWORD_KEPT_LINE, id="password-kept")]
 #: A distinctive id of the owner's account: it must never be printed.
 OWNER_ID = 4217
 #: The owner's address (``LIBREFOLIO_ADMIN_EMAIL``, an ``example.com`` one: ``.test`` is refused there) and the backup's other one.
@@ -68,26 +74,28 @@ def state_with(root: Path, **owner: Any) -> None:
 # =============================================================================
 
 
-def test_pending_says_in_one_line_that_the_owner_kept_their_password_and_sessions(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize(("outcome", "via", "expected"), LINES)
+def test_pending_says_in_one_line_that_the_owner_kept_their_password_and_sessions(tmp_path, monkeypatch, capsys, outcome, via, expected):
     """(a) B5-1l: a committed panel restore with the owner named and the outcome ``kept``: ``pending`` prints exactly one line
     more than the same restore without an outcome, and it is the contract's line, word for word. No account id, no address,
     no ``❌``, no link, no ``--recover``. Red before B5-1l: the line is the error one."""
     print_section("(a) B5-1l pending: kept")
     capsys.readouterr()  # the section title is output too
     monkeypatch.setenv("LIBREFOLIO_ADMIN_EMAIL", OWNER_ADDRESS)
-    extra, out = restore_cli.owner_lines_via(tmp_path, monkeypatch, capsys, "panel", owner_user_id=OWNER_ID, owner_outcome="kept")
-    assert extra == [KEPT_LINE], f"[new] B5-1l: one line, the contract's: {extra}\n{out}"
+    extra, out = restore_cli.owner_lines_via(tmp_path, monkeypatch, capsys, via, owner_user_id=OWNER_ID, owner_outcome=outcome)
+    assert extra == [expected], f"[new] B5-1l: one line, the contract's: {extra}\n{out}"
     shown = [secret for secret in (str(OWNER_ID), OWNER_ADDRESS, "❌", "--recover", "reset-password", "could not") if secret in out]
     assert shown == [], f"pending holds {shown}: {out}"
     print_success(extra[0])
 
 
-def test_the_owner_outcome_printer_says_the_kept_line_and_nothing_else(capsys):
+@pytest.mark.parametrize(("outcome", "_via", "expected"), LINES)
+def test_the_owner_outcome_printer_says_the_kept_line_and_nothing_else(capsys, outcome, _via, expected):
     """(a) B5-1l: ``_print_owner_outcome`` of an owner named with the outcome ``kept`` prints the one line and no other."""
     capsys.readouterr()
-    backup_cli._print_owner_outcome(SimpleNamespace(owner_user_id=OWNER_ID, owner_outcome="kept"))
+    backup_cli._print_owner_outcome(SimpleNamespace(owner_user_id=OWNER_ID, owner_outcome=outcome))
     said = [line for line in capsys.readouterr().out.splitlines() if line.strip()]
-    assert said == [KEPT_LINE], f"[new] B5-1l: the kept line: {said}"
+    assert said == [expected], f"[new] B5-1l: the kept line: {said}"
     print_success("kept: the line")
 
 
@@ -96,7 +104,8 @@ def test_the_owner_outcome_printer_says_the_kept_line_and_nothing_else(capsys):
 # =============================================================================
 
 
-def test_pending_json_of_a_kept_restore_is_the_line_of_a_restore_with_no_owner(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize("outcome", ["kept", "password_kept"])
+def test_pending_json_of_a_kept_restore_is_the_line_of_a_restore_with_no_owner(tmp_path, monkeypatch, capsys, outcome):
     """(b) GUARD, B5-1l: ``pending --json`` of the kept restore is exactly the line of the same restore with no owner — the
     usual keys, ``committed``, ``reason`` null, no choices, ``owner_refusal`` and ``owner_changed`` null — and names nothing else of the owner (no
     word ``owner`` or ``kept``, no id, no address)."""
@@ -105,7 +114,7 @@ def test_pending_json_of_a_kept_restore_is_the_line_of_a_restore_with_no_owner(t
     state_with(baseline_root)
     baseline = recover.the_line(recover.go(capsys, "pending", "--json"))
     root = restore_cli.instance(tmp_path / "kept", monkeypatch)
-    state_with(root, owner_user_id=OWNER_ID, owner_outcome="kept")
+    state_with(root, owner_user_id=OWNER_ID, owner_outcome=outcome, **({"owner_password_proved": True} if outcome == "password_kept" else {}))
     ran = recover.go(capsys, "pending", "--json")
     line = recover.the_line(ran)
     assert ran.code == 0 and set(line) == recover.KEYS, f"the usual keys: {line}"
@@ -119,11 +128,12 @@ def test_pending_json_of_a_kept_restore_is_the_line_of_a_restore_with_no_owner(t
     print_success("pending --json: unchanged")
 
 
+@pytest.mark.parametrize("outcome", ["kept", "password_kept"])
 @pytest.mark.parametrize("as_json", [False, True], ids=["human", "json"])
-def test_recover_owner_is_not_offered_for_a_kept_restore_and_changes_nothing(tmp_path, monkeypatch, capsys, as_json):
+def test_recover_owner_is_not_offered_for_a_kept_restore_and_changes_nothing(tmp_path, monkeypatch, capsys, as_json, outcome):
     """(b) GUARD, B5-1l: nothing failed, so ``--recover owner`` is exit 4 ``choice_not_valid`` and nothing on disk changes."""
     root = restore_cli.instance(tmp_path, monkeypatch)
-    state_with(root, owner_user_id=OWNER_ID, owner_outcome="kept")
+    state_with(root, owner_user_id=OWNER_ID, owner_outcome=outcome)
     before = restore_cli.everything(root)
     argv = ("pending", *(("--json",) if as_json else ()), "--recover", "owner")
     ran = recover.go(capsys, *argv)

@@ -51,7 +51,7 @@ abres, así que puede tardar un momento.
 Lo que no pertenece a ninguna posición tiene sus propias filas:
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="positions-fx-on-cash" alt="La tabla de Otros efectos del período bajo la lista del período: costes no asignados y efecto del tipo de cambio sobre el efectivo de un bróker, cada uno con su categoría, P&L período y bróker" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-fx-on-cash" alt="La tabla de Otros efectos del período bajo la lista del período: efecto del tipo de cambio sobre el efectivo de dos brókeres y el residuo de conciliación, cada uno con su categoría y su P&L período" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 | Fila | Qué contiene |

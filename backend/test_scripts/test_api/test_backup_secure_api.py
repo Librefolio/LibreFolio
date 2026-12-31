@@ -228,7 +228,7 @@ PANEL = "/api/v1/backup/panel/jobs"
 RESTORE = "/api/v1/backup/restore"
 UPLOAD = f"{RESTORE}/upload"
 STAGE = f"{RESTORE}/stage"
-ADMIN = SimpleNamespace(id=1, username="b4-admin", is_superuser=True)
+ADMIN = SimpleNamespace(id=1, username="b4-admin", is_superuser=True, is_instance_owner=False)
 #: The variables of this lot, as .env.example and the deployments write them: spelled out here, so a rename shows.
 TOKEN_VARIABLE = "LIBREFOLIO_BACKUP_DOWNLOAD_TOKEN"
 TOKEN_FILE_VARIABLE = "LIBREFOLIO_BACKUP_DOWNLOAD_TOKEN_FILE"

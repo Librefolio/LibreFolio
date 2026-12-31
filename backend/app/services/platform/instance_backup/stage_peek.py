@@ -6,12 +6,13 @@ it in place. Two things an administrator may ask of it before confirming:
 - ``verify_admin_password``: whether a password is the one an administrator of the backup signs in with after the
   restore, and why nobody will sign in with it: the account has none, or passwords will be off. The hash is read from the
   copy's database and compared with bcrypt, never logged, kept or sent back.
+- ``account_hash``: the same hash for the confirmation of a restore, of an account chosen by its id whatever its role.
 - ``admin_avatar``: the avatar picture of an administrator of the backup, read from the copy's uploaded files.
 - ``admin_avatar_addresses``: the avatars of the backup's administrators set by an address on another site (A10).
   Nothing is fetched here: the report's JSON signs them, and the instance gets a picture only when the page asks for it,
   through the guard of ``services/icons`` (PV-I3).
 
-Both read the copy only, never the live data, and never through a link. The database is opened read-only and immutable:
+All read the copy only, never the live data, and never through a link. The database is opened read-only and immutable:
 nothing is written beside it. A copy that is gone (dropped, expired, or given back because of the space limit) is
 ``StageCopyGoneError``.
 """
@@ -20,6 +21,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
@@ -87,8 +89,18 @@ def _saved_password_login(root: Path) -> str:
     return str(row[0]) if row is not None else str(GLOBAL_SETTINGS_DEFAULTS[key]["value"])
 
 
-def verify_admin_password(data_dir: Path, stage_id: str, username: str, password: str) -> PasswordCheck:
+def account_hash(data_dir: Path, stage_id: str, user_id: int) -> str | None:
+    """What the account ``user_id`` of the copy holds as its password's hash; ``None`` when the copy has no such account.
+    ``StageCopyGoneError``."""
+    database = (_copy(data_dir, stage_id) / DATABASE_ENTRY).resolve()
+    with closing(sqlite3.connect(f"{database.as_uri()}?immutable=1", uri=True)) as conn:
+        row = conn.execute("SELECT hashed_password FROM users WHERE id = ?", (user_id,)).fetchone()
+    return str(row[0]) if row is not None else None
+
+
+def verify_admin_password(data_dir: Path, stage_id: str, username: str, password: str, *, counted: Callable[[Callable[[], bool]], bool] | None = None) -> PasswordCheck:
     """Whether ``password`` is the one the administrator ``username`` of the backup signs in with after the restore.
+    ``counted`` runs the comparison under a limit on guessing (``login_throttle``), whose refusal goes out as it is.
 
     ``no_password``: the account signs in only from a provider. ``password_login_off``: it is the right one, but this
     instance's variable and provider with the setting of the copy will let nobody use a password. ``StageCopyGoneError``,
@@ -97,7 +109,11 @@ def verify_admin_password(data_dir: Path, stage_id: str, username: str, password
     hashed, _avatar = _admin_row(root, username)
     if not has_password(hashed):
         return PasswordCheck(matches=False, reason="no_password")
-    if not verify_password_or_dummy(password, hashed):
+
+    def right() -> bool:
+        return verify_password_or_dummy(password, hashed)
+
+    if not (counted(right) if counted is not None else right()):
         return PasswordCheck(matches=False)
     off = password_login.state_with(_saved_password_login(root)).mode == "off"
     return PasswordCheck(matches=True, reason="password_login_off" if off else None)

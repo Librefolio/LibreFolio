@@ -103,7 +103,8 @@ decides the last three under the [write lock](#decided-under-the-lock):
 ### 🔗 Account Links {: #account-links }
 
 - **`GET /users/account-links`** lists every [account token](../security/account-tokens.md#account-tokens), of every purpose, newest
-  first. It never returns the token nor its hash.
+  first, except [the row that was never a link](../security/account-tokens.md#unproved-address). It never returns the
+  token nor its hash.
 - Each link carries `id`, `purpose`, `revocable`, `username`, `email`, `grants_admin`, `created_by_username`,
   `created_at`, `expires_at`, `revoked_at`.
 - `state` is `revoked`, `used`, `expired` or `open`, read in that order, as `inspect_token()` does: a retired link
@@ -257,8 +258,8 @@ The same route serves the changes a user asks for from Profile; `email_change.li
 ### ✉️ The Owner's Link {: #owner-link }
 
 Two links are the owner's: the confirmation above, and the password link `assign_owner_and_send_reset()` or
-`create_owner_and_send_reset()` issues after a restore. Either opens the owner's account, so neither is ever logged, printed
-or returned: it reaches the owner by email only.
+`create_owner_and_send_reset()` issues after a restore (none when it keeps the owner's password). Either opens the
+owner's account, so neither is ever logged, printed or returned: it reaches the owner by email only.
 
 - **`account_tokens.sent_at`** is written by whoever emails the link, once the email went. An email that went whose mark
   cannot be written still counts as sent in the answer; the failure is logged.
@@ -304,7 +305,9 @@ token and the body out.
 `LIBREFOLIO_ADMIN_EMAIL`. It only reads the stored links and never returns an address.
 
 **A link of the host** is one it issued to the recorded owner for that address: purpose `email_change` or
-`password_reset`, no `created_by_user_id`, the variable's address in `email`, not revoked.
+`password_reset`, no `created_by_user_id`, the variable's address in `email`. One revoked still counts as issued, never
+as used. A restore that keeps the owner's password leaves
+[a row in its place](../security/account-tokens.md#unproved-address), never opened: `False`.
 
 **A «forgot password» link can only turn the answer into `True`.** `user_service.emailed_on_request()` tells it from the
 others: a `password_reset` with no creator and no address, but with `sent_at`.

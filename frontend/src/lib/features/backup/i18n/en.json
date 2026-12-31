@@ -147,6 +147,7 @@
         "admins": "Administrators of the backup: {names}.",
         "signInAgain": "After the restore you sign in with one of them, with the password of then; every session open now ends.",
         "ownerSignIn": "Whoever becomes the owner of the instance, instead, signs in with a new password: they choose it from the link they receive by email.",
+        "ownerSignInPassword": "You choose the owner of the instance when you confirm. If you enter its password, the owner signs in with it; otherwise they choose a new one from the link they receive by email.",
         "linksExpired": "Invitations and links sent before the restore will have expired: send them again if needed.",
         "warningsTitle": "The restore can go on, but:",
         "warning": {
@@ -256,6 +257,7 @@
         "owner_choice_invalid": "The chosen account cannot become the owner's: choose one of those offered.",
         "owner_email_not_set": "LIBREFOLIO_ADMIN_EMAIL is not set: the owner's account cannot be chosen. Ask the hosting provider.",
         "owner_conflict": "The backup holds two accounts with one address or one name, the owner's address as another account's name, or an administrator still waiting for its setup link: it cannot be restored here.",
+        "owner_password_not_owner": "Only the current owner can confirm with the password. You can still confirm: the owner will choose a new password from the link they receive by email.",
         "backups_not_removable_restart": "The list of backups changed while you were reading it, so LibreFolio did not restart. Read the list once more, then try again."
       },
       "password": {
@@ -328,7 +330,14 @@
     "ownerChoice": {
       "title": "Who is the owner of this instance?",
       "intro": "Choose which user of this backup becomes the administrator who pays for the instance.",
+      "introPassword": "Choose your user among those of this backup and enter its password: it becomes the owner, the administrator who pays for the instance.",
       "notice": "This user will get the owner's email address ({email}) and become a protected administrator. Their current password and their links to a sign-in provider will stop working: a link to choose a new password is sent to that address. If the email cannot be sent, ask whoever hosts this instance to send you a new link.",
+      "passwordLabel": "Password of {username} in this backup",
+      "keepsNotice": "{username} takes the owner's email address ({email}) and becomes a protected administrator. After the restore they sign in with this password; their links to a sign-in provider will stop working. An email saying so goes to that address.",
+      "noPassword": "I do not have this password",
+      "havePassword": "I have the password",
+      "withoutPassword": "{username} has no password: they signed in with a provider. To make them the owner, the link sent by email is used.",
+      "wrongPassword": "This is not the password of {username} in this backup. Nothing was confirmed.",
       "locked": "One user of this backup already has the owner's email address: it is the owner.",
       "adminBadge": "Administrator",
       "inactiveBadge": "Deactivated",

@@ -99,6 +99,8 @@ The rules behind the purposes are in
 - **Consumed** by `POST /api/v1/auth/password-reset`. `consumed_by_user_id` stays `NULL`, as the account is `user_id`.
 - **Revoked** on the account's other live reset links when a new one is issued or one is spent, and by
   `DELETE /api/v1/users/account-links/{link_id}`.
+- **The owner of a managed instance.** Their link after a restore carries the owner's address in `email`; so does
+  [the row that was never a link](../security/account-tokens.md#unproved-address), born expired and revoked.
 
 ### 🛠️ `admin_setup`
 

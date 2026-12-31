@@ -15,6 +15,7 @@ part) and `html`:
 |-------------|---------|-----------|----------|------|--------|
 | `password_reset` | `build_password_reset()` | `language`, `link`, `ttl`, `instance` | Anonymous | Yes | [`send_link_email()`](flows.md#flow-link), [`forgotten_password_work()`](flows.md#flow-forgot) |
 | `password_reset` | `build_password_reset_after_restore()` | `language`, `link`, `ttl`, `instance` | Anonymous | Yes | `instance_owner.assign_owner_and_send_reset()`, `instance_owner.create_owner_and_send_reset()`, `instance_owner.resend_owner_link()` |
+| `instance_restored` | `build_instance_restored()` | `language`, `instance` | Anonymous | No | `instance_owner.assign_owner_keeping_password()` |
 | `invite` | `build_invite()` | `language`, `link`, `ttl`, `instance`, `inviter=None`, `grants_admin=False` | Anonymous | Yes | [`send_link_email()`](flows.md#flow-link) |
 | `email_verification` | `build_verification()` | `language`, `link`, `ttl`, `instance` | Anonymous | Yes | [`_issue_and_send()`](verification-links.md#verification-email) |
 | `admin_setup` | `build_admin_setup()` | `language`, `username`, `link`, `ttl`, `instance` | By username | Yes | `bootstrap_admin_service.deliver_setup_link()` |
@@ -32,6 +33,9 @@ part) and `html`:
 - **The restore reset** is `password_reset` with other words (the `restore_*` keys). It tells the owner of an instance
   restored from a backup that the password was revoked after the restore, and points to «Forgot Password?» for when
   the link expires. It does not say who restored the backup, and shows no address and no name.
+- **The notice of a restore** (`instance_restored`) goes to the owner's address when the restore keeps their password. It
+  says that the account signs in with the password it had in the backup, and points to «Forgot Password?» for whoever
+  did not ask for it. It has no link of its own.
 - **The greeting** is the catalogue's `common.greeting_anonymous`, «Hello,», or `common.greeting`,
   «Hello $username,», for the three kinds whose sender is trusted ([No Stranger's Text](#no-strangers-text)).
 - **The link kinds** share their values with the purposes of the
@@ -70,6 +74,8 @@ None of them carries text that person chose:
 - **Nothing of the other address.** `build_email_changed()` takes neither a `username` nor the new address, and
   `email_changed.intro` has no `$address`. No mask would do: nothing looks the domain up in the DNS, so even its last
   label is free text, which mail clients turn into a link.
+- **Nothing of the backup.** The two emails of a restore go to the host's own address, but the username in a backup was
+  written by whoever prepared it: neither builder takes one.
 - **Pinned by tests**: a username or a new address cannot even be passed to these builders (a `TypeError`), and no text
   of their catalogue sections holds `$username`.
 
@@ -134,6 +140,7 @@ give `it`; `de`, an empty tag or `None` give `en`. Every builder passes its `lan
 |---------|------|
 | Every link kind | `subject`, `intro`, `action`, `expiry`, `ignore` |
 | `password_reset` | adds `restore_subject`, `restore_intro`, `restore_note`, `restore_fallback`, `restore_unexpected` |
+| `instance_restored` | `subject`, `reason`, `remedy` |
 | `invite` | adds `intro_anonymous`, `admin_role` |
 | `test` | `subject`, `intro`, `outro` |
 | `email_changed` | `subject`, `intro`, `advice`, `intro_host`, `advice_host`, and `new_subject`, `new_intro`, `new_advice`, `new_intro_host`, `new_advice_host` for the email to the new address |

@@ -4,7 +4,7 @@
 pipenv run ./dev.py user owner-link
 ```
 
-On a `managed` instance the owner receives two links by email only: the one that confirms a new address after `LIBREFOLIO_ADMIN_EMAIL` changed, and the one to choose a password after a restore. If that email did not go, or the link expired, this command sends a new one, without a restart.
+On a `managed` instance the owner receives two links by email only: the one that confirms a new address after `LIBREFOLIO_ADMIN_EMAIL` changed, and the one to choose a password after a restore that closed theirs. If that email did not go, or the link expired, this command sends a new one, without a restart.
 
 1. Read why the email did not go, in the log: `The instance owner's link was not sent`, with a `reason`.
 2. Repair the email ([Email Configuration](../../configuration/email.md)).
@@ -20,6 +20,7 @@ On a `managed` instance the owner receives two links by email only: the one that
 `GET /api/v1/panel/status` gives the state of the link in `owner_link`, or `null` when no link waits.
 
 - **`null` after a restore does not mean the owner is back in.** A **Forgot Password?** request, from anyone who knows the owner's address, cancels the restore's link, expired or not. `owner_link` never shows the link of that request.
+- **A restore that keeps [the password of the backup](../../backup_restore/restore_app.md#restore-owner) sends no link**: `owner_link` is `null`, and this command answers `no_pending_link`.
 - **If the email of that request does not go, its link is cancelled too.** The owner has no link and no password, and this command answers `no_pending_link`. Once the email works, the owner uses **Forgot Password?** again.
 
 ??? info "`sent` is `false`, but the email went"
@@ -39,7 +40,8 @@ In the same answer, `owner_email_confirmed` says whether the owner reads the mai
 - **Only a link LibreFolio emails for that address counts.** A link printed on the command line, or created by an administrator, does not change the answer.
 - **A link asked for with Forgot Password? counts once it is used.** Asking for it is not enough: anyone who knows the address can.
 - **A new value of `LIBREFOLIO_ADMIN_EMAIL` starts again from `false`**, even when the owner had confirmed that address in the past.
-- **After a restore that gives the account back to the owner, it is `false`** until they open the new link, or come back with **Forgot Password?**, even if they had confirmed the address before the backup.
+- **After a restore that gives the account back to the owner, it is `false`**, even if they had confirmed the address before the backup. It becomes `true` when they open the link they were sent, or one asked for with **Forgot Password?**.
+- **An owner who kept the password of the backup was sent no link**: the answer stays `false` until they use **Forgot Password?**.
 - **A restore from the hosting panel that leaves the owner their password also leaves the answer the backup had.** It sends no new link.
 
 ??? info "An address confirmed before LibreFolio 1.5"

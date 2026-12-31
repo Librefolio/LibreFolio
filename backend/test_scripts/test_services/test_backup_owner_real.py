@@ -43,6 +43,10 @@ calls the real ``instance_owner.assign_owner_and_send_reset`` on the restored da
     Whoever asks about the second reads that it was undone.
 (j) ``owner_email_confirmed`` of the hosting panel: nothing is said while a restore is under way or owes the owner their
     account; then False until the owner opens the link they received, then True.
+(k) The password of the chosen account, proved when the owner confirmed (161-H2): the first start leaves it as it is, and
+    gives and closes everything else as in (a). No link: ``password_kept`` is recorded, a notice without a link goes to the
+    owner's address, and ``owner_email_confirmed`` is False until the owner uses a link «forgot password» sends, at once if
+    they want. A notice that cannot go changes nothing. A command that gives the instance to an owner sends the link.
 
 Pure: the data directory is under ``tmp_path`` (the helpers of ``test_backup_apply.py``), the restore is real, only the
 mail is fake. No lane database, no server, no network.
@@ -68,7 +72,7 @@ from typing import Any
 
 import pytest
 from fastapi import Response
-from pydantic import create_model
+from pydantic import SecretStr, create_model
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 from structlog.testing import capture_logs
@@ -246,10 +250,11 @@ def plant_reset(database: Path, user_id: int) -> str:
     return planted
 
 
-def restored_instance(tmp_path: Path, databases: cases.Databases, checked: base.Checked, monkeypatch: pytest.MonkeyPatch, *, holder: str | None = None) -> Restored:
+def restored_instance(tmp_path: Path, databases: cases.Databases, checked: base.Checked, monkeypatch: pytest.MonkeyPatch, *, holder: str | None = None, proved: bool = False, in_the_copy: Callable[[Path], None] | None = None) -> Restored:
     """The backup's accounts given the backup's password, a planted reset token for the chosen account, the restore
     confirmed from the app naming the chosen account, applied and committed. ``holder``: the username of another account of
-    the backup that holds the owner's address (the check's report, hand-made, still says none does)."""
+    the backup that holds the owner's address (the check's report, hand-made, still says none does). ``proved``: the owner
+    typed that password too. ``in_the_copy``: what else the backup holds."""
     apply = base.apply_module()
     instance = base.owner_case(tmp_path, databases, checked, monkeypatch, profile="managed", owner_email=OWNER_EMAIL, candidates=[base.ADA, base.ZOE])
     copy_database = instance.copy / DATABASE_ENTRY
@@ -261,8 +266,12 @@ def restored_instance(tmp_path: Path, databases: cases.Databases, checked: base.
     assert base.OWNER_COLUMN in base.accounts_of(copy_database)[CHOSEN["username"]], "precondition: the backup is at the head, with A's is_instance_owner column"
     planted = plant_reset(copy_database, chosen_id)
     base.link_to_providers(copy_database)
-    state, _events = base.committed_after(apply, instance, owner_user_id=chosen_id)
+    if in_the_copy is not None:
+        in_the_copy(copy_database)
+    typed = {"owner_password": apply.OwnerPassword(value=SecretStr(base.BACKUP_PASSWORD), by_the_owner=True, counted=lambda verify: verify())} if proved else {}
+    state, _events = base.committed_after(apply, instance, owner_user_id=chosen_id, **typed)
     assert (state.status, state.owner_user_id, state.owner_outcome) == ("committed", chosen_id, None), f"precondition: committed, the owner chosen, nothing recorded yet: {state}"
+    assert state.owner_password_proved is proved, f"precondition: the password proved, or not: {state}"
     return Restored(instance=instance, chosen_id=chosen_id, planted=planted, backup_hashes=hashes)
 
 
@@ -2049,6 +2058,191 @@ def test_the_guard_stays_shut_through_a_second_restore(tmp_path, databases, chec
         assert restore_guard.probe_owner_assignment(restored.root) == "EMAIL_TAKEN"
         assert (restore_guard.restore_interrupted(), restore_guard.restore_interrupted_reason()) == (True, "owner_assignment")
     print_success("shut")
+
+
+# =============================================================================
+# (k) The password proved when the restore was confirmed (161-H2)
+# =============================================================================
+
+MARK = "SELECT token_hash FROM account_tokens WHERE purpose = 'password_reset' AND user_id = {user_id} AND email = '{email}' AND created_at = expires_at AND revoked_at = created_at AND sent_at IS NULL AND consumed_at IS NULL AND created_by_user_id IS NULL"
+
+
+def assert_the_owner_with_their_password(restored: Restored) -> None:
+    """The chosen account is the owner's as in (a), but for the very hash of the backup, which opens it."""
+    row = user_row(restored.database, restored.chosen_id)
+    assert (row["email"], row["is_superuser"], row["is_active"], row["is_instance_owner"]) == (OWNER_EMAIL, 1, 1, 1), f"the owner's address, an active administrator, the owner: {row}"
+    assert row["hashed_password"] == restored.backup_hashes[CHOSEN["username"]] and auth_service.verify_password(base.BACKUP_PASSWORD, row["hashed_password"]), "[new] 161-H2: the backup's password opens the account"
+    assert owners(restored.database) == [restored.chosen_id], "the only owner"
+    linked = base.links_of(restored.database)
+    assert linked == {name: set() if name == CHOSEN["username"] else set(base.PROVIDERS) for name in linked}, f"no person of a provider opens it: {linked}"
+
+
+def assert_one_mark(restored: Restored) -> str:
+    """The one ``password_reset`` row of the account is a mark: never a link, never sent. Its hash."""
+    marks = cases.rows_of(restored.database, MARK.format(user_id=restored.chosen_id, email=OWNER_EMAIL))
+    assert [row[0] for row in reset_links(restored.database, restored.chosen_id)] == [row[0] for row in marks] and len(marks) == 1, f"one mark and no link: {reset_links(restored.database, restored.chosen_id)}"
+    return marks[0][0]
+
+
+@pytest.mark.parametrize("notice", ["goes", "refused", "email-off"])
+def test_a_proved_password_goes_on_opening_the_owner_s_account(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, notice):
+    print_section(f"(k) 161-H2 the password stays, the notice: {notice}")
+    if notice != "email-off":
+        email_ready(monkeypatch)
+    if notice == "refused":
+        outbox.failure = RuntimeError("161h2 smtp down")
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, proved=True)
+    tokens = spied_tokens(monkeypatch)
+    sessions_before = user_row(restored.database, restored.chosen_id)["session_version"]
+    returned, events = step(owner, restored)
+    assert returned is not None and (returned.status, returned.owner_user_id, returned.owner_outcome) == ("committed", restored.chosen_id, "password_kept"), f"[new] 161-H2: {returned}"
+    assert_the_owner_with_their_password(restored)
+    mark = assert_one_mark(restored)
+    assert mark != restored.planted and tokens == [], "the planted link is gone and none was issued"
+    assert user_row(restored.database, restored.chosen_id)["session_version"] > sessions_before, "the sessions end"
+    assert [(mail.to, mail.user_id, mail.content.kind) for mail in outbox.attempts] == ([] if notice == "email-off" else [(OWNER_EMAIL, restored.chosen_id, "instance_restored")]), f"the notice, to the owner's address: {outbox.attempts}"
+    assert (len(not_sent_events(events)), len([event for event in events if "was not sent" in event["event"]])) == (0, 0 if notice == "goes" else 1), f"a warning when it did not go, and no command to run: {events}"
+    assert word(restored) is None, "the instance serves"
+    told = ("committed", restored.instance.stage_id, None)
+    assert (told_to_the_app(restored, monkeypatch), told_to_the_panel(restored, monkeypatch)) == (told, [told] * 2), "the app and the hosting panel read what they read after any restore that ended well"
+    assert base.apply_module().owner_pending(restored.root) is None and step(owner, restored)[0] is None, "the next start has nothing to do"
+    assert_no_secret_where_we_write(restored, capsys, monkeypatch, base.BACKUP_PASSWORD, restored.backup_hashes[CHOSEN["username"]], mark)
+    assert not secret_in(events, OWNER_EMAIL) and not secret_in(events, CHOSEN["username"]), "no address nor name in the log"
+    print_success("password_kept")
+
+
+def test_after_a_crash_before_the_record_the_password_still_stays(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, proved=True)
+    apply = base.apply_module()
+    real = apply.record_owner_outcome
+    with monkeypatch.context() as patched:
+        patched.setattr(apply, "record_owner_outcome", lambda *_args: (_ for _ in ()).throw(OSError("161h2 the record could not be written")))
+        assert step(owner, restored)[0] is None and word(restored) == "pending", "precondition: given, not recorded"
+    assert apply.record_owner_outcome is real
+    first = assert_one_mark(restored)
+    returned, _events = step(owner, restored)
+    assert returned is not None and returned.owner_outcome == "password_kept", f"the next start finishes: {returned}"
+    assert assert_one_mark(restored) != first, "one mark, the last"
+    assert_the_owner_with_their_password(restored)
+    assert [mail.content.kind for mail in outbox.attempts] == ["instance_restored"] * 2, "one more notice, no harm"
+    print_success("called again: the password stays")
+
+
+def test_only_the_chosen_id_goes_to_the_function_that_keeps_the_password(tmp_path, databases, checked, monkeypatch, outbox, owner, instance_owner):
+    """Its sister is not called at all; a restore without a proved password calls the sister alone."""
+    email_ready(monkeypatch)
+    seen: list[tuple[str, tuple, dict]] = []
+
+    def spied(name: str) -> None:
+        real = getattr(instance_owner, name, None)
+        assert real is not None, f"[new] 161-H2: instance_owner has no {name}"
+
+        async def spy(session: AsyncSession, *args: Any, **kwargs: Any) -> Any:
+            seen.append((name, args, kwargs))
+            return await real(session, *args, **kwargs)
+
+        monkeypatch.setattr(instance_owner, name, spy)
+
+    for name in ("assign_owner_keeping_password", "assign_owner_and_send_reset"):
+        spied(name)
+    for proved, name in ((True, "assign_owner_keeping_password"), (False, "assign_owner_and_send_reset")):
+        seen.clear()
+        restored = restored_instance(tmp_path / name, databases, checked, monkeypatch, proved=proved)
+        step(owner, restored)
+        assert seen == [(name, (restored.chosen_id,), {})], f"proved {proved}: {seen}"
+    print_success("each start calls its own")
+
+
+def test_a_refused_owner_recovered_by_command_gets_the_link(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """``LIBREFOLIO_ADMIN_EMAIL`` became another account's address after the commit: refused, and nothing changed. Once it is
+    put right, the command that tries again drops the proof (161-H1): the password is closed and the link goes out."""
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, proved=True)
+    elsewhere = "zoe.161h2@example.com"
+    cases.execute(restored.database, f"UPDATE users SET email = '{elsewhere}' WHERE username = 'zoe_admin'")
+    cases.owner_email_is(monkeypatch, elsewhere)
+    before = snapshot(restored.database)
+    returned, _events = step(owner, restored)
+    assert returned is not None and returned.owner_outcome == "error:EMAIL_TAKEN" and word(restored) == "EMAIL_TAKEN", f"refused, closed: {returned}"
+    assert snapshot(restored.database) == before and outbox.attempts == [], "nothing changed, nothing sent"
+    cases.owner_email_is(monkeypatch, OWNER_EMAIL)
+    cli.point_at(monkeypatch, restored.root)
+    ran = recover.go(capsys, "pending", "--recover", "owner")
+    assert (ran.code, base.apply_module().read_restore(restored.root).owner_outcome) == (0, "sent"), f"{ran.out}{ran.err}"
+    assert_the_owner(restored)
+    assert_one_live_link(restored)
+    print_success("--recover owner: the link")
+
+
+def test_an_owner_named_by_hand_gets_the_link(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """The operator names the very account the restore waits to give with its password: the command sends the link."""
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, proved=True)
+    done, said = reassign(restored, monkeypatch, capsys, CHOSEN["username"])
+    assert done and base.apply_module().read_restore(restored.root).owner_outcome == "sent", said
+    assert_the_owner(restored)
+    assert_one_live_link(restored)
+    print_success("reassign-owner: the link")
+
+
+def test_with_the_password_kept_the_hosting_panel_reads_no_until_a_link_is_used(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, instance_owner):
+    """Whatever the database said before; and no link waits for the owner. «Forgot password» goes a minute after the start."""
+    print_section("(k) 161-H2 owner_email_confirmed")
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, proved=True)
+    vouched_for(restored)
+    assert (word(restored), confirmed(restored, monkeypatch)) == ("pending", None)
+    step(owner, restored)
+    assert (word(restored), confirmed(restored, monkeypatch)) == (None, False)
+    moment = datetime.now(UTC) + timedelta(seconds=2)
+    forget_the_password(restored, monkeypatch, outbox, moment)
+    assert confirmed(restored, monkeypatch) is False, "asked, not used"
+    choose_a_password(restored, instance_owner, outbox, moment)
+    assert confirmed(restored, monkeypatch) is True
+    print_success("None, False, True")
+
+
+def test_a_second_restore_cancelled_leaves_the_owner_as_the_first_one_did(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, proved=True)
+    step(owner, restored)
+    mark = assert_one_mark(restored)
+    another_copy(restored, checked, base.OTHER_STAGE)
+    confirm_over(restored)
+    assert confirmed(restored, monkeypatch) is False, "it waits: the data serving is still the one that says it"
+    cancelled(restored)
+    assert (word(restored), confirmed(restored, monkeypatch), assert_one_mark(restored)) == (None, False, mark)
+    assert_the_owner_with_their_password(restored)
+    print_success("cancelled: still no, still the password")
+
+
+def test_a_restore_carried_through_a_second_one_still_keeps_the_password(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """The second is confirmed before the owner has the account, then cancelled: the proof was carried with the first."""
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, proved=True)
+    another_copy(restored, checked, base.OTHER_STAGE)
+    confirm_over(restored)
+    assert word(restored) == "pending", "precondition: the first still owes the owner"
+    cancelled(restored)
+    returned, _events = step(owner, restored)
+    assert returned is not None and returned.owner_outcome == "password_kept", f"{returned}"
+    assert_the_owner_with_their_password(restored)
+    print_success("carried, given back, kept")
+
+
+def test_a_mark_the_backup_carries_gives_way_to_the_one_of_this_restore(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    email_ready(monkeypatch)
+
+    def carried(copy: Path) -> None:
+        at = "2026-10-20 09:00:00.000000"
+        cases.execute(copy, f"INSERT INTO account_tokens (purpose, token_hash, user_id, email, grants_admin, created_at, expires_at, revoked_at) VALUES ('password_reset', 'zq-carried-mark', {CHOSEN['user_id']}, '{OWNER_EMAIL}', 0, '{at}', '{at}', '{at}')")
+
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, proved=True, in_the_copy=carried)
+    assert "zq-carried-mark" in [row[0] for row in reset_links(restored.database, restored.chosen_id)], "precondition: the commit leaves it"
+    step(owner, restored)
+    assert assert_one_mark(restored) != "zq-carried-mark" and confirmed(restored, monkeypatch) is False
+    print_success("one mark, this restore's")
 
 
 # =============================================================================

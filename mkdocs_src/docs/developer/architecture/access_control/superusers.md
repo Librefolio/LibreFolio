@@ -87,8 +87,9 @@ Every change that ends sessions is in [Session Revocation](../security/sessions.
 ## 🏠 Giving a Managed Instance Back to Its Owner
 
 On a managed instance, `./dev.py user reassign-owner <username>` (`cmd_reassign_owner`) gives an account the address
-of `LIBREFOLIO_ADMIN_EMAIL`. It runs `instance_owner.assign_owner_and_send_reset()`, the treatment of a restore:
-unusable password, sessions ended, links neutralised, one reset link. When the last restore still waits for its owner, it also closes that
+of `LIBREFOLIO_ADMIN_EMAIL`. It runs `instance_owner.assign_owner_and_send_reset()`, the treatment of a restore that
+closes the password: unusable password, sessions ended, links neutralised, one reset link. When the last restore still
+waits for its owner, it also closes that
 ([The Owner's Account](../security/instance-block.md#restore-interrupted-owner)). It refuses on a non-managed profile.
 With no account to give, `backup pending --recover new_owner` creates one ([An Account Created for the
 Owner](../security/instance-block.md#restore-new-owner)).

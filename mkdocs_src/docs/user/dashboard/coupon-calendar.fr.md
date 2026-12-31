@@ -4,7 +4,7 @@ Quand vos obligations paient-elles, combien, et l'argent est-il arrivé ? La car
 l'onglet **Vue d'ensemble** du Tableau de bord, réunit les coupons de toutes vos obligations.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="coupons-months" alt="La carte Calendrier des coupons dans la vue Par mois : en haut Encaissé sur la période, Attendus dans les 12 prochains mois et Prochain coupon, puis une barre par mois, pleine pour les coupons encaissés, teintée pour ceux attendus, hachurée pour un coupon encore à fixer, ambre pour un coupon non enregistré, et le tableau des jours de paiement" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="dashboard" data-name="coupons-months" alt="La carte Calendrier des coupons dans la vue Par mois : en haut Encaissé sur la période, Attendus dans les 12 prochains mois et Prochain coupon, puis une barre par mois, pleine pour les coupons encaissés, teintée pour ceux attendus, et le tableau des jours de paiement" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 La carte apparaît lorsque vous avez détenu au moins un actif de type **Obligation** entre le début de la période et
@@ -54,7 +54,7 @@ Une ligne par obligation, de son premier jour d'intérêts à son échéance : q
 est à vous.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="coupons-bonds" alt="La carte Calendrier des coupons dans la vue Par obligation : une ligne par obligation avec une piste tant que vous la détenez, une capsule par coupon (encaissé, attendu, non enregistré, à fixer), un point pour un coupon qui n'était pas à vous, un drapeau à l'échéance et la marque d'aujourd'hui, puis le tableau des jours de paiement" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="dashboard" data-name="coupons-bonds" alt="La carte Calendrier des coupons dans la vue Par obligation : une ligne par obligation avec une piste tant que vous la détenez, une capsule par coupon (encaissé ou attendu), un drapeau à l'échéance et la marque d'aujourd'hui, puis le tableau des jours de paiement" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 Une piste marque le temps où vous détenez l'obligation. Un coupon payé en dehors n'était pas à vous : c'est un point

@@ -359,8 +359,13 @@ A second reason closes the instance the same way. After a restore from the app o
 owner gets their account at the first start, before the instance serves any data.
 
 1. The startup step `restore-owner`, right after `restore-commit`, awaits `assign_restored_owner()`
-   (`backend/app/services/platform/instance_backup/owner.py`). It calls `assign_owner_and_send_reset` once and records
-   the outcome in the restore's state.
+   (`backend/app/services/platform/instance_backup/owner.py`). It gives the account once and records the outcome in the
+   restore's state (`owner_outcome`):
+    - `assign_owner_keeping_password` when the password
+      [was proved](backup-restore.md#backup-restore-owner-password) (`apply.owner_keeps_password()`): `password_kept`.
+      The owner's address gets a notice without a link;
+    - `assign_owner_and_send_reset` otherwise: `sent`, or `link_only` when the email did not go;
+    - `error:<CODE>` when either refuses.
 2. The step then calls `probe_owner_assignment()`, which asks `apply.owner_assignment_problem()`: `None`, `pending`,
    or the code of the refusal (from `error:<CODE>`).
 3. The answer is kept in `_owner_problem`; one error line logs the value when it is not `None`.

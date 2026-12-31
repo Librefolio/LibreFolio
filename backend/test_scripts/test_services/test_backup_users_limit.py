@@ -358,7 +358,7 @@ def test_a_backup_with_too_many_accounts_is_confirmed_through_every_channel_and_
     assert (state.status, state.confirmed_via) == ("pending", via), f"accepted and waiting: {state}"
     record = json.loads(applied.state_file(inst.root).read_text(encoding="utf-8"))
     assert set(record) == set(apply.RestoreState.model_fields) == applied.STATE_FIELDS, f"the state gains no field: {sorted(set(record) ^ applied.STATE_FIELDS)}"
-    assert sorted(inspect.signature(apply.confirm_restore).parameters) == ["allow_removing_backups", "confirmed_by", "confirmed_via", "data_dir", "now", "owner_user_id", "stage_id"], "confirm_restore takes no parameter about the accounts"
+    assert sorted(inspect.signature(apply.confirm_restore).parameters) == ["allow_removing_backups", "confirmed_by", "confirmed_via", "data_dir", "now", "owner_password", "owner_user_id", "stage_id"], "confirm_restore takes no parameter about the accounts"
     assert apply.read_restore(inst.root) == state, "read_restore reads it back"
     print_success(f"{profile} via {via}: pending, state unchanged")
 

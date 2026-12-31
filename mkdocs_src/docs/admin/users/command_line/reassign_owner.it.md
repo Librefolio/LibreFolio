@@ -4,7 +4,7 @@
 pipenv run ./dev.py user reassign-owner <username>
 ```
 
-Per un'istanza `managed` il cui indirizzo del proprietario è stato confermato per errore, o di cui qualcuno si è impossessato: l'account `<username>` diventa il proprietario, con l'indirizzo di `LIBREFOLIO_ADMIN_EMAIL`. È lo stesso trattamento che un ripristino riserva all'account del proprietario.
+Per un'istanza `managed` il cui indirizzo del proprietario è stato confermato per errore, o di cui qualcuno si è impossessato: l'account `<username>` diventa il proprietario, con l'indirizzo di `LIBREFOLIO_ADMIN_EMAIL`. È lo stesso trattamento che un ripristino riserva all'account del proprietario quando ne chiude la password.
 
 - 👑 L'account assume l'indirizzo di `LIBREFOLIO_ADMIN_EMAIL`, diventa un amministratore attivo e l'unico proprietario: il contrassegno di proprietario di qualsiasi altro account viene rimosso.
 - 🔑 La sua password smette di funzionare e le sue sessioni terminano; ogni link dell'account viene annullato, compresi i [link di reimpostazione](reset_link.md#reset-link).

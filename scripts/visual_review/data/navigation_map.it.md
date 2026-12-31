@@ -8,7 +8,7 @@
 
 ## Fatti generali
 
-- **Totale:** 256 shot `category/name` distinti; il conteggio per categoria è in fondo. Ogni shot è salvato come `<viewport>/<lang>/<theme>/<category>/<name>.png` sotto `mkdocs_src/docs/gallery/`.
+- **Totale:** 257 shot `category/name` distinti; il conteggio per categoria è in fondo. Ogni shot è salvato come `<viewport>/<lang>/<theme>/<category>/<name>.png` sotto `mkdocs_src/docs/gallery/`.
 - **Viewport** (`frontend/playwright.config.ts` 123-142):
   - `desktop`: Desktop Chrome, 1280×720.
   - `mobile`: iPhone 14 Pro Max (430×932, con touch, motore Chromium).
@@ -154,6 +154,7 @@ Entrambi i viewport e 4 lingue, di norma con l'utente admin su `/settings`; le e
 | settings/restore-card | entrambi / 4 | `/settings?tab=backup` | Backup → card «Ripristina un archivio» a riposo | admin. **MOCK** (ripristino e lista dei backup da fixture) | `lib/features/backup/RestoreCard.svelte` |
 | settings/restore-report | entrambi / 4 | `/settings?tab=backup` | «Scegli un archivio…» → finestra «Cosa farebbe questo ripristino», con la parola da scrivere per confermare | admin. **MOCK** (ripristino e lista dei backup da fixture) | `lib/features/backup/RestoreReportModal.svelte` |
 | settings/restore-allow | entrambi / 4 | `/settings?tab=backup` | Come sopra, quando per fare posto servono cancellazioni: riquadro dei backup che potrebbero essere eliminati | admin. **MOCK** (ripristino e lista dei backup da fixture) | `lib/features/backup/BackupsToRemoveBox.svelte` |
+| settings/restore-owner | entrambi / 4 | `/settings?tab=backup` | Dalla stessa finestra, parola scritta e «Ripristina e riavvia»: «Chi è il titolare di questa istanza?», primo account scelto, password non scritta. Solo su un'istanza gestita | admin. **MOCK** (ripristino e lista dei backup da fixture) | `lib/features/backup/OwnerChoiceModal.svelte` |
 | settings/restore-waiting | entrambi / 4 | `/settings?tab=backup` | Un ripristino confermato che attende il prossimo avvio, con la spunta per i backup da eliminare | admin. **MOCK** (ripristino e lista dei backup da fixture) | `lib/features/backup/RestoreCard.svelte`, `BackupsToRemoveBox.svelte` |
 | settings/restore-rolled-back | entrambi / 4 | `/settings?tab=backup` | Dopo il riavvio, ripristino non riuscito: finestra «Il ripristino non è riuscito» con «Torna al backup» | admin. **MOCK** (ripristino e lista dei backup da fixture) | `lib/features/backup/RestartOverlay.svelte` |
 | settings/restore-last-result | entrambi / 4 | `/settings?tab=backup` | «Torna al backup» → la card di ripristino dice che l'ultimo è stato annullato | admin. **MOCK** (ripristino e lista dei backup da fixture) | `lib/features/backup/RestoreCard.svelte` |
@@ -369,7 +370,7 @@ Laboratorio di rischio:
 
 ---
 
-**Conteggio per categoria:** auth 6, onboarding 3, dashboard 46, security 2, settings 37, tools 18, ai-export 2, support 2, files 11, transactions 27, brokers 35, media 3, fx 13, assets 42, risk 9 = **256**.
+**Conteggio per categoria:** auth 6, onboarding 3, dashboard 46, security 2, settings 38, tools 18, ai-export 2, support 2, files 11, transactions 27, brokers 35, media 3, fx 13, assets 42, risk 9 = **257**.
 
 Su ogni riga resta un "?" dove non ho verificato:
 - **Etichette dei pulsanti:** le etichette italiane esatte (es. «Analizza lotti», «Dividi», «Promuovi») sono dedotte dai `data-testid`, non lette dai file di lingua.

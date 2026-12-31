@@ -151,7 +151,7 @@ import {GALLERY_PREMIUM_QUERY, serveGalleryPremiumSearch} from './fixtures/galle
 import {COINGECKO, GALLERY_COINGECKO_IDS, GALLERY_COINGECKO_QUERY, serveGalleryCoinGeckoSearch} from './fixtures/galleryCoinGecko';
 import {serveGalleryWhatsNew} from './fixtures/galleryWhatsNew';
 import {backToRestoreCard, rollBackRestoreOverlay, serveGalleryRestore} from './fixtures/galleryRestore';
-import {GALLERY_RESTORE_ADMINS, GALLERY_RESTORE_CHECK_ID, GALLERY_RESTORE_TO_ALLOW, serveGalleryRestoreScene} from './fixtures/galleryRestoreReport';
+import {GALLERY_RESTORE_ADMINS, GALLERY_RESTORE_CHECK_ID, GALLERY_RESTORE_OWNERS, GALLERY_RESTORE_TO_ALLOW, serveGalleryRestoreScene} from './fixtures/galleryRestoreReport';
 import {GALLERY_RESET_LINK_PATH, GALLERY_USERS_SETUP, GALLERY_USERS_TARGET, GALLERY_USERS_UNVERIFIED, serveGalleryUsers} from './fixtures/galleryUsers';
 import {serveGalleryCacheStatus} from './fixtures/galleryCache';
 import {expectGallerySecurityServed, GALLERY_SECURITY_ATTENTION_COUNT, GALLERY_SECURITY_FINDING_IDS, gallerySecurityReads, serveGallerySecurityChecks, serveGallerySecurityFindings} from './fixtures/gallerySecurity';
@@ -2257,9 +2257,10 @@ test.describe('Gallery Screenshots', () => {
             // Registered after the all-ok route of the outer beforeEach, so tried first.
             if (findings) await serveGallerySecurityFindings(page);
             await signInAsDemo(page);
-            if (findings) await showAsAdministrator(page);
             await keepTempDataHiddenUnder(page, lan, lane);
             await signInThroughFormUnder(page, lan, TEST_DEMO);
+            // Only now: before, the answer would pass for a session under the LAN name, and its login form would not show.
+            if (findings) await showAsAdministrator(page);
             await expectGuardHoldsOnPage(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
@@ -3304,6 +3305,47 @@ test.describe('Gallery Screenshots', () => {
                 await report.getByTestId('restore-confirm-input').evaluate((element) => element.scrollIntoView({block: 'end', behavior: 'instant'}));
                 await expect(box.getByTestId('restore-allow-check'), 'the box and the word are framed together').toBeInViewport();
                 await screenshot(page, viewport, lang, theme, 'settings', 'restore-allow', {subject: box});
+                await report.getByTestId('restore-report-close').click();
+                await expect(report).toBeHidden({timeout: 5_000});
+                await expect(card, 'closed for later: the card is idle again').toHaveAttribute('data-state', 'idle', {timeout: 15_000});
+            });
+            expect(server.problems, 'nothing was uploaded, confirmed or dropped').toEqual([]);
+        });
+
+        // Admin guide, Backup & Restore › Restore › The Owner of a Managed Instance: the window «Restore and restart» opens there —
+        // three administrators of the backup, the first one chosen, its password asked and not typed. Only the word of the report
+        // is typed: nothing is confirmed, and the fixture refuses a confirmation if one ever left.
+        test('restore owner - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            const server = await serveGalleryRestoreScene(page, 'owner');
+            await serveGalleryBackupList(page);
+            await login(page, TEST_ADMIN);
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                const shot = `${viewport}/${lang}/${theme}/settings/restore-owner`;
+                const {card, report} = await openWaitingRestoreReport(page);
+                const word = report.getByTestId('restore-confirm-word');
+                await expect(word, 'the report shows a word to type').toHaveText(/^\s*\S+\s*$/);
+                await report.getByTestId('restore-confirm-input').pressSequentially(((await word.textContent()) ?? '').trim());
+                await report.getByTestId('restore-confirm').click();
+
+                const owner = page.getByTestId('owner-choice-modal');
+                await expect(owner.getByTestId('owner-choice-option'), "the backup's administrators").toHaveCount(GALLERY_RESTORE_OWNERS.length);
+                const chosen = owner.locator(`[data-testid="owner-choice-option"][data-user-id="${GALLERY_RESTORE_OWNERS[0].user_id}"]`);
+                await chosen.click();
+                await expect(chosen).toHaveAttribute('data-selected', 'true');
+                const password = owner.getByTestId('owner-choice-password');
+                await expect(password, 'the password of the backup is asked').toHaveValue('');
+                await expect(owner.getByTestId('owner-choice-notice')).toHaveAttribute('data-way', 'password');
+                await expect(owner.getByTestId('owner-choice-confirm'), 'nothing typed: the restore is off').toBeDisabled();
+                await parkPointer(page);
+                if (viewport === 'desktop') await fitScreenToDialog(page, owner, shot);
+                await expect(chosen, 'the account chosen and its password are framed together').toBeInViewport();
+                await expect(password).toBeInViewport({ratio: 1});
+                await screenshot(page, viewport, lang, theme, 'settings', 'restore-owner', {subject: owner});
+                await restoreTallScreen(page);
+                await owner.getByTestId('owner-choice-cancel').click();
+                await expect(owner).toHaveCount(0);
                 await report.getByTestId('restore-report-close').click();
                 await expect(report).toBeHidden({timeout: 5_000});
                 await expect(card, 'closed for later: the card is idle again').toHaveAttribute('data-state', 'idle', {timeout: 15_000});

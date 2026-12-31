@@ -4,7 +4,7 @@
 **Resumen** del Panel, reúne los cupones de todos tus bonos.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="coupons-months" alt="La tarjeta Calendario de cupones en la vista Por mes: arriba Cobrado en el periodo, Esperados en los próximos 12 meses y Próximo cupón, después una barra por mes, llena para los cupones cobrados, clara para los esperados, rayada para uno aún por fijar, ámbar para uno no registrado, y la tabla de los días de pago" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="dashboard" data-name="coupons-months" alt="La tarjeta Calendario de cupones en la vista Por mes: arriba Cobrado en el periodo, Esperados en los próximos 12 meses y Próximo cupón, después una barra por mes, llena para los cupones cobrados, clara para los esperados, y la tabla de los días de pago" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 La tarjeta aparece cuando has tenido al menos un activo de tipo **Bono** entre el inicio del rango de fechas y hoy. La
@@ -53,7 +53,7 @@ llegar y no tiene ningún cobro registrado.
 Una línea por bono, desde su primer día de intereses hasta su vencimiento: qué bono paga, y desde cuándo es tuyo.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="coupons-bonds" alt="La tarjeta Calendario de cupones en la vista Por bono: una línea por bono con una pista mientras lo tienes, una cápsula por cupón (cobrado, esperado, no registrado, por fijar), un punto para un cupón que no era tuyo, una bandera en el vencimiento y la señal de hoy, y después la tabla de los días de pago" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="dashboard" data-name="coupons-bonds" alt="La tarjeta Calendario de cupones en la vista Por bono: una línea por bono con una pista mientras lo tienes, una cápsula por cupón (cobrado o esperado), una bandera en el vencimiento y la señal de hoy, y después la tabla de los días de pago" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 Una pista marca el tiempo en que tienes el bono. Un cupón pagado fuera de ella no era tuyo: es un punto que puedes

@@ -573,6 +573,14 @@ Cuando a la copia de seguridad previa puede faltarle espacio: las copias que la 
     <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="Informe de restauración: copias que pueden eliminarse (Admin)">
 </div>
 
+### 🗝️ El propietario de una instancia gestionada (Admin)
+
+En una instancia gestionada, la última pregunta antes de la restauración: qué cuenta de la copia de seguridad pasa a ser del propietario, y su contraseña.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-owner" alt="El propietario de una instancia gestionada (Admin)">
+</div>
+
 ### ⏳ Restauración en espera de espacio (Admin)
 
 Una restauración confirmada que el último arranque dejó en espera: las copias que puede eliminar para hacer sitio, y la casilla que hay que marcar antes de reiniciar.

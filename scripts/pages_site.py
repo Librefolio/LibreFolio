@@ -3,9 +3,11 @@
 The two live on one branch and are published at different times by different jobs. Each command replaces its own part and
 keeps the other as it is online:
 
-    python3 scripts/pages_site.py guide                                          mkdocs_src/site, at the root of the site
-    python3 scripts/pages_site.py demo --version <version> [--cloud https://…]   frontend/demo-site, in demo/
-    python3 scripts/pages_site.py demo --links-only [--cloud https://…]          the «Cloud» link of the demo online
+    python3 scripts/pages_site.py guide                          mkdocs_src/site, at the root of the site
+    python3 scripts/pages_site.py demo --version <version>       frontend/demo-site, in demo/, with the «Cloud» address online now
+    python3 scripts/pages_site.py demo --links-only --no-cloud   the «Cloud» address of the demo online, and nothing else
+
+`--cloud https://…` gives the demo another address, `--no-cloud` takes it away: both commands of the demo accept them.
 
 Every publication leaves the branch as one commit without a past: screenshots and recordings of old versions would weigh on every clone. The two
 parts meet only in git's own storage: no file and no local branch of the checkout is touched.
@@ -47,7 +49,10 @@ DEMO_FOLDER = "demo"
 """Where the demo lives in the site. Its build writes the same folder in its addresses: DEMO_PREFIX of frontend/scripts/demo/build.mjs."""
 
 LINKS = "demo/links.json"
-"""Inside the demo: the file its bar reads at every visit."""
+"""Inside the demo: the file its bar, and the guide's installation page, read at every visit."""
+
+NO_LINK = b"{}"
+"""That file when it gives no address."""
 
 DEMO_NEEDS = ("index.html", "dashboard.html", "demo/manifest.js", "demo/recording.json", LINKS)
 """The files no visitor of the demo can do without."""
@@ -212,18 +217,41 @@ def _megabytes(size: int) -> str:
     return f"{size / 1e6:.1f} MB"
 
 
-def links_text(cloud: str | None) -> bytes:
-    """The file the demo's bar reads: the address «Cloud» opens, or no such link."""
-    if cloud is None:
-        return b"{}"
+def is_https(cloud: str) -> bool:
     try:
         address = urlsplit(cloud)
-        good = address.scheme == "https" and bool(address.hostname) and not any(character.isspace() for character in cloud)
+        return address.scheme == "https" and bool(address.hostname) and not any(character.isspace() for character in cloud)
     except ValueError:
-        good = False
-    if not good:
+        return False
+
+
+def links_text(cloud: str) -> bytes:
+    """The file the demo's bar reads, with the address «Cloud» opens."""
+    if not is_https(cloud):
         raise NotPublished(f"«{cloud}» is not an https:// address")
     return json.dumps({"cloud": cloud}, ensure_ascii=False, separators=(",", ":")).encode()
+
+
+def cloud_online(repository: Repository, online: str) -> tuple[str | None, str]:
+    """The address the demo online gives, if any, and what kept it from being read, if anything."""
+    path = f"{DEMO_FOLDER}/{LINKS}"
+    if repository.lacks(online, [path]):
+        return None, f"the site online had no {path}"
+    try:
+        cloud = json.loads(repository.ask("cat-file", "blob", f"{online}:{path}")).get("cloud")
+    except (ValueError, AttributeError):
+        return None, f"the {path} online could not be read"
+    if cloud is None:
+        return None, ""
+    if not isinstance(cloud, str) or not is_https(cloud):
+        return None, f"the {path} online gave no https:// address"
+    return cloud, ""
+
+
+def warn_of_no_link(why: str) -> None:
+    print(f"\n⚠️  The demo has no «Cloud» link\n   There was no address to keep: {why}\n\n👉 To give it one:\n      ./dev.py mkdocs demo-publish --links-only --cloud https://example.com", flush=True)
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        print(f"::warning title=Public demo::The demo has no «Cloud» link, there was no address to keep: {why}", flush=True)
 
 
 def pictures(page: str, text: str) -> Iterator[str]:
@@ -313,22 +341,29 @@ def publish_guide(repository: Repository) -> None:
     publish(repository, "The guide", change)
 
 
-def publish_demo(repository: Repository, version: str, cloud: str | None) -> None:
-    links = links_text(cloud)
+def publish_demo(repository: Repository, version: str, links: bytes | None) -> tuple[str | None, str]:
+    """`links` None: the address online stays, whatever it is when the demo goes out. Answers with it, as `cloud_online` does."""
     check_demo(DEMO_SITE, version)
-    demo = repository.with_file(repository.tree_of(DEMO_SITE), LINKS, repository.file(links))
+    built = repository.tree_of(DEMO_SITE)
+    kept: tuple[str | None, str] = (None, "")
 
     def change(online: str | None) -> str:
+        nonlocal kept
         if online is None or repository.lacks(online, ["index.html"]):
             raise NotPublished("The branch gh-pages has no guide, and the demo lives inside it: publish the guide first")
+        given = links
+        if given is None:
+            kept = cloud_online(repository, online)
+            given = links_text(kept[0]) if kept[0] else NO_LINK
+        demo = repository.with_file(built, LINKS, repository.file(given))
         return repository.tree(repository.entries(online) | {DEMO_FOLDER.encode(): _folder(demo)})
 
     publish(repository, f"The demo {version}", change)
+    return kept
 
 
-def publish_link(repository: Repository, cloud: str | None) -> None:
+def publish_link(repository: Repository, links: bytes) -> None:
     """In a repository of its own, that downloads the lists of the files and none of them: hundreds of MB for one line."""
-    links = links_text(cloud)
     settings = repository.object("rev-parse", "--path-format=absolute", "--git-path", "config")
 
     def change(online: str | None) -> str:
@@ -357,26 +392,37 @@ def main(arguments: list[str]) -> int:
     demo = parts.add_parser("demo", help="The demo made in frontend/demo-site/; the guide online stays")
     what = demo.add_mutually_exclusive_group(required=True)
     what.add_argument("--version", help="The version of the app: a demo recorded by another one is refused")
-    what.add_argument("--links-only", action="store_true", help="Change only the «Cloud» link of the demo online")
-    demo.add_argument("--cloud", metavar="URL", help="The https:// address «Cloud» opens (default: no such link)")
+    what.add_argument("--links-only", action="store_true", help="Change only the «Cloud» address of the demo online: with --cloud or --no-cloud")
+    link = demo.add_mutually_exclusive_group()
+    link.add_argument("--cloud", metavar="URL", help="The https:// address «Cloud» opens (default: the one online stays)")
+    link.add_argument("--no-cloud", action="store_true", help="Take the «Cloud» address away")
     chosen = parser.parse_args(arguments)
 
+    why = ""
     try:
         repository = Repository(_git_dir())
         repository.refuse_a_remote_in_a_test()
         if chosen.part == "guide":
             publish_guide(repository)
             done = "The guide is published"
-        elif chosen.links_only:
-            publish_link(repository, chosen.cloud)
-            done = f"«Cloud» now opens {chosen.cloud}" if chosen.cloud else "The demo has no «Cloud» link any more"
         else:
-            publish_demo(repository, chosen.version, chosen.cloud)
-            done = f"The demo {chosen.version} is published"
+            links = NO_LINK if chosen.no_cloud else None if chosen.cloud is None else links_text(chosen.cloud)
+            if chosen.links_only:
+                if links is None:
+                    raise NotPublished("--links-only changes the «Cloud» address alone, and was not told how\n\n👉 To give another one, or to take it away:\n      ./dev.py mkdocs demo-publish --links-only --cloud https://example.com\n      ./dev.py mkdocs demo-publish --links-only --no-cloud")
+                publish_link(repository, links)
+                done = f"«Cloud» now opens {chosen.cloud}" if chosen.cloud else "The demo has no «Cloud» link any more"
+            else:
+                kept, why = publish_demo(repository, chosen.version, links)
+                done = f"The demo {chosen.version} is published"
+                if links is None and not why:
+                    done += f"\n   «Cloud» still opens {kept}, the address online was kept" if kept else "\n   It has no «Cloud» link, as before"
     except NotPublished as reason:
         print(f"❌ Nothing was published\n   {reason}", file=sys.stderr)
         return 1
-    print(f"✅ {done}\n   GitHub Pages shows it in a few minutes")
+    print(f"✅ {done}\n   GitHub Pages shows it in a few minutes", flush=True)
+    if why:
+        warn_of_no_link(why)
     return 0
 
 

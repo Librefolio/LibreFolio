@@ -4,7 +4,7 @@
 pipenv run ./dev.py user reassign-owner <username>
 ```
 
-For a `managed` instance whose owner address was confirmed by mistake, or that was taken over: the account `<username>` becomes the owner, with the address of `LIBREFOLIO_ADMIN_EMAIL`. It is the same treatment a restore gives the owner's account.
+For a `managed` instance whose owner address was confirmed by mistake, or that was taken over: the account `<username>` becomes the owner, with the address of `LIBREFOLIO_ADMIN_EMAIL`. It is the same treatment a restore gives the owner's account when it closes the password.
 
 - 👑 The account takes the address of `LIBREFOLIO_ADMIN_EMAIL`, becomes an active administrator and the only owner: any other account's owner mark is cleared.
 - 🔑 Its password stops working and its sessions end; every link of the account is cancelled, [reset links](reset_link.md#reset-link) included.

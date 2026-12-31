@@ -1267,6 +1267,53 @@ test('a file is not deleted, and the page says why in the words of the demo', as
     expect(wrong.filter((line) => !line.startsWith('console: [API] 403 DELETE /api/v1/uploads/'))).toEqual([]);
 });
 
+// French has the longest words.
+for (const locale of ['en-GB', 'it-IT', 'fr-FR', 'es-ES']) {
+    test.describe(`with an address for the button, in ${locale}`, () => {
+        test.use({locale});
+
+        test('the bar has its two choices whole at every width; on a phone a notice takes the place of the button', async ({page}, info) => {
+            test.skip(info.project.name !== 'desktop', 'it chooses its own widths');
+            const wrong = await visit(page, 0);
+            const address = 'https://button.example/';
+            await page.route('**/demo/links.json', (route) => route.fulfill({json: {cloud: address}}));
+            await page.goto('/files');
+            const [bar, link, button, whole, short] = ['', '-install', '-cloud', '-body', '-short'].map((part) => page.getByTestId(`demo-bar${part}`));
+            await expect(button).toHaveAttribute('href', address);
+            await still(page);
+            const fits = async (where: string) => {
+                for (const one of [bar, link]) await expect(one, where).toBeInViewport({ratio: 1});
+                const cut = await bar.evaluate((element) => [...element.querySelectorAll('a, strong, span:not(.sr-only)')].filter((one) => one.scrollWidth > one.clientWidth + 1 && getComputedStyle(one).display !== 'inline').map((one) => one.textContent));
+                expect(cut, `${where}: words cut`).toEqual([]);
+                // The header stands right under the bar, whatever its height.
+                await expect
+                    .poll(() => page.evaluate(() => Math.abs(document.querySelector('[data-testid="app-header"]')!.getBoundingClientRect().top - document.querySelector('[data-testid="demo-bar"]')!.getBoundingClientRect().bottom)), {message: `${where}: the header under the bar`})
+                    .toBeLessThanOrEqual(1);
+            };
+            for (const width of [375, 768, 1280]) {
+                await page.setViewportSize({width, height: 812});
+                await expect(whole, `${width}: the whole sentence`).toBeVisible({visible: width >= 1024});
+                await expect(short, `${width}: the short one`).toBeVisible({visible: width < 1024});
+                await expect(button).toBeInViewport({ratio: 1});
+                await fits(`${width}, at rest`);
+                const boxes = await Promise.all([link, button].map((one) => one.boundingBox()));
+                const [linkMiddle, buttonMiddle] = boxes.map((box) => box!.y + box!.height / 2);
+                expect(Math.abs(linkMiddle - buttonMiddle), `${width}: the two on one row`).toBeLessThan(4);
+            }
+            await page.getByTestId('logout-button').click();
+            await expect(bar).toHaveAttribute('data-state', 'signed_in');
+            for (const width of [1280, 768, 375]) {
+                await page.setViewportSize({width, height: 812});
+                await expect(button, `${width}, under a notice`).toBeVisible({visible: width >= 640});
+                await expect(whole, `${width}, under a notice: its sentence`).toBeVisible();
+                await expect(short).toHaveCount(0);
+                await fits(`${width}, under a notice`);
+            }
+            expect([...wrong, ...(await missing(page))]).toEqual([]);
+        });
+    });
+}
+
 test.describe('a first visit with a browser in Italian', () => {
     test.use({locale: 'it-IT'});
 

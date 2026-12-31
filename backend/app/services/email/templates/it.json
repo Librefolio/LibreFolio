@@ -97,5 +97,10 @@
     "reason": "**Il tuo account non ha una password**, e nessun altro modo di entrare.",
     "remedy": "Chiedi a un amministratore di questo LibreFolio un link per rientrare: i tuoi dati sono ancora qui.",
     "ignore": "Se non l'hai chiesto tu, ignora questa email: non è cambiato niente."
+  },
+  "instance_restored": {
+    "subject": "LibreFolio: un backup è stato ripristinato",
+    "reason": "**Su questa istanza è stato ripristinato un backup.** L'account con questo indirizzo email è ora il titolare ed entra con la password che aveva nel backup.",
+    "remedy": "Se non sei stato tu, o se il backup l'ha preparato qualcun altro, scegli una password nuova: apri la pagina di accesso e usa «Password dimenticata?». Il link arriva a questo indirizzo."
   }
 }
