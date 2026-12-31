@@ -267,6 +267,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - La guía en línea pesa mucho menos: publica sus capturas solo en WebP. Con una imagen ligera 1.2.1 o anterior, la guía no muestra capturas hasta que actualices.
 - Los diagramas de la guía y sus recuadros de nota, consejo, ejemplo, advertencia y peligro siguen los colores de la app en los dos temas, y sus gráficos se leen bien en el oscuro.
 - La comprobación de la imagen en la guía (**Verificar la imagen que descargas**) pide ahora el repositorio, el workflow de publicación y la versión: una nightly ya no pasa por una versión publicada. Si la ejecuta un script tuyo, actualiza su comando.
+- **Instancias gestionadas: diez contraseñas erróneas de una copia de seguridad cierran la comprobación por un rato.** `POST /api/v1/backup/restore/stage/{stage_id}/verify-password` responde ahora `429` con `Retry-After` tras diez erróneas en 15 minutos, contadas junto con las de la confirmación. Si un script tuyo la llama, haz que espere ese tiempo.
 
 #### 🛠️ Servidor, API y línea de comandos
 

@@ -267,6 +267,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Le guide en ligne est beaucoup plus léger : il ne publie ses captures d'écran qu'en WebP. Avec une image allégée 1.2.1 ou antérieure, le guide n'affiche plus de captures tant que vous ne mettez pas à jour.
 - Les diagrammes du guide et ses encadrés de note, d'astuce, d'exemple, d'avertissement et de danger suivent les couleurs de l'application dans les deux thèmes, et ses graphiques restent lisibles dans le thème sombre.
 - Le contrôle de l'image dans le guide (**Vérifier l'image que vous téléchargez**) demande désormais le dépôt, le workflow de publication et la version : une nightly ne passe plus pour une version publiée. Si un de vos scripts le lance, mettez à jour sa commande.
+- **Instances gérées : dix mots de passe erronés d'une sauvegarde ferment la vérification pour un moment.** `POST /api/v1/backup/restore/stage/{stage_id}/verify-password` répond désormais `429` avec `Retry-After` après dix erreurs en 15 minutes, comptées avec celles de la confirmation. Si l'un de vos scripts l'appelle, faites-le attendre ce délai.
 
 #### 🛠️ Serveur, API et ligne de commande
 
