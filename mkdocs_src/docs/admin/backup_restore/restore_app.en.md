@@ -50,7 +50,10 @@ Under the report: **Drop this archive** drops the check and its copy, nothing is
 
 On a managed instance, **Restore and restart** opens the window **Who is the owner of this instance?**. Choose the account of the backup that becomes the owner's, then click **Confirm and restore**. The account takes the owner's email address; one that already has it is the only choice.
 
-<!-- [Screenshot Placeholder: restore-owner — the window «Who is the owner of this instance?» with three accounts, one chosen, and its password field] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="restore-owner" alt="The Who is the owner of this instance? window: three administrators of the backup with their email addresses, the first one chosen, the field for its password, the I do not have this password link and the note on what the restore will do"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 | In the window | After the restore |
 | --- | --- |

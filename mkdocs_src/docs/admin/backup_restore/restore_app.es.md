@@ -50,7 +50,10 @@ Debajo del informe: **Descartar este archivo** descarta la comprobación y su co
 
 En una instancia gestionada, **Restaurar y reiniciar** abre la ventana **¿Quién es el titular de esta instancia?**. Elige la cuenta de la copia de seguridad que pasa a ser del propietario y haz clic en **Confirmar y restaurar**. La cuenta toma la dirección de correo del propietario; si una ya la tiene, es la única opción.
 
-<!-- [Screenshot Placeholder: restore-owner — la ventana «¿Quién es el titular de esta instancia?» con tres cuentas, una elegida, y el campo de su contraseña] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="restore-owner" alt="La ventana ¿Quién es el titular de esta instancia?: tres administradores de la copia de seguridad con su dirección de correo, el primero elegido, el campo de su contraseña, el enlace No tengo esta contraseña y la nota sobre lo que hará la restauración"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 | En la ventana | Después de la restauración |
 | --- | --- |

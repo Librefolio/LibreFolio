@@ -50,7 +50,10 @@ Sous le rapport : **Abandonner cette archive** supprime la vérification et sa c
 
 Sur une instance gérée, **Restaurer et redémarrer** ouvre la fenêtre **Qui est le titulaire de cette instance ?**. Choisissez le compte de la sauvegarde qui devient celui du propriétaire, puis cliquez sur **Confirmer et restaurer**. Le compte prend l'adresse e-mail du propriétaire ; si un compte l'a déjà, c'est le seul choix.
 
-<!-- [Screenshot Placeholder: restore-owner — la fenêtre « Qui est le titulaire de cette instance ? » avec trois comptes, un choisi, et le champ de son mot de passe] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="restore-owner" alt="La fenêtre Qui est le titulaire de cette instance ? : trois administrateurs de la sauvegarde avec leur adresse e-mail, le premier choisi, le champ de son mot de passe, le lien Je n'ai pas ce mot de passe et la note sur ce que fera la restauration"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 | Dans la fenêtre | Après la restauration |
 | --- | --- |
