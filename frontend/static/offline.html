@@ -565,8 +565,13 @@
             countdownEl.textContent = countdown + 's';
         }
 
+        // One question at a time: a server that keeps them without answering would fill the browser's few connections
+        let question;
+
         function tryReconnect() {
-            fetch('/api/v1/system/health', { cache: 'no-store' })
+            question?.abort();
+            question = new AbortController();
+            fetch('/api/v1/system/health', { cache: 'no-store', signal: question.signal })
                 .then((r) => { if (r.ok) location.reload(); })
                 .catch(() => {});
             countdown = RETRY_INTERVAL;

@@ -323,6 +323,9 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/htmlInterpolation.gate.test.ts",
             "src/htmlSink.gate.test.ts",
             "src/clipboardSink.gate.test.ts",
+            # The service worker: which openings of a page show «Server Unreachable»; and that page: how it comes back by itself.
+            "src/serviceWorker.test.ts",
+            "src/offlinePage.test.ts",
             "src/themeColorMeta.gate.test.ts",
             "src/themeComponentTokens.gate.test.ts",
             "src/themeModeReads.gate.test.ts",
