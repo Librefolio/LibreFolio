@@ -10,8 +10,10 @@ cache key (every date, up to today: what happened after «a» is known too, PF-D
 - **The holder's figures** are ``financial_math/coupon_calendar.py``'s (``holder_calendar``, ``payment_lines`` and the
   totals) and ``holding_window``'s (the nominal at the start of a day, PF-D50; the one held since the issue, which the
   loyalty bonus is paid on, PF-C8; the stretches held).
-- **Currencies**: an income at the rate of its day, into the bond's currency and the report's; an expected amount at
-  the rate of «a» (PF-D17). One ``convert_bulk`` for all; a missing rate leaves the amount empty and names its pair.
+- **Currencies**: an income at the rate of its day, into the bond's currency and the report's, and the taxes linked to it
+  at the same rate, whatever their own day and currency (PF-H2); an expected amount at the rate of «a» (PF-D17). One
+  ``convert_bulk`` for all; a missing rate leaves the amount empty and names its pair: without a tax's, the income has its
+  gross and no net.
 """
 
 from __future__ import annotations
@@ -53,6 +55,7 @@ from backend.app.services.financial_math.coupon_calendar import (
     holder_calendar,
     linked_taxes,
     monthly_totals,
+    net_of_taxes,
     payment_lines,
     rate_periods,
 )
@@ -99,17 +102,25 @@ class _Conversions:
 
 
 @dataclass
+class _AmountAsks:
+    """The conversions of one income to one currency: its gross, its gross less the taxes in its own currency, and each
+    linked tax in another one."""
+
+    gross: int | None
+    net_of_own: int | None
+    other_taxes: list[int | None]
+
+
+@dataclass
 class _Income:
-    """One interest income at the holder's share: its day, the day of the event it is linked to, its own currency, gross and linked taxes (positive), and the asks of
-    its conversions to the bond's currency and to the report's."""
+    """One interest income at the holder's share: its day, the day of the event it is linked to, its gross in its own
+    currency, and the asks of its conversions to the bond's currency and to the report's."""
 
     day: date
     event_day: date | None
-    currency: str
     gross: Decimal
-    tax: Decimal
-    bond: tuple[int | None, int | None]
-    report: tuple[int | None, int | None]
+    bond: _AmountAsks
+    report: _AmountAsks
 
 
 @dataclass
@@ -184,7 +195,7 @@ async def build_coupon_calendar(
             continue
         incomes = _incomes(by_bond[bond_id], shares=shares, taxes=taxes, event_days=event_days, conversions=conversions, bond_currency=asset.currency, report_currency=report_currency)
         nominal_known = asset.quote_base_quantity == NOMINAL_QUOTE_BASE
-        records = [IncomeRecord(id=income_id, day=income.day, amount=income.gross, event_day=income.event_day, tax=income.tax) for income_id, income in incomes.items()]
+        records = [IncomeRecord(id=income_id, day=income.day, amount=income.gross, event_day=income.event_day) for income_id, income in incomes.items()]
         holder = holder_calendar(answer.calendar, moves_of[bond_id], records, today=today, interest_start=answer.rule.interest_start, nominal_known=nominal_known)
         plan = _Bond(
             asset=asset,
@@ -267,14 +278,14 @@ def _incomes(
     transactions: Sequence[Transaction],
     *,
     shares: Mapping[int, Decimal],
-    taxes: Mapping[int, Decimal],
+    taxes: Mapping[int, Mapping[str, Decimal]],
     event_days: Mapping[int, date],
     conversions: _Conversions,
     bond_currency: str,
     report_currency: str,
 ) -> dict[int, _Income]:
-    """The bond's INTEREST rows at their broker's share, by id, with the asks of their conversions: each at the rate
-    of its own day, into the bond's currency and into the report's (PF-D17)."""
+    """The bond's INTEREST rows at their broker's share, by id, with the asks of their conversions and their linked
+    taxes': all at the rate of the income's day, into the bond's currency and into the report's (PF-D17, PF-H2)."""
     incomes: dict[int, _Income] = {}
     for tx in transactions:
         if tx.type != TransactionType.INTEREST or tx.id is None:
@@ -282,16 +293,17 @@ def _incomes(
         movement = cash_movement_from_transaction(tx, share=shares.get(tx.broker_id, _ONE))
         if movement is None:
             continue
-        gross, tax = movement.native, taxes.get(tx.id, _ZERO)
-        incomes[tx.id] = _Income(
-            day=tx.date,
-            event_day=event_days.get(tx.id),
-            currency=movement.currency,
-            gross=gross,
-            tax=tax,
-            bond=(conversions.ask(gross, movement.currency, bond_currency, tx.date), conversions.ask(gross - tax, movement.currency, bond_currency, tx.date)),
-            report=(conversions.ask(gross, movement.currency, report_currency, tx.date), conversions.ask(gross - tax, movement.currency, report_currency, tx.date)),
+        gross, others = movement.native, dict(taxes.get(tx.id, {}))
+        net_of_own = net_of_taxes(gross, [others.pop(movement.currency, _ZERO)])
+        bond, report = (
+            _AmountAsks(
+                gross=conversions.ask(gross, movement.currency, target, tx.date),
+                net_of_own=conversions.ask(net_of_own, movement.currency, target, tx.date),
+                other_taxes=[conversions.ask(amount, currency, target, tx.date) for currency, amount in others.items()],
+            )
+            for target in (bond_currency, report_currency)
         )
+        incomes[tx.id] = _Income(day=tx.date, event_day=event_days.get(tx.id), gross=gross, bond=bond, report=report)
     return incomes
 
 
@@ -366,10 +378,12 @@ def _payment_day(day: HolderPaymentDay, plan: _Bond, conversions: _Conversions, 
     )
 
 
-def _line_amounts(conversions: _Conversions, asks: tuple[int | None, int | None]) -> LineAmounts | None:
-    """An income's converted gross and net, or None when either conversion failed."""
-    gross, net = conversions.answer(asks[0]), conversions.answer(asks[1])
-    return None if gross is None or net is None else LineAmounts(gross=gross, net=net)
+def _line_amounts(conversions: _Conversions, asks: _AmountAsks) -> LineAmounts | None:
+    """An income's converted gross and net, or None when its own conversion failed; no net when a linked tax's did."""
+    gross, net_of_own = conversions.answer(asks.gross), conversions.answer(asks.net_of_own)
+    if gross is None or net_of_own is None:
+        return None
+    return LineAmounts(gross=gross, net=net_of_taxes(net_of_own, [conversions.answer(ask) for ask in asks.other_taxes]))
 
 
 def _months(lines: Sequence[PaymentLine], foreign: Sequence[PaymentLine], date_from: date | None, last_maturity: date | None) -> list[PortfolioCouponMonth]:

@@ -316,17 +316,26 @@ def income_per_100_by_day(calendar: CouponCalendar) -> dict[date, Decimal | None
     return totals
 
 
-def linked_taxes(transactions: Iterable[Any], shares: Mapping[int, Decimal]) -> dict[int, Decimal]:
-    """The taxes linked to each income (project 66), by the income's id, at their broker's share, as a positive amount
-    to subtract from it: a coupon's net is its gross less this. A TAX linked to nothing is no income's tax."""
-    taxes: dict[int, Decimal] = {}
+def linked_taxes(transactions: Iterable[Any], shares: Mapping[int, Decimal]) -> dict[int, dict[str, Decimal]]:
+    """The taxes linked to each income (project 66), by the income's id and the tax's own currency (it may not be the
+    income's), at their broker's share, as positive amounts for ``net_of_taxes``. A TAX linked to nothing is no income's
+    tax."""
+    taxes: dict[int, dict[str, Decimal]] = {}
     for tx in transactions:
         if tx.type != TransactionType.TAX or tx.parent_transaction_id is None:
             continue
         movement = cash_movement_from_transaction(tx, share=shares.get(tx.broker_id, _ONE))
         if movement is not None:
-            taxes[tx.parent_transaction_id] = taxes.get(tx.parent_transaction_id, _ZERO) - movement.native
+            of_income = taxes.setdefault(tx.parent_transaction_id, {})
+            of_income[movement.currency] = of_income.get(movement.currency, _ZERO) - movement.native
     return taxes
+
+
+def net_of_taxes(gross: Decimal, taxes: Iterable[Decimal | None]) -> Decimal | None:
+    """An income's gross less its ``taxes`` (positive), all in one currency; None as soon as a tax is not known there (no
+    rate): a net without one of its taxes would read as the net."""
+    total = sum_or_none(taxes)
+    return None if total is None else gross - total
 
 
 def holder_amount(amount_per_100: Decimal, nominal: Decimal) -> Decimal:
@@ -336,14 +345,13 @@ def holder_amount(amount_per_100: Decimal, nominal: Decimal) -> Decimal:
 
 @dataclass(frozen=True)
 class IncomeRecord:
-    """An interest income of the bond (an ``INTEREST`` transaction): its id, day, gross amount, the day of the asset
-    event it is linked to (None when not linked) and the taxes linked to it (positive, to subtract for the net)."""
+    """An interest income of the bond (an ``INTEREST`` transaction): its id, day, gross amount and the day of the asset
+    event it is linked to (None when not linked)."""
 
     id: int
     day: date
     amount: Decimal
     event_day: date | None = None
-    tax: Decimal = Decimal(0)
 
 
 @dataclass(frozen=True)
@@ -403,7 +411,8 @@ def coupon_status(pay_date: date, *, today: date, owned: bool, collected: bool) 
 @dataclass(frozen=True)
 class PaymentLine:
     """A payment day for its holder, in the currency of the sums: what was expected (None when not known), what was
-    collected, gross (None when nothing was), and net of its linked taxes (None: no tax linked, the net is the gross).
+    collected, gross (None when nothing was), and net of its linked taxes (None: no tax linked, the net is the gross; or,
+    with ``net_known`` False, a linked tax has no rate and the net is not known).
     ``status`` is the day's (``coupon_status``, on the true today): it tells a past day not recorded from one to come.
 
     The caller gives the payment days of the bonds held (never a ``not_held`` day) and no redemption: what is not a
@@ -414,14 +423,16 @@ class PaymentLine:
     collected: Decimal | None
     collected_net: Decimal | None = None
     status: CouponStatus = field(kw_only=True)
+    net_known: bool = field(default=True, kw_only=True)
 
 
 @dataclass(frozen=True)
 class CollectedTotal:
-    """«Incassato nel periodo»: the gross collected and the net (the gross less the linked taxes)."""
+    """«Incassato nel periodo»: the gross collected and the net (the gross less the linked taxes; None
+    when a day's is not known)."""
 
     gross: Decimal
-    net: Decimal
+    net: Decimal | None
 
 
 @dataclass(frozen=True)
@@ -472,13 +483,14 @@ def monthly_totals(lines: Iterable[PaymentLine]) -> list[MonthTotal]:
 def collected_between(lines: Iterable[PaymentLine], start: date, end: date) -> CollectedTotal:
     """«Incassato nel periodo» (PF-D48): the incomes matched to the payment days in ``[start, end]`` — by the payment
     day, never the day of the credit (a coupon of 29 June credited on 2 July is in a period ending on 30 June) — gross,
-    and net of their linked taxes."""
-    gross, net = Decimal(0), Decimal(0)
+    and net of their linked taxes, None when a day's net is not known."""
+    gross = Decimal(0)
+    nets: list[Decimal | None] = []
     for line in lines:
         if line.collected is not None and start <= line.pay_date <= end:
             gross += line.collected
-            net += line.collected_net if line.collected_net is not None else line.collected
-    return CollectedTotal(gross=gross, net=net)
+            nets.append(line.collected_net if line.collected_net is not None or not line.net_known else line.collected)
+    return CollectedTotal(gross=gross, net=sum_or_none(nets))
 
 
 def expected_next_12_months(lines: Iterable[PaymentLine], reference: date) -> NextTwelveMonths:
@@ -701,10 +713,10 @@ def holder_calendar(calendar: CouponCalendar, moves: Sequence[QuantityMove], inc
 
 @dataclass(frozen=True)
 class LineAmounts:
-    """The amounts of one income, in the currency of the sums: gross and net of its linked taxes."""
+    """The amounts of one income, in the currency of the sums: gross, and net of its linked taxes (None: a tax has no rate)."""
 
     gross: Decimal
-    net: Decimal
+    net: Decimal | None
 
 
 def payment_lines(holder: HolderCalendar, *, expected: Sequence[Decimal | None], unconverted: Collection[int], incomes: Mapping[int, LineAmounts | None]) -> tuple[list[PaymentLine], tuple[date, ...]]:
@@ -714,9 +726,9 @@ def payment_lines(holder: HolderCalendar, *, expected: Sequence[Decimal | None],
     ``expected`` holds each day's expected amount already converted (aligned with ``holder.days``; None: not known),
     ``unconverted`` the indexes of the days whose conversion failed; ``incomes`` each income's converted amounts (None:
     its conversion failed). One line per day held (never a ``not_held`` day); the redemption is never a line (PF-D48).
-    The collected gross and net are the sums of the day's incomes; the net is None when no tax is linked to them. A day
-    with any failed conversion is no line: it is returned among the days left out, never summed as unknown or as
-    uncollected.
+    The collected gross and net are the sums of the day's incomes; the net is None when no tax is linked to them, or when
+    it is not known for one of them (``net_known`` False: the gross still counts). A day whose expected amount or gross has
+    no conversion is no line: it is returned among the days left out, never summed as unknown or as uncollected.
     """
     lines: list[PaymentLine] = []
     left_out: list[date] = []
@@ -729,6 +741,6 @@ def payment_lines(holder: HolderCalendar, *, expected: Sequence[Decimal | None],
             continue
         known = [amount for amount in amounts if amount is not None]
         gross = sum((amount.gross for amount in known), Decimal(0)) if known else None
-        net = sum((amount.net for amount in known), Decimal(0)) if known else None
-        lines.append(PaymentLine(pay_date=day.pay_date, expected=expected[index], collected=gross, collected_net=net if net != gross else None, status=day.status))
+        net = sum_or_none(amount.net for amount in known) if known else None
+        lines.append(PaymentLine(pay_date=day.pay_date, expected=expected[index], collected=gross, collected_net=net if net != gross else None, status=day.status, net_known=net is not None or not known))
     return lines, tuple(left_out)
