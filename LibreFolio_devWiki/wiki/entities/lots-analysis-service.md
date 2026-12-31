@@ -2,7 +2,7 @@
 title: "Lots Analysis Service"
 category: entity
 type: service
-updated: 2026-12-24
+updated: 2026-12-31
 tags: [backend, fifo, lots, orchestration, fx, wac, average-cost, data-quality, financial-math]
 related:
   - entities/fifo-lot-engine
@@ -36,7 +36,7 @@ Since 2026-10-07 it also no longer computes the **WAC lines** (per broker and cu
 single average-cost function of the `financial_math` layer ([[decisions/financial-math-single-average-cost]]). FIFO
 stays here only to create the lots.
 
-Since 2026-10-12 its pure math is not here either. Workstream T's T-1 (step B3, `94901d98a`) turned every pure method of
+Since 2026-10-12 its pure math is not here either. Workstream T's T-1 (step B3, `7728a4d66`) turned every pure method of
 `LotsAnalysisService` into a function of `backend/app/services/financial_math/lots/` — `prices`, `conversions`,
 `economic_events`, `histories`, `average_cost_lines` — with the same bodies; names read across modules became public
 (`FxRateResolver`, `WithheldEconomics`, `ALL_BROKERS`, …). The service keeps the orchestration, the database loading,
@@ -45,7 +45,7 @@ the DTOs (summaries, Gantt, event rows) and the lots data-quality report ([[deci
 ## Location
 
 `backend/app/services/portfolio/lots_analysis_service.py` (moved by T-SG, lane 63, 1.4; 1 864 lines on 2026-12-10; ~1980 lines at the v4 ingest; 2 032 lines on 2026-10-07; 2 274 before
-T-1's cut, 1 172 at `4bc7be91b`, 1 375 on 2026-11-07), plus its math in `backend/app/services/financial_math/lots/`.
+T-1's cut, 1 172 at `248db0e61`, 1 375 on 2026-11-07), plus its math in `backend/app/services/financial_math/lots/`.
 
 *2026-12-24 (release 1.5):* the service has 713 lines; its loading is in `lots_analysis_inputs.py` and its rows in
 `lots_analysis_rows.py`.
@@ -73,8 +73,8 @@ T-1's cut, 1 172 at `4bc7be91b`, 1 375 on 2026-11-07), plus its math in `backend
 - `get_lots_analysis(..., apply_ownership_share=False)` and `get_lots_analysis_methods`: with `True`, each piece at its
   broker's share (`financial_math/lots/ownership.py`), only `LOT_SUMMARY` and replay-free analyses; default whole (the
   lots page). See [[decisions/lots-at-the-owners-share]].
-- Since 1.4 (project 69, 12/11/2026): `get_lots_analysis_methods()` loads once (`_load_inputs`) and replays the lots
-  once per matching method (`_derive`), with one FX load and a `read_only_copy()` of the resolver per method. It answers
+- Since 1.4 (project 69, 12/11/2026): `get_lots_analysis_methods()` loads once (`read_lots_rows` and `_build_inputs`, in `lots_analysis_inputs.py`; `_load_inputs` until 1.5) and replays the lots
+  once per matching method, with one FX load and a `read_only_copy()` of the resolver per method. It answers
   `LotsAnalysisMethodsResponse`. `get_lots_analysis()` is the flat reading of one method, for Python callers (AI
   Export, FIFO). See [[decisions/lots-fifo-and-lifo-one-request]].
 
@@ -99,10 +99,10 @@ T-1's cut, 1 172 at `4bc7be91b`, 1 375 on 2026-11-07), plus its math in `backend
 - ~~**Known limit (outside workstream P):** the FIFO lot figures still fall back to the unconverted amount when a rate
   is missing — e.g. `fx_resolver.convert(lot.original_cost, lot.currency, lot.opening_date) or lot.original_cost` in
   `_build_value_history()` and `_build_return_history()`, and the same `… or <unconverted>` shape for closure
-  proceeds.~~ *Resolved 2026-10-11* by workstream T, B3a (`f8eb42aff`): a price, a cost or closure proceeds without a
+  proceeds.~~ *Resolved 2026-10-11* by workstream T, B3a (`24ceea075`): a price, a cost or closure proceeds without a
   rate are unavailable (`None`) from that date, the analysis turns `DEGRADED` and the pair is reported; never the
   native amount. The remaining fallbacks (summary fields, the Gantt `unit_price`, economic events, trade weights) were
-  closed in B3b the same day (`c171402d8`, "withhold pools without a rate").
+  closed in B3b the same day (`e9751f3d6`, "withhold pools without a rate").
 - **A FAILED replay withholds its figures (2026-10-17, J-12, decision N81 option A).** Until then a `FAILED` analysis
   ("warn but show", 2026-07-22) returned the lots of a replay that no longer matched the account — a sale beyond the
   quantity held left a lot of 4 open where 1 was held. Now, right after the engine, `shown_analyses` keeps only the
@@ -143,9 +143,9 @@ T-1's cut, 1 172 at `4bc7be91b`, 1 375 on 2026-11-07), plus its math in `backend
   scan itself, which is L1b, after MF's P3. See [[concepts/self-parity-needs-the-shared-step-pinned]] and
   [[problems/equal-closes-read-back-alike-through-realdecimal]].
 - **The series are returned as steps (2026-10-25/26, D-P4).** *2026-11-07 lint:* `expand_to_days()` no longer exists:
-  J5-5 (`fa3222728`) made the lots histories steps — one point per stretch of unchanged days, `date` to `through` —
+  J5-5 (`dae2e9b84`) made the lots histories steps — one point per stretch of unchanged days, `date` to `through` —
   built and read through `backend/app/services/financial_math/series_steps.py` (`StepRow`, `steps_from_rows`), and L2
-  (`1663fbc7e`) dropped the 1900 floor: `computed_from` is the first transaction's date, `display_from` is `date_from`
+  (`0facd8c47`) dropped the 1900 floor: `computed_from` is the first transaction's date, `display_from` is `date_from`
   or `computed_from`.
 - **Rewards (project 79, 23–24/11/2026).** A REWARD is already among the scope's rows. In OWN_LOT its income event
   comes from there and not from a second query. In MERGED it books no income, and `_rewards_at_no_cost()` gives the
@@ -159,7 +159,7 @@ T-1's cut, 1 172 at `4bc7be91b`, 1 375 on 2026-11-07), plus its math in `backend
 
 - **Release 1.5 (12/2026).**
   - *Contract*: the custody, price and performance analyses are gone from the API (422 when asked): nothing read them
-    (`344a980b5`). The notes above on those histories are history.
+    (`80501ce6a`). The notes above on those histories are history.
   - *Cost of a lot*: known, free reward, or unknown (`lots/cost_basis.py`), so «free» is never read as «missing». The return
     of a selection is the sum of the gains over the sum of the costs, and a cost of zero or less has no return.
   - *From the backend, no longer from the browser*: the state of each lot after each event, and the row of a group of

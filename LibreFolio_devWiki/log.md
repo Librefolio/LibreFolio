@@ -4432,3 +4432,12 @@ Python's rarer cleaning. Created: [[decisions/ai-export-shared-calculation-proce
 The guide and the public demo share the branch, written by `scripts/pages_site.py`; no `gh-deploy`, no repository of the
 demo's own. Updated: [[decisions/gh-pages-holds-only-the-latest-site]], [[decisions/static-demo-recorded-answers]],
 [[decisions/docs-site-html-one-menu-per-language]]. Graph: update queued, not run.
+
+## [2026-12-31] update | The gallery's dashboards come from «Demo», and shorts are in the cost
+The stored capture behind the dashboard shots is gone (file, script, tests and guard): the pages that described it now say
+where the shots come from. The average cost and the lots pages follow the short positions of 1.5. The commit ids of these
+seven pages are those of the rewritten history.
+Updated: [[decisions/gallery-is-a-release-gate-with-real-data]], [[concepts/ci-release-pipeline]],
+[[problems/gallery-fixture-normalizer-scaled-ratios]], [[concepts/inline-wac-computation]],
+[[decisions/financial-math-single-average-cost]], [[entities/lots-analysis-service]],
+[[problems/docs-mathjax-looked-in-the-page-folder]]. Graph: update queued, not run.

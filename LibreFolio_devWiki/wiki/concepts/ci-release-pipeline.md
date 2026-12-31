@@ -52,10 +52,10 @@ There is no `push: main` trigger and no `force_gallery` input (both appear in ol
 ```
 
 > *2026-11-07 lint:* steps added to `release.yml` since this list was written — each image is published for
-> `linux/amd64` and `linux/arm64` and its manifests are checked after the push (`dd05157bf`, 2026-10-23, M-1); each
-> pushed image gets a build-provenance attestation (`17381a8b7`, 2026-10-23, M-2); the app version is frozen for the
-> frontend builds and the tree is checked clean after install, build, docs and gallery (`47c505081`, 2026-10-13);
-> disk space is freed before the image builds (`03c9ba015`, 2026-11-05). A first SvelteKit build also runs right after
+> `linux/amd64` and `linux/arm64` and its manifests are checked after the push (`d277db294`, 2026-10-23, M-1); each
+> pushed image gets a build-provenance attestation (`b331ba91f`, 2026-10-23, M-2); the app version is frozen for the
+> frontend builds and the tree is checked clean after install, build, docs and gallery (`a10df591f`, 2026-10-13);
+> disk space is freed before the image builds (`24e092ef7`, 2026-11-05). A first SvelteKit build also runs right after
 > install, before the docs checks.
 
 ## Key Design Decisions
@@ -135,17 +135,14 @@ boundary.
   24.04 to 26.04 (actions/runner-images#14748, 2026-10-19 → 11-19) and `runner.os` is `Linux`
   on both. The runner itself stays unpinned by the developer's choice.
 
-### Gallery fixture for the dashboard shots
-- The dashboard shots mock `POST /api/v1/portfolio/report` with `frontend/e2e/dashboard-report.json`,
-  a **real** capture normalized to a 50 000 net worth (`scripts/normalize_dashboard_fixture.py`,
-  capture procedure in its docstring). A stale capture made the shots render an empty dashboard
-  from 2026-09-11 (`yield_on_cost` became required) until R12; the Vitest guard
-  `frontend/src/lib/api/dashboardReportFixture.test.ts` now fails in seconds instead.
-- The normalizer scales amounts and per-unit prices only: since `68e57a15c` (2026-10-14) a never-scale rule
-  (`NEVER_SCALE_RE`) and exceptions by path (`NOT_MONEY_PATH_RE`) keep the ratios — allocation shares, Yield on Cost,
-  the one-day change — as captured, and invariants are checked before anything is written. Until then the
-  allocation-history stacks of the shots stopped short of 100 % —
-  [[problems/gallery-fixture-normalizer-scaled-ratios]].
+### Where the dashboard shots come from
+- **Since 2026-12-30 (release 1.5)** they are shot on the test user «Demo», an invented portfolio that
+  `populate_mock_data` writes (`backend/test_scripts/test_db/demo_year.py`), and the page gets the report the server
+  computes. What «Demo» does not have, the data-quality warnings, is added in the page's route
+  (`frontend/e2e/fixtures/galleryDemoReport.ts`). A new field of the report reaches the shots by itself.
+- Until then the shots mocked `POST /api/v1/portfolio/report` with a stored capture, rescaled by a script and guarded by
+  a Vitest test. The capture went stale once and its rescaling was wrong once —
+  [[problems/gallery-fixture-normalizer-scaled-ratios]]. The file, the script and the guard are gone (`54f923dc13`).
 
 ## Browser Compatibility
 - `crypto.randomUUID` polyfill added for link_uuid generation on older Android browsers that lack the API
@@ -166,5 +163,4 @@ boundary.
 | Release contract tests | `backend/test_scripts/test_utilities/test_release_image_contract.py` |
 | Frontend production guard (image) | `scripts/docker/check_frontend_build.sh` |
 | Developer page | `mkdocs_src/docs/developer/docs/release-pipeline/index.md` |
-| Gallery dashboard fixture guard | `frontend/src/lib/api/dashboardReportFixture.test.ts` |
-| Fixture normalization | `scripts/normalize_dashboard_fixture.py` |
+| The portfolio behind the dashboard shots | `backend/test_scripts/test_db/demo_year.py`, `frontend/e2e/fixtures/galleryDemoReport.ts` |
