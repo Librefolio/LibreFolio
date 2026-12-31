@@ -354,6 +354,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Dashboard e pagina del broker, scheda Transazioni**: se l'elenco non si poteva leggere, niente lo diceva, e cambiando periodo o broker restavano le righe di prima. Ora la scheda dice «Non è stato possibile caricare i dati.», con **Riprova**.
 - **Dashboard e pagina del broker, «Aggiorna»**: se falliva, il messaggio mostrava le parole tecniche della richiesta (come «Request failed with status code 500»). Ora mostra il motivo dato dal server, quando c'è.
 - **«Le tue posizioni», Periodo, vista a barre, sul telefono**: i nomi degli asset, le parole «Aperte» e «Chiuse» e il titolo degli altri effetti erano neri in tutti e due i temi, illeggibili in quello scuro. Ora prendono i colori del tema, e gli importi non finiscono più sotto «Aperte» e «Chiuse».
+- «Altri effetti del periodo» non elenca più un residuo di riconciliazione che si arrotonda a zero, come -0,002 €.
+- Quando le transazioni della Dashboard o di un broker non si possono aggiornare, il messaggio nomina il pulsante che c'è davvero, «Aggiorna».
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -460,6 +462,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Pagina del broker, scheda «Info»**: lo stato del conto («Attivo» o «Chiuso») è mostrato nella tua lingua.
 - Il testo più chiaro ora si legge bene anche su una riga selezionata, su un badge grigio e su un pannello sotto il mouse, dove era troppo debole.
 - **Un periodo scelto con il suo pulsante arriva sempre a oggi**: «1A», «YTD», «Tutti» o una durata a tua scelta ora avanzano con il giorno, anche con la pagina lasciata aperta oltre la mezzanotte, riaprendola, con **Aggiorna** o, negli elenchi, con **Ricarica Tutto**. Prima le date restavano quelle del giorno in cui le avevi scelte. Le date scelte a mano non si spostano mai.
+- Avvisi sui dati: sul telefono l'icona resta accanto alla prima parola del messaggio, invece che da sola sulla riga sopra.
 
 #### 📈 Grafici
 

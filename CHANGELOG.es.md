@@ -354,6 +354,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Panel y página del bróker, pestaña Transacciones**: cuando la lista no se podía leer, nada lo decía, y al cambiar el periodo o los brókers seguían las filas anteriores. Ahora la pestaña dice «No se han podido cargar los datos.», con **Reintentar**.
 - **Panel y página del bróker, «Actualizar»**: cuando fallaba, el mensaje mostraba las palabras técnicas de la petición (como «Request failed with status code 500»). Ahora muestra el motivo que da el servidor, cuando lo hay.
 - **«Tus posiciones», Periodo, vista de barras, en el teléfono**: los nombres de los activos, las palabras «Abiertas» y «Cerradas» y el título de los otros efectos estaban en negro en los dos temas, ilegibles en el oscuro. Ahora toman los colores del tema, y los importes ya no quedan debajo de «Abiertas» y «Cerradas».
+- «Otros efectos del período» ya no muestra un residuo de conciliación que se redondea a cero, como -0,002 €.
+- Cuando las transacciones del panel o de un bróker no se pueden actualizar, el mensaje nombra el botón que hay de verdad, «Actualizar».
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -460,6 +462,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Página del bróker, pestaña «Info»**: el estado de la cuenta («Activa» o «Cerrada») se muestra en tu idioma.
 - El texto más claro ahora se lee bien también en una fila seleccionada, en una insignia gris y en un panel bajo el puntero, donde era demasiado tenue.
 - **Un periodo elegido con su botón llega siempre hasta hoy**: «1A», «YTD», «Todo» o una duración a tu elección avanzan ahora con el día, también con la página abierta después de medianoche, al volver a abrirla, con **Actualizar** o, en las listas, con **Recargar Todo**. Antes las fechas seguían siendo las del día en que las elegiste. Las fechas elegidas a mano no se mueven nunca.
+- Avisos sobre los datos: en el móvil, el icono queda junto a la primera palabra de su mensaje, en vez de solo en la línea de arriba.
 
 #### 📈 Gráficos
 

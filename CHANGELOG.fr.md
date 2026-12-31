@@ -354,6 +354,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Tableau de bord et page du courtier, onglet Transactions** : quand la liste ne pouvait pas être lue, rien ne le disait, et après un changement de période ou de courtiers les lignes précédentes restaient affichées. L'onglet affiche maintenant « Les données n'ont pas pu être chargées. », avec **Réessayer**.
 - **Tableau de bord et page du courtier, « Actualiser »** : en cas d'échec, le message affichait les termes techniques de la requête (comme « Request failed with status code 500 »). Il affiche maintenant la raison donnée par le serveur, quand il y en a une.
 - **« Vos positions », Période, vue en barres, sur téléphone** : les noms des actifs, les mots « Ouvertes » et « Fermées » et le titre des autres effets étaient noirs dans les deux thèmes, illisibles dans le thème sombre. Ils prennent maintenant les couleurs du thème, et les montants ne passent plus sous « Ouvertes » et « Fermées ».
+- « Autres effets de la période » n'affiche plus un résidu de réconciliation qui s'arrondit à zéro, comme -0,002 €.
+- Quand les transactions du tableau de bord ou d'un courtier ne peuvent pas être mises à jour, le message nomme le bouton réellement présent, « Actualiser ».
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -460,6 +462,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Page du courtier, onglet « Infos »** : l'état du compte (« Actif » ou « Clôturé ») s'affiche dans votre langue.
 - Le texte plus clair se lit désormais bien aussi sur une ligne sélectionnée, sur un badge gris et sur un panneau sous le pointeur, où il était trop pâle.
 - **Une période choisie avec son bouton va toujours jusqu'à aujourd'hui** : « 1A », « YTD », « Tout » ou une durée de votre choix avancent désormais avec le jour, même si la page reste ouverte après minuit, quand vous la rouvrez, avec **Actualiser** ou, dans les listes, avec **Recharger Tout**. Avant, les dates restaient celles du jour où vous les aviez choisies. Les dates choisies à la main ne bougent jamais.
+- Avertissements sur les données : sur téléphone, l'icône reste à côté du premier mot de son message, au lieu d'être seule sur la ligne du dessus.
 
 #### 📈 Graphiques
 
