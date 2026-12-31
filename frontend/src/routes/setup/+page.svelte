@@ -4,8 +4,8 @@
      *
      * The token leaves the address bar at once; the server says what it is worth. A valid link opens the form for the
      * account it belongs to; once the password is set the account is active and signed in, and the page goes into the
-     * app. A link that cannot be used says what to do: no administrator exists yet to send a new one. On a managed
-     * instance an expired link says more: the hosting provider sends the next one by itself every night (A5-6).
+     * app. A link that cannot be used says what to do: no administrator exists yet to send a new one. A managed instance
+     * has lines of its own, since nobody there can run a command of the server (A5-6).
      */
     import {onMount} from 'svelte';
     import {goto} from '$app/navigation';
@@ -25,8 +25,9 @@
     let status = $state<LinkPageStatus | 'form'>('checking');
     let username = $state<string | null>(null);
     let expiresAt = $state<string | null>(null);
-    // Only an expired link is sent again; a used, withdrawn or unknown one keeps the line of every instance
-    const notice = $derived(setupLinkNotice(status, managedConfirmed(), typeof instanceConfig.config.support_url === 'string' ? instanceConfig.config.support_url : null));
+    // Null until the server has said which instance this is; a failed request counts as an answer: the line of every instance
+    const managed = $derived(instanceConfig.loaded || instanceConfig.failed ? managedConfirmed() : null);
+    const notice = $derived(setupLinkNotice(status, managed, typeof instanceConfig.config.support_url === 'string' ? instanceConfig.config.support_url : null));
 
     async function check(): Promise<void> {
         if (!token) {

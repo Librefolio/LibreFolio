@@ -115,7 +115,8 @@ chiunque può quindi provare password senza pause.
 
 2. Riavvia LibreFolio. Con Docker Compose, esegui `docker compose up -d`.
 
-    Non viene più contato nulla e non viene rifiutato nulla. Ogni avvio registra un
+    Non viene più contato nulla e non viene rifiutato nulla. Su un'istanza gestita vale anche per le password di un backup
+    provate prima di un ripristino, altrimenti limitate a 10 sbagliate ogni 15 minuti. Ogni avvio registra un
     [avviso](../configuration_security/startup_checks.md#startup-checks), con `accounts.login_limit` in `check`:
     `LIBREFOLIO_LOGIN_LIMIT=off: failed sign-ins are not limited; turn it back on unless this is a test instance`.
 

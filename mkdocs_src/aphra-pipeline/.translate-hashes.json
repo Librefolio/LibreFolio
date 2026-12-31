@@ -5425,7 +5425,7 @@
     }
   },
   "user/pwa.en.md": {
-    "md5": "a0d2567494da10d1b354670f351bab99",
+    "md5": "cdea6d4c4b70aaa862135969ca0b0cb1",
     "langs_done": [
       "es",
       "fr",
@@ -5445,7 +5445,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 188.9,
-        "stamped_at": "2026-12-12T12:11:38.353071+00:00",
+        "stamped_at": "2026-12-31T10:06:42.884965+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5458,7 +5458,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 159.7,
-        "stamped_at": "2026-12-12T12:11:38.353071+00:00",
+        "stamped_at": "2026-12-31T10:06:42.884965+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5471,7 +5471,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 169.5,
-        "stamped_at": "2026-12-12T12:11:38.353071+00:00",
+        "stamped_at": "2026-12-31T10:06:42.884965+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17502,7 +17502,7 @@
     }
   },
   "admin/cli_backup/pending.en.md": {
-    "md5": "f1c1874bee814cc17c1d8e5e50aa0014",
+    "md5": "a61a914369106d9e00b06fab8e2e6c41",
     "langs_done": [
       "es",
       "fr",
@@ -17511,15 +17511,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-31T00:03:59.570531+00:00",
+        "stamped_at": "2026-12-31T10:10:56.605308+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-31T00:03:59.570531+00:00",
+        "stamped_at": "2026-12-31T10:10:56.605308+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-31T00:03:59.570531+00:00",
+        "stamped_at": "2026-12-31T10:10:56.605308+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17732,7 +17732,7 @@
     }
   },
   "admin/configuration_accounts/login_limit.en.md": {
-    "md5": "4cc10ce88e40f8c28952f4227805421d",
+    "md5": "d3d319f6320d9bb95c3e14745486e15a",
     "langs_done": [
       "es",
       "fr",
@@ -17741,15 +17741,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T14:34:25.844921+00:00",
+        "stamped_at": "2026-12-31T10:10:59.222133+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T14:34:25.844921+00:00",
+        "stamped_at": "2026-12-31T10:10:59.222133+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T14:34:25.844921+00:00",
+        "stamped_at": "2026-12-31T10:10:59.222133+00:00",
         "stamped_by": "translate-stamp"
       }
     }

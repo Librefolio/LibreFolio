@@ -113,6 +113,7 @@ A reusable input for passwords and other secrets.
 | `autocomplete` | `current-password` | Or `new-password`, `off`, `on` |
 | `id`, `name` | `''` | Omitted from the input when empty |
 | `testId`, `placeholder`, `disabled` | — | As named |
+| `maxlength` | — | The most characters the field takes; no limit when not given |
 | `hasError` | `false` | The error border and ring |
 | `icon` | `null` | A component drawn inside the field on the left, decorative (`aria-hidden`, test id `<testId>-icon`) |
 | `neverSaved` | `false` | A secret that is not an account's password (below) |

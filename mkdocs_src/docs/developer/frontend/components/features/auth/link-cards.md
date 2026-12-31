@@ -47,7 +47,7 @@ is `link-status-message`.
 |---|---|
 | `status` | A `LinkPageStatus` (table below) |
 | `onretry` | Optional: draws `link-status-retry` (`common.retry`), only with `error` |
-| `hintKey` | Optional: the line under the message of a dead link, `link-status-hint`; default `auth.link.askAdmin` |
+| `hintKey` | Optional: the line under the message of a dead link, `link-status-hint`; default `auth.link.askAdmin`, `null` for no line |
 | `supportHref` | Optional: draws a support link (`link-status-support`, `auth.setup.supportLink`) under the hint of a dead link; none, no link |
 
 | `status` | When | Message | Hint |

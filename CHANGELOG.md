@@ -271,6 +271,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The online guide is much lighter: it publishes its screenshots only as WebP. If you still run a light image of 1.2.1 or earlier, its guide shows no screenshots until you update.
 - The guide's diagrams and its note, tip, example, warning and danger boxes follow the app's colours in both themes, and its charts are readable in the dark one.
 - The guide's image check (**Verify the Image You Pull**) now asks for the repository, the release workflow and the version: a nightly no longer passes for a release. If a script of yours runs the check, update its command.
+- **Managed instances: ten wrong passwords of a backup close the check for a while.** `POST /api/v1/backup/restore/stage/{stage_id}/verify-password` now answers `429` with `Retry-After` after ten wrong ones in 15 minutes, counted together with those of the confirmation. If a script of yours calls it, let it wait that long.
 
 #### 🛠️ Server, API and command line
 
