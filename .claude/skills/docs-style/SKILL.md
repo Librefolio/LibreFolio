@@ -296,6 +296,20 @@ mkdocs_src/
   (`translate-diff`, `translate-validate`, the CHANGELOG as if tagged, `check-links`, `build`), listed in the skill
   `devpy-mkdocs` «Closing checks». Fix what they report in the translation, never in the English page.
 
+### Who is who: administrator, instance owner, broker owner
+
+Three people, three words (developer, 02/01/2027). The app and the guide use the same one:
+
+| Who | EN | IT | FR | ES |
+|---|---|---|---|---|
+| Runs a self-hosted LibreFolio | administrator | amministratore | administrateur | administrador |
+| Holds a **managed** instance, run by a hosting provider | instance owner | titolare | titulaire | titular |
+| Owns a broker, or an account | owner | proprietario | propriétaire | propietario |
+
+- «Titolare» appears only where the page is about a managed instance, and the page says so the first time
+  («su un'istanza gestita, il titolare…»). A page about installing, updating or backing up your own server never needs it.
+- An instance has one owner: always the singular.
+
 ### Tone — three registers
 
 | Area | Audience | Register |
