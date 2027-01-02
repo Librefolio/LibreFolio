@@ -120,6 +120,7 @@ def installation(db: sqlite3.Connection, path: Path) -> None:
     out(f"database MB: {path.stat().st_size / 1e6:.1f}")
     for name in ("users", "brokers", "assets", "transactions", "price_history", "asset_events", "fx_rates"):
         out(f"{name}: {db.execute(f'SELECT COUNT(*) FROM {name}').fetchone()[0]}")  # noqa: S608 — the fixed names above
+    out(f"prices with open, high and low: {db.execute('SELECT COUNT(*) FROM price_history WHERE open IS NOT NULL AND high IS NOT NULL AND low IS NOT NULL').fetchone()[0]}")
 
 
 def days_held(moves: list[tuple[date, float]], today: date) -> tuple[int, bool, bool]:

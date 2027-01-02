@@ -61,7 +61,7 @@ def book(folder: Path, *, with_transactions: bool = True) -> Path:
                     move(TransactionType.DIVIDEND, 40, "0", "13.57", kept, "USD"),
                 ]
             )
-            db.add_all([PriceHistory(asset_id=asset.id, date=FIRST + timedelta(days=on), close=D("73.19"), currency=asset.currency, source_plugin_key="manual") for asset in (kept, sold) for on in range(70)])
+            db.add_all([PriceHistory(asset_id=asset.id, date=FIRST + timedelta(days=on), close=D("73.19"), currency=asset.currency, source_plugin_key="manual", **({"open": D("73.19"), "high": D("73.19"), "low": D("73.19")} if asset is kept else {})) for asset in (kept, sold) for on in range(70)])
             db.add_all([FxRate(base="EUR", quote="USD", date=FIRST + timedelta(days=on), rate=D("1.2345"), source="ECB") for on in range(70)])
             db.add(AssetEvent(asset_id=kept.id, date=FIRST + timedelta(days=35), type=AssetEventType.DIVIDEND, value=D("0.5"), currency="USD", notes="secret note"))
         db.commit()
@@ -85,8 +85,9 @@ def test_the_counts(tmp_path: Path) -> None:
     result = run(tmp_path, "--no-timing")
     assert result.returncode == 0, result.stderr
     report = result.stdout
-    facts = dict(line.split(": ", 1) for line in report.splitlines() if re.match(r"^[a-z_ ]+: ", line))
+    facts = dict(line.split(": ", 1) for line in report.splitlines() if re.match(r"^[a-z_, ]+: ", line))
     assert (facts["brokers owned in part"], facts["price_history"], facts["fx_rates"], facts["schema"]) == ("1", "140", "70", "000_invented_schema")
+    assert facts["prices with open, high and low"] == "70", "the sold bond has the closes alone"
     assert dict(section(report, "Transactions by kind")[1:]) == {"BUY": "3", "DEPOSIT": "1", "SELL": "1", "DIVIDEND": "1"}
     assert dict(section(report, "Transactions by currency")[1:]) == {"EUR": "3", "USD": "3"}
     header, *rows = section(report, "Assets with a transaction: 2")[1:]
