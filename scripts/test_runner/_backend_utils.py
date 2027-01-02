@@ -577,6 +577,15 @@ def utils_cli_output(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "CLI output tests", verbose=verbose)
 
 
+def utils_portfolio_shape(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the report a user can send about a slow portfolio: it counts right, holds nothing private, changes nothing."""
+    print_section("Utils: portfolio shape")
+    print_info("Testing: scripts/portfolio_shape.py, piped into a Python of its own as a user runs it")
+    print_info("Tests: the counts by hand; no name, code, note, figure, date or path in the report; the database byte for byte; the times; no database, no transactions")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_portfolio_shape.py", test_names)
+    return run_command(cmd, "Portfolio shape tests", verbose=verbose)
+
+
 def utils_dev_server_interrupt(verbose: bool = False, test_names: list = None) -> bool:
     """Test that Ctrl+C on dev.py server waits for the server's own shutdown instead of killing it after 0.25 s, and that a SIGTERM to dev.py reaches the server (Z-10)."""
     print_section("Utils: dev.py server interrupt")
@@ -1305,6 +1314,15 @@ Tests for utility modules and helper functions:
         name="CLI Output",
         desc="How the commands write (skill cli-output): colours only on a terminal, on the stream the text really goes to, none in a file or a pipe nor with NO_COLOR; work just begun has no green and no ✅; no message repeats the emoji of its helper; check_server_running says first that nothing was done and never advises to kill a process",
         # Streams of the test, the sources of dev.py and scripts/*.py read, one child `dev.py info version`: no DB, no server.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "portfolio-shape",
+        utils_portfolio_shape,
+        name="Portfolio Shape",
+        desc="scripts/portfolio_shape.py, the report a user can send about a slow portfolio: the counts by hand (kinds, currencies, days held, weeks), no name, code, note, figure, date or path of the database in it, the database unchanged, the times of the Dashboard's questions, and what it says with no database or no transactions",
+        # One SQLite file of its own per case under tmp_path, the script in a subprocess: no lane DB, no server, no network.
         isolation="pure",
     )
     add_test(
